@@ -16,7 +16,8 @@ component {
           )
           textinput(
             class = colecao_campo,
-            :placeholder = t("ui.procurar_ou_colar_um_magnet"),
+            :placeholder = @media.is("celular")
+            ? t("ui.procurar") : t("ui.procurar_ou_colar_um_magnet"),
             ::value = @torrent_source, on_submit = procurar_torrents(),
           )
           row(class = colecao_icones) {

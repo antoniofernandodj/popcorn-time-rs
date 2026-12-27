@@ -1,0 +1,18 @@
+// As qualidades do que está escolhido: 720p, 1080p…
+component {
+  flow(class = pilulas, row_spacing = 6) {
+    each @versoes as v (key = id) {
+      container(
+        class = pilula,
+        :class.pilula--on = @v.ativa,
+        :tooltip = @v.dica, on_press = set_versao(@v.id),
+      ) {
+        text(
+          @v.label,
+          class = pilula_texto,
+          :class.pilula_texto--on = @v.ativa,
+        )
+      }
+    }
+  }
+}

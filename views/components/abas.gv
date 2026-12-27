@@ -1,0 +1,19 @@
+// As abas do catálogo.
+component {
+  row {
+    each @abas as a (key = id) {
+      stack(class = aba, on_press = ir_aba(@a.id)) {
+        container(class = aba_caixa) {
+          text(
+            @a.label, class = aba_texto,
+            :class.aba_texto--on = @a.id == @aba && @painel == "",
+          )
+        }
+        column(class = preenche, if = @a.id == @aba && @painel == "") {
+          space
+          container(class = aba_risco)
+        }
+      }
+    }
+  }
+}

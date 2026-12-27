@@ -271,13 +271,45 @@ function M.traduzir(): ()
     carregar_generos()
 end
 
+-- No celular as capas dividem a largura toda. O recuo da `.grade` e o vão entre
+-- as `.capas` são os do `app.gss`.
+local RECUO, VAO = 20, 8
+
+--- A largura da capa: a da preferência ou, no celular, a que enche a linha.
+function M.largura_da_capa(escala: number): number
+    local base = math.floor(134 * escala)
+    if not media.is("celular") then
+        return base
+    end
+    local util = media.width - RECUO
+    -- Um pouco menor que a do desktop: três por linha a partir de 360 px.
+    local alvo = base * 0.8
+    local colunas = math.max(1, math.floor((util + VAO) / (alvo + VAO)))
+    return math.floor((util - VAO * (colunas - 1)) / colunas)
+end
+
+local largura_medida = 0
+
 function M.dimensionar(): ()
     local escala = Ajustes.inteiro(Ajustes.ler().capa_tamanho, 50, 200, 100)
         / 100
-    ctx.capa_l = math.floor(134 * escala)
-    ctx.capa_a = math.floor(197 * escala)
+    largura_medida = media.width
+    ctx.capa_l = M.largura_da_capa(escala)
+    ctx.capa_a = math.floor(ctx.capa_l * 197 / 134)
     -- O cartão inteiro: a imagem, o título, o ano e os dois vãos entre eles.
     ctx.capa_cartao = ctx.capa_a + 40
+end
+
+--- O motor não avisa quando a janela muda de tamanho ou o celular gira.
+function M.acompanhar(): ()
+    if media.width == largura_medida then
+        return
+    end
+    local antes = ctx.capa_l
+    M.dimensionar()
+    if ctx.capa_l ~= antes then
+        publicar()
+    end
 end
 
 function M.semear(): ()

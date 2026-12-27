@@ -13,7 +13,7 @@ component {
   }
 
   row(class = filtro) {
-    text(@rotulo, class = filtro_rotulo)
+    text(@rotulo, class = filtro_rotulo, if = @rotulo != "")
     popover(:value = "menu_{campo}", panel_width = 200, offset = 6) {
       row(class = filtro_ancora, slot = anchor) {
         each @opcoes as o {
