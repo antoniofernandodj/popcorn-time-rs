@@ -19,6 +19,8 @@ export type Versao = {
     download: string,
     arquivo: string,
     bytes: number,
+    -- Só num torrent: o nome do vídeo dentro dele, ou vazio se a fonte não diz.
+    torrent: string?,
     legendas: { Faixa },
     audios: { Faixa },
 }

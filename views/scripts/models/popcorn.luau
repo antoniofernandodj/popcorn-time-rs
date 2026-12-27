@@ -160,13 +160,17 @@ local function versoes_de(torrents: any): { Ficha.Versao }
                 url = string.gsub(no.url, "&amp;", "&"),
                 idioma = idioma,
                 qualidade = if qualidade ~= "" then qualidade else texto(no.quality),
+                arquivo = texto(no.file),
                 size = tonumber(no.size) or 0,
             })
             return
         end
         for chave, filho in no do
             local nome = tostring(chave)
-            if string.match(nome, "^%d+p$") or nome == "0" then
+            if nome == "0" then
+                -- "A melhor", repetida de uma das outras: a qualidade dela está no campo.
+                visitar(filho, idioma, "")
+            elseif string.match(nome, "^%d+p$") then
                 visitar(filho, idioma, nome)
             elseif idioma == "" then
                 visitar(filho, nome, qualidade)
@@ -181,7 +185,12 @@ local function versoes_de(torrents: any): { Ficha.Versao }
         return (qa or 0) > (qb or 0)
     end)
     local saida: { Ficha.Versao } = {}
+    local vistas: { [string]: boolean } = {}
     for i, a in achados do
+        if vistas[a.url] then
+            continue
+        end
+        vistas[a.url] = true
         local qualidade = if a.qualidade ~= "" then a.qualidade else "video"
         table.insert(saida, {
             id = `{qualidade}:{i}`,
@@ -190,6 +199,7 @@ local function versoes_de(torrents: any): { Ficha.Versao }
             download = a.url,
             arquivo = qualidade,
             bytes = a.size,
+            torrent = a.arquivo,
             legendas = {},
             audios = {},
         })

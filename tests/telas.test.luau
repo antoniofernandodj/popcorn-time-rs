@@ -237,3 +237,91 @@ function test_colecao__guarda_e_remove()
     tela:call("guardar_torrent")
     assert_eq(tela:toasts()[1].kind, "error")
 end
+
+--- Uma série de duas temporadas aberta na ficha, com a rede, o motor de torrent e
+--- o player simulados. O que cada um recebeu fica em `ctx.pedidos`.
+local function com_serie(): TestComponent
+    local tela = nova()
+    tela:eval([[
+        ctx.pedidos = ""
+        ctx.estado = "buscando"
+        local function anotar(o_que) ctx.pedidos ..= o_que .. ";" return { ok = true, message = "http://local/v" } end
+        after = function(_, f) f() end
+        every = function() return { cancel = function() ctx.pedidos ..= "parou;" end } end
+        torrents = {
+            add = function(fonte) return anotar("add " .. string.sub(fonte, -1)) end,
+            lookup = function()
+                return json.encode({ state = ctx.estado, id = "abc", error = "sem peers", videos = json.array({
+                    { index = 3, name = "S01E01.mkv", bytes = 5 }, { index = 4, name = "S01E02.mkv", bytes = 9 },
+                }) })
+            end,
+            stream_url = function(id, i) return anotar(`stream {id} {i}`) end,
+            list = function() return '{"items":[],"ready":true,"error":"","down":0,"up":0}' end,
+        }
+        downloads = { add = function() return anotar("http") end }
+        player = {
+            play = function(fonte) return anotar(`play {fonte}`) end,
+            status = function() return '{"session":1}' end,
+            stop = function() end,
+        }
+        local function episodio(t, n)
+            return { season = t, episode = n, title = `T{t} E{n}`,
+                torrents = { ["720p"] = { url = "magnet:?xt=urn:btih:" .. string.rep(tostring(t), 39) .. n } } }
+        end
+        fetch = function()
+            return { ok = true, status = 200, error = "", body = json.encode({ imdb_id = "tt1", title = "Série",
+                episodes = json.array({ episodio(1, 1), episodio(1, 2), episodio(2, 1) }) }) }
+        end
+        require("handlers/ficha").abrir(require("models/item").novo({
+            uid = "api:series:tt1", id = "tt1", fonte = "api", categoria = "series", tipo = "series", title = "Série",
+        }))
+    ]])
+    return tela
+end
+
+--- O link do catálogo é um magnet: passa pelo motor de torrent, e só o stream
+--- chega ao player. Ele já foi direto, e nada abria.
+function test_ficha__assistir_espera_o_torrent()
+    local tela = com_serie()
+    tela:call("assistir")
+    assert_eq(tela:get("pedidos"), "add 1;")
+    assert_eq(tela:get("tocando"), "true")
+    assert_eq(tela:get("tocando_tempo"), "buscando metadados")
+    tela:set("estado", "pronto")
+    tela:eval('require("handlers/reproducao").acompanhar_torrent()')
+    assert_eq(tela:get("pedidos"), "add 1;parou;stream abc 3;play http://local/v;")
+    assert_eq(#tela:toasts(), 0)
+end
+
+function test_ficha__torrent_que_falha_avisa_e_parar_desiste()
+    local tela = com_serie()
+    tela:call("assistir")
+    tela:set("estado", "erro")
+    tela:eval('require("handlers/reproducao").acompanhar_torrent()')
+    assert_eq(tela:get("tocando"), "false")
+    assert_eq(tela:toasts()[1].message, "sem peers")
+
+    tela = com_serie()
+    tela:call("assistir")
+    tela:call("parar_player")
+    assert_eq(tela:get("tocando"), "false")
+    tela:set("estado", "pronto")
+    tela:eval('require("handlers/reproducao").acompanhar_torrent()')
+    assert_eq(tela:get("pedidos"), "add 1;parou;")
+end
+
+function test_ficha__baixar_vai_para_o_motor_de_torrent()
+    local tela = com_serie()
+    tela:call("baixar")
+    assert_eq(tela:get("pedidos"), "add 1;")
+    assert_eq(tela:toasts()[1].kind, "success")
+end
+
+function test_ficha__troca_de_temporada()
+    local tela = com_serie()
+    assert_has_text(tela, "T1 E2")
+    tela:call("set_temporada", "2")
+    assert_eq(tela:get("temporada"), "2")
+    assert_has_text(tela, "T2 E1")
+    assert_no_text(tela, "T1 E2")
+end

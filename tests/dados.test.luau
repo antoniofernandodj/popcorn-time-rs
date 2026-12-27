@@ -13,6 +13,8 @@ local Item = require("models/item")
 local Jellyfin = require("models/jellyfin")
 local Legendas = require("models/legendas")
 local Listas = require("models/listas")
+local Popcorn = require("models/popcorn")
+local Torrent = require("models/torrent")
 
 local function entrada(key: string, position: number, duration: number): any
     return { key = key, title = key, fonte = key, legenda = "", position = position, duration = duration }
@@ -391,4 +393,49 @@ function test_ponte__erros_voltam_como_resultado()
     assert_match(res.error, "não encontrado")
     assert_false(torrents.add("nada").ok)
     assert_false(biblioteca.open_url("file:///etc/passwd").ok)
+end
+
+--- Num pacote com a temporada inteira, toca o episódio pedido, e não a amostra.
+function test_torrent__escolhe_o_video()
+    local pacote = {
+        { index = 0, name = "Serie/Serie.S01E01.mkv", bytes = 900 },
+        { index = 1, name = "Serie/Serie.S01E02.mkv", bytes = 800 },
+        { index = 2, name = "Serie/Serie.S01E12.mkv", bytes = 990 },
+        { index = 3, name = "Serie/Sample/Serie.S01E02.sample.mkv", bytes = 10 },
+    }
+    local function indice(arquivo: string, temporada: string, numero: string): number?
+        return Torrent.escolher(pacote, { arquivo = arquivo, temporada = temporada, numero = numero })
+    end
+    assert_eq(indice("", "1", "2"), 1)
+    assert_eq(indice("", "1", "1"), 0)
+    assert_eq(indice("serie.s01e12.MKV", "1", "2"), 2)
+    assert_eq(indice("", "", ""), 2)
+    assert_eq(Torrent.escolher({ { index = 7, name = "s 1x02.avi", bytes = 1 }, { index = 8, name = "s 1x03.avi", bytes = 9 } },
+        { arquivo = "", temporada = "1", numero = "2" }), 7)
+    assert_nil(Torrent.escolher({}, { arquivo = "", temporada = "", numero = "" }))
+end
+
+--- A qualidade "0" é a melhor repetida; o link é de torrent, e diz o vídeo se souber.
+function test_popcorn__versoes_sao_torrents()
+    local function magnet(letra: string): string
+        return `magnet:?xt=urn:btih:{string.rep(letra, 40)}`
+    end
+    local ficha = Popcorn.ler_ficha(json.encode({
+        imdb_id = "tt1", title = "Série",
+        episodes = json.array({ {
+            season = 1, episode = 2, title = "Dois",
+            torrents = {
+                ["0"] = { url = magnet("a"), quality = "1080p" },
+                ["480p"] = { url = magnet("b"), quality = "480p", file = "dois.mkv" },
+                ["1080p"] = { url = magnet("a"), quality = "1080p" },
+            },
+        } }),
+    }), "series")
+    assert(ficha)
+    local versoes = ficha.alvos[1].versoes
+    assert_eq(#versoes, 2)
+    assert_eq(versoes[1].label, "1080p")
+    assert_eq(versoes[1].torrent, "")
+    assert_eq(versoes[2].label, "480p")
+    assert_eq(versoes[2].torrent, "dois.mkv")
 end

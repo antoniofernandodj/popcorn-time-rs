@@ -13,7 +13,7 @@ use std::time::Duration;
 use librqbit::api::TorrentIdOrHash;
 use librqbit::{
     AddTorrent, AddTorrentOptions, ConnectionOptions, ListenerOptions, ManagedTorrent, Session,
-    SessionOptions, SessionPersistenceConfig, TorrentStatsState,
+    SessionOptions, SessionPersistenceConfig, TorrentStats, TorrentStatsState,
 };
 use serde_json::{Value, json};
 use tokio::runtime::Runtime;
@@ -45,6 +45,8 @@ struct Motor {
     sessao: Option<(Arc<Session>, u16)>,
     erro: Option<String>,
     pendentes: BTreeMap<u64, Pendente>,
+    /// Fonte → id do torrent que ela virou, das que não dizem o hash (um `.torrent`, uma URL).
+    resolvidos: BTreeMap<String, String>,
     proximo: u64,
     /// Quantos torrents baixam ao mesmo tempo; zero é sem limite.
     ativos: usize,
@@ -208,6 +210,14 @@ pub fn adicionar(fonte: &str) -> Result<String, String> {
     let fonte = validar(fonte)?;
     let (sessao, _) = sessao()?;
     let id = com_motor(|m| {
+        if m.pendentes
+            .values()
+            .any(|p| p.fonte == fonte && p.erro.is_none())
+        {
+            return None;
+        }
+        // Uma tentativa nova toma o lugar da que falhou.
+        m.pendentes.retain(|_, p| p.fonte != fonte);
         m.proximo += 1;
         let nova = Pendente {
             fonte: fonte.clone(),
@@ -215,13 +225,19 @@ pub fn adicionar(fonte: &str) -> Result<String, String> {
             tarefa: None,
         };
         m.pendentes.insert(m.proximo, nova);
-        m.proximo
+        Some(m.proximo)
     });
+    let Some(id) = id else {
+        return Ok("os metadados já estão sendo buscados".into());
+    };
 
     let tarefa = runtime().spawn(async move {
         let resultado = tokio::time::timeout(ESPERA_DOS_METADADOS, resolver(&sessao, &fonte)).await;
         let erro = match resultado {
-            Ok(Ok(())) => None,
+            Ok(Ok(torrent)) => {
+                com_motor(|m| m.resolvidos.insert(fonte, torrent));
+                None
+            }
             Ok(Err(e)) => Some(format!("{e:#}")),
             Err(_) => Some("nenhum peer respondeu com os metadados".to_string()),
         };
@@ -244,7 +260,8 @@ pub fn adicionar(fonte: &str) -> Result<String, String> {
     Ok("buscando os metadados do torrent".into())
 }
 
-async fn resolver(sessao: &Arc<Session>, fonte: &str) -> anyhow::Result<()> {
+/// Põe a fonte na sessão e devolve o id do torrent.
+async fn resolver(sessao: &Arc<Session>, fonte: &str) -> anyhow::Result<String> {
     let entrada = if fonte.starts_with("magnet:") || fonte.starts_with("http") {
         AddTorrent::from_url(fonte)
     } else {
@@ -255,8 +272,53 @@ async fn resolver(sessao: &Arc<Session>, fonte: &str) -> anyhow::Result<()> {
         overwrite: true,
         ..Default::default()
     };
-    sessao.add_torrent(entrada, Some(opcoes)).await?;
-    Ok(())
+    let torrent = sessao
+        .add_torrent(entrada, Some(opcoes))
+        .await?
+        .into_handle()
+        .ok_or_else(|| anyhow::anyhow!("o motor não ficou com o torrent"))?;
+    Ok(torrent.info_hash().as_string())
+}
+
+/// O hash que um magnet traz em hexadecimal, que é o id do torrent.
+fn hash_do_magnet(fonte: &str) -> Option<String> {
+    let (_, consulta) = fonte.strip_prefix("magnet:")?.split_once('?')?;
+    consulta
+        .split('&')
+        .filter_map(|p| p.strip_prefix("xt=urn:btih:"))
+        .find(|h| h.len() == 40 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+        .map(str::to_ascii_lowercase)
+}
+
+/// Em que pé está uma fonte que já foi pedida, para quem espera por ela para tocar.
+/// JSON: `{ state, id, error, videos }`, com `state` em `ausente`, `buscando`, `verificando`,
+/// `pronto` ou `erro`.
+pub fn situacao(fonte: &str) -> String {
+    let fonte = fonte.trim();
+    let id = hash_do_magnet(fonte).or_else(|| com_motor(|m| m.resolvidos.get(fonte).cloned()));
+    if let Some(t) = id.as_deref().and_then(achar) {
+        let s = t.stats();
+        let estado = match s.state {
+            TorrentStatsState::Error => "erro",
+            TorrentStatsState::Initializing { .. } => "verificando",
+            _ => "pronto",
+        };
+        return json!({
+            "state": estado, "id": id, "error": s.error.clone().unwrap_or_default(),
+            "videos": videos(&t, &s),
+        })
+        .to_string();
+    }
+    let pendente = com_motor(|m| {
+        let achado = m.pendentes.values().find(|p| p.fonte == fonte);
+        achado.map(|p| p.erro.clone())
+    });
+    let (estado, erro) = match pendente {
+        Some(None) => ("buscando", String::new()),
+        Some(Some(e)) => ("erro", e),
+        None => ("ausente", String::new()),
+    };
+    json!({ "state": estado, "id": "", "error": erro, "videos": [] }).to_string()
 }
 
 fn validar(fonte: &str) -> Result<String, String> {
@@ -371,6 +433,29 @@ pub fn porcento(feito: u64, total: u64) -> f64 {
     (feito as f64 / total as f64 * 1000.0).floor() / 10.0
 }
 
+/// Os vídeos escolhidos de um torrent; vazio enquanto não há metadados.
+fn videos(t: &Arc<ManagedTorrent>, s: &TorrentStats) -> Vec<Value> {
+    let escolhidos = t.only_files();
+    t.with_metadata(|m| {
+        m.file_infos
+            .iter()
+            .enumerate()
+            .filter(|(i, f)| {
+                eh_video(&f.relative_filename) && escolhidos.as_ref().is_none_or(|e| e.contains(i))
+            })
+            .map(|(i, f)| {
+                let feito = s.file_progress.get(i).copied().unwrap_or(0);
+                let nome = f.relative_filename.to_string_lossy();
+                json!({
+                    "index": i, "name": nome, "size": tamanho_legivel(f.len), "bytes": f.len,
+                    "progress": porcento(feito, f.len),
+                })
+            })
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
 fn descrever(t: &Arc<ManagedTorrent>, fila: &HashSet<String>) -> Value {
     let s = t.stats();
     let pausado = t.is_paused();
@@ -398,28 +483,7 @@ fn descrever(t: &Arc<ManagedTorrent>, fila: &HashSet<String>) -> Value {
         }
     }
 
-    let escolhidos = t.only_files();
-    let videos: Vec<Value> = t
-        .with_metadata(|m| {
-            m.file_infos
-                .iter()
-                .enumerate()
-                .filter(|(i, f)| {
-                    eh_video(&f.relative_filename)
-                        && escolhidos.as_ref().is_none_or(|e| e.contains(i))
-                })
-                .map(|(i, f)| {
-                    let feito = s.file_progress.get(i).copied().unwrap_or(0);
-                    let nome = f.relative_filename.to_string_lossy();
-                    json!({
-                        "index": i, "name": nome, "size": tamanho_legivel(f.len),
-                        "progress": porcento(feito, f.len),
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-
+    let videos = videos(t, &s);
     json!({
         "id": t.info_hash().as_string(), "name": t.name().unwrap_or_else(|| "torrent".into()),
         "pending": false, "state": estado, "error": s.error.unwrap_or_default(),
@@ -500,6 +564,10 @@ mod tests {
             assert!(inicio.elapsed().as_secs() < limite, "não ficou pronto: {v}");
             std::thread::sleep(Duration::from_millis(100));
         }
+    }
+
+    fn da_fonte(fonte: &std::path::Path) -> Value {
+        serde_json::from_str(&situacao(fonte.to_str().unwrap())).unwrap()
     }
 
     fn baixar(url: &str, faixa: &str) -> (String, Vec<u8>) {
@@ -590,9 +658,17 @@ mod tests {
         std::fs::write(&ruim, "lixo").unwrap();
         adicionar(ruim.to_str().unwrap()).unwrap();
         let v = esperar(10, |v| v["items"][0]["state"] == "erro");
+        assert_eq!(da_fonte(&ruim)["state"], "erro");
+        // Pedir de novo não deixa duas entradas da mesma fonte.
+        adicionar(ruim.to_str().unwrap()).unwrap();
+        let v2 = esperar(10, |v| v["items"][0]["state"] == "erro");
+        assert_eq!(v2["items"].as_array().unwrap().len(), 1);
+        assert_ne!(v2["items"][0]["id"], v["items"][0]["id"]);
+        let v = v2;
         remover(v["items"][0]["id"].as_str().unwrap(), false).unwrap();
         assert_eq!(esperar(1, |_| true)["items"], json!([]));
 
+        assert_eq!(da_fonte(&arquivo)["state"], "ausente");
         adicionar(arquivo.to_str().unwrap()).unwrap();
         let v = esperar(30, |v| v["items"][0]["finished"] == true);
         let item = &v["items"][0];
@@ -605,6 +681,13 @@ mod tests {
             .unwrap();
 
         let id = item["id"].as_str().unwrap();
+        // Pelo arquivo e pelo magnet dele, em maiúsculas: é o mesmo torrent.
+        let magnet = format!("magnet:?dn=x&xt=urn:btih:{}", id.to_uppercase());
+        for s in [da_fonte(&arquivo), da_fonte(magnet.as_ref())] {
+            assert_eq!((&s["state"], &s["id"]), (&json!("pronto"), &item["id"]));
+            assert_eq!(s["videos"].as_array().unwrap().len(), 2);
+        }
+        assert_eq!(filme["bytes"], 700_000);
         let indice = filme["index"].as_u64().unwrap() as usize;
         let url = url_do_stream(id, indice).unwrap();
         let (cabeca, corpo) = baixar(&url, "bytes=300000-399999");

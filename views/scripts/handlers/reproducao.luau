@@ -11,6 +11,7 @@ local Item = require("../models/item")
 local Jellyfin = require("../models/jellyfin")
 local Legendas = require("../models/legendas")
 local Marcas = require("marcas")
+local Torrent = require("../models/torrent")
 
 export type Midia = {
     key: string,
@@ -22,6 +23,8 @@ export type Midia = {
     item: Item.Item?,
     -- Onde o servidor diz que parou; vale mais que o histórico local.
     posicao: number?,
+    -- `fonte` é um torrent, e este é o vídeo dele que interessa.
+    torrent: Torrent.Procura?,
     jellyfin: { item: string, versao: string }?,
     -- Toca o episódio seguinte.
     proximo: (() -> ())?,
@@ -132,13 +135,9 @@ local function avisar_jellyfin(rota: string): ()
     end)
 end
 
---- Abre a mídia. Suspende se a legenda precisa ser baixada.
-function M.tocar(nova: Midia): boolean
+--- Abre a mídia no player. Suspende se a legenda precisa ser baixada.
+local function abrir(nova: Midia, fonte: string): boolean
     local a = Ajustes.ler()
-    local fonte = resolver(nova.fonte)
-    if not fonte then
-        return false
-    end
     local tipo, resto = string.match(nova.legenda or "", "^(%a+):(.+)$")
     local legenda: string?, faixa: number? = nil, nil
     if tipo == "faixa" then
@@ -193,6 +192,77 @@ function M.tocar(nova: Midia): boolean
     ctx.tocando_pausado = false
     ctx.barra_tocando = 0
     avisar_jellyfin("")
+    return true
+end
+
+-- A mídia de um torrent que ainda busca os metadados.
+local esperada: Midia? = nil
+local relogio: Timer? = nil
+
+local function desistir(): ()
+    esperada = nil
+    if relogio then
+        relogio:cancel()
+        relogio = nil
+    end
+    if not atual then
+        ctx.tocando = false
+    end
+end
+
+--- Um tique da espera: toca assim que o torrent disser que vídeos tem.
+function M.acompanhar_torrent(): ()
+    local nova = esperada
+    if not nova or not nova.torrent then
+        return
+    end
+    local s = json.decode(torrents.lookup(nova.fonte))
+    if s.state == "buscando" or s.state == "verificando" then
+        -- Com outra mídia tocando, a barra continua sendo a dela.
+        if not atual then
+            ctx.tocando = true
+            ctx.tocando_controles = false
+            ctx.tocando_titulo = nova.title
+            ctx.tocando_tempo = i18n.tr(if s.state == "buscando" then "buscando metadados" else "verificando arquivos")
+            ctx.barra_tocando = 0
+        end
+        return
+    end
+    desistir()
+    if s.state == "erro" then
+        falhar(s.error)
+    elseif s.state == "pronto" then
+        local indice = Torrent.escolher(s.videos, nova.torrent)
+        if not indice then
+            falhar(i18n.tr("Este item não tem vídeo que dê para reproduzir."))
+            return
+        end
+        local res = torrents.stream_url(s.id, indice)
+        if res.ok then
+            abrir(nova, tostring(res.message))
+        else
+            falhar(res.error)
+        end
+    end
+end
+
+--- Toca a mídia. A de um torrent só abre depois dos metadados, em segundo plano.
+function M.tocar(nova: Midia): boolean
+    desistir()
+    if not nova.torrent then
+        local fonte = resolver(nova.fonte)
+        return fonte ~= nil and abrir(nova, fonte)
+    end
+    if json.decode(torrents.lookup(nova.fonte)).state ~= "pronto" then
+        local res = torrents.add(nova.fonte)
+        if not res.ok then
+            falhar(res.error)
+            return false
+        end
+    end
+    esperada = nova
+    relogio = every(500, M.acompanhar_torrent)
+    M.acompanhar_torrent()
     return true
 end
 
@@ -254,6 +324,7 @@ function M.acompanhar(): ()
 end
 
 function parar_player(): ()
+    desistir()
     player.stop()
 end
 

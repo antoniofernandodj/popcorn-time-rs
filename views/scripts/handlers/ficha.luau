@@ -192,6 +192,18 @@ local function erro_de_rede(res: FetchResult): string
         else `{i18n.tr("Não consegui carregar:")} {res.error}`
 end
 
+--- A ficha já traz todas as temporadas: trocar é só filtrar.
+local function mostrar_temporada(id: string): ()
+    ctx.temporada = id
+    alvos = {}
+    for _, a in todos_alvos do
+        if a.temporada == id then
+            table.insert(alvos, a)
+        end
+    end
+    escolher_alvo(Ficha.inicial(alvos, Ajustes.ler().serie_abre))
+end
+
 local function carregar(minha: number, qual: Item.Item): ()
     local aba = qual.categoria
     if aba == "" then
@@ -228,17 +240,11 @@ local function carregar(minha: number, qual: Item.Item): ()
     todos_alvos = nova.alvos
     if nova.tipo == "series" then
         ctx.temporadas = Popcorn.temporadas(todos_alvos)
-        ctx.temporada = if ctx.temporadas[1] then ctx.temporadas[1].id else ""
-        alvos = {}
-        for _, a in todos_alvos do
-            if a.temporada == ctx.temporada then
-                table.insert(alvos, a)
-            end
-        end
+        mostrar_temporada(if ctx.temporadas[1] then ctx.temporadas[1].id else "")
     else
         alvos = nova.alvos
+        escolher_alvo(Ficha.inicial(alvos, Ajustes.ler().serie_abre))
     end
-    escolher_alvo(Ficha.inicial(alvos, Ajustes.ler().serie_abre))
     if #alvos == 0 or #alvos[1].versoes == 0 then
         ctx.ficha_erro = i18n.tr("Este item não tem vídeo que dê para reproduzir.")
     end
@@ -295,14 +301,9 @@ function fechar_ficha(): ()
 end
 
 function set_temporada(id: string): ()
-    local f = ficha
-    if not f or ctx.temporada == id then
-        return
+    if ctx.temporada ~= id then
+        mostrar_temporada(id)
     end
-    ctx.temporada = id
-    alvos = {}
-    escolher_alvo(nil)
-    carregar_episodios(aberta, f.id, id)
 end
 
 function set_episodio(id: string): ()
@@ -361,6 +362,9 @@ local function tocar(
         player = programa,
         item = qual,
         posicao = if do_jellyfin then posicao(a) else nil,
+        torrent = if v.torrent
+            then { arquivo = v.torrent, temporada = a.temporada, numero = a.numero }
+            else nil,
         jellyfin = if do_jellyfin then { item = do_jellyfin, versao = v.id } else nil,
         proximo = function(): ()
             local seguinte = Ficha.seguinte(lista, a.id)
@@ -391,7 +395,9 @@ end
 
 function M.baixar(f: Ficha.Ficha, v: Ficha.Versao): ()
     local url = if f.fonte == "jf" then `{Conta.base()}/{v.download}` else v.download
-    local res = downloads.add(url, Ajustes.ler().downloads, nome_seguro(f.title), nome_seguro(v.arquivo))
+    local res = if v.torrent
+        then torrents.add(url)
+        else downloads.add(url, Ajustes.ler().downloads, nome_seguro(f.title), nome_seguro(v.arquivo))
     if not res.ok then
         toast({ message = tostring(res.error), kind = "error" })
         return

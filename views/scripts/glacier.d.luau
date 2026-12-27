@@ -453,6 +453,9 @@ declare torrents: {
     add: (source: string) -> CommandResult,
     -- JSON: { ready, error, down, up, items }; inclui os itens de `downloads`.
     list: () -> string,
+    -- Como vai uma fonte já pedida. JSON: { state, id, error, videos }; `state` é `ausente`,
+    -- `buscando`, `verificando`, `pronto` ou `erro`.
+    lookup: (source: string) -> string,
     pause: (id: string) -> CommandResult,
     resume: (id: string) -> CommandResult,
     remove: (id: string, delete_files: boolean) -> CommandResult,
