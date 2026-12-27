@@ -20,7 +20,12 @@ component {
               :dica = t("ui.atalhos_de_teclado"),
               acao = abrir_painel("atalhos"),
             )
-            Icone(nome = info, lado = 22, :dica = t("ui.sobre"), acao = abrir_painel("sobre"))
+            Icone(
+              nome = info,
+              lado = 22,
+              :dica = t("ui.sobre"),
+              acao = abrir_painel("sobre"),
+            )
           }
         }
         row(class = cfg_secao) {
@@ -33,7 +38,12 @@ component {
               row(class = cfg_linha) {
                 text(t("ui.tema"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
-                  Escolha(campo = tema, opcoes = @op_tema, valor = @cfg_tema, largura = 158)
+                  Escolha(
+                    campo = tema,
+                    opcoes = @op_tema,
+                    valor = @cfg_tema,
+                    largura = 158,
+                  )
                 }
               }
               row(class = cfg_linha) {
@@ -50,9 +60,21 @@ component {
               row(class = cfg_linha) {
                 text(t("ui.abas"), class = cfg_rotulo)
                 row(class = cfg_grupo, spacing = 26) {
-                  Caixa(campo = aba_filmes, :rotulo = t("ui.filmes"), ligada = @cfg_aba_filmes)
-                  Caixa(campo = aba_series, :rotulo = t("ui.series"), ligada = @cfg_aba_series)
-                  Caixa(campo = aba_anime, :rotulo = t("ui.anime"), ligada = @cfg_aba_anime)
+                  Caixa(
+                    campo = aba_filmes,
+                    :rotulo = t("ui.filmes"),
+                    ligada = @cfg_aba_filmes,
+                  )
+                  Caixa(
+                    campo = aba_series,
+                    :rotulo = t("ui.series"),
+                    ligada = @cfg_aba_series,
+                  )
+                  Caixa(
+                    campo = aba_anime,
+                    :rotulo = t("ui.anime"),
+                    ligada = @cfg_aba_anime,
+                  )
                   Caixa(
                     campo = aba_favoritos,
                     :rotulo = t("ui.favoritos"),
@@ -184,7 +206,12 @@ component {
               row(class = cfg_linha) {
                 text(t("ui.idioma_padrao"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
-                  Escolha(campo = idioma, opcoes = @op_idioma, valor = @cfg_idioma, largura = 158)
+                  Escolha(
+                    campo = idioma,
+                    opcoes = @op_idioma,
+                    valor = @cfg_idioma,
+                    largura = 158,
+                  )
                 }
               }
               row(class = cfg_linha) {
@@ -270,7 +297,8 @@ component {
                 )
                 container(
                   class = cfg_ligacao,
-                  on_press = abrir_site("https://www.opensubtitles.com/consumers"),
+                  on_press =
+                  abrir_site("https://www.opensubtitles.com/consumers"),
                 ) {
                   text(t("ui.criar_uma_chave"), class = cfg_link)
                 }
@@ -290,7 +318,12 @@ component {
               row(class = cfg_linha) {
                 text(t("ui.player"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
-                  Escolha(campo = player, opcoes = @op_player, valor = @cfg_player, largura = 158)
+                  Escolha(
+                    campo = player,
+                    opcoes = @op_player,
+                    valor = @cfg_player,
+                    largura = 158,
+                  )
                 }
               }
               row(class = cfg_linha) {
@@ -331,8 +364,16 @@ component {
           column(class = cfg_corpo) {
             container(class = cfg_risco)
             column(class = cfg_campos) {
-              Caixa(campo = colecao, :rotulo = t("ui.colecao_de_torrent"), ligada = @cfg_colecao)
-              Caixa(campo = seedbox, :rotulo = t("ui.seedbox"), ligada = @cfg_seedbox)
+              Caixa(
+                campo = colecao,
+                :rotulo = t("ui.colecao_de_torrent"),
+                ligada = @cfg_colecao,
+              )
+              Caixa(
+                campo = seedbox,
+                :rotulo = t("ui.seedbox"),
+                ligada = @cfg_seedbox,
+              )
               Caixa(
                 campo = botao_cache,
                 :rotulo = t("ui.botao_da_pasta_de_cache"),
@@ -503,7 +544,12 @@ component {
                     :placeholder = t("ui.enviar"),
                     on_change = digitar("enviar_max"),
                   )
-                  Escolha(campo = unidade, opcoes = @op_unidade, valor = @cfg_unidade, largura = 72)
+                  Escolha(
+                    campo = unidade,
+                    opcoes = @op_unidade,
+                    valor = @cfg_unidade,
+                    largura = 72,
+                  )
                 }
               }
               row(class = cfg_linha) {
@@ -581,7 +627,11 @@ component {
               row(class = cfg_linha) {
                 text("", class = cfg_rotulo)
                 row(class = cfg_grupo) {
-                  button(t("ui.limpar_agora"), class = botao, on_click = limpar_cache_agora())
+                  button(
+                    t("ui.limpar_agora"),
+                    class = botao,
+                    on_click = limpar_cache_agora(),
+                  )
                 }
               }
               Caixa(
@@ -724,7 +774,10 @@ component {
                 height = 12,
                 class = botao_svg,
               )
-              text(t("ui.voltar_as_configuracoes_iniciais"), class = botao_rotulo)
+              text(
+                t("ui.voltar_as_configuracoes_iniciais"),
+                class = botao_rotulo,
+              )
             }
             row(class = botao_icone, on_press = redefinir_tudo()) {
               svg(
@@ -746,7 +799,12 @@ component {
       padding = "14 21 0 0",
       on_press = fechar_painel(),
     ) {
-      svg(source = "views/assets/icones/fechar.svg", width = 18, height = 18, class = icone)
+      svg(
+        source = "views/assets/icones/fechar.svg",
+        width = 18,
+        height = 18,
+        class = icone,
+      )
     }
   }
 }

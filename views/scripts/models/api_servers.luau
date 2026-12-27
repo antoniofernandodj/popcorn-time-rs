@@ -32,7 +32,10 @@ function Api.normalizar(valor: any): { string }
                 end
             end
             url = string.gsub(url, "/+$", "")
-            if string.match(url, "^https?://[^/]+") and not table.find(saida, url) then
+            if
+                string.match(url, "^https?://[^/]+")
+                and not table.find(saida, url)
+            then
                 table.insert(saida, url)
             end
         end
@@ -87,9 +90,14 @@ function Api.pedir_de(
         body = "",
         error = "nenhum API Server configurado",
     }
-    local caminho_seguro = if string.sub(caminho, 1, 1) == "/" then caminho else `/{caminho}`
+    local caminho_seguro = if string.sub(caminho, 1, 1) == "/"
+        then caminho
+        else `/{caminho}`
     for _, base in Api.embaralhar(lista) do
-        local res = func(`{base}{caminho_seguro}`, { timeout = 30000, max_redirects = 3 })
+        local res = func(
+            `{base}{caminho_seguro}`,
+            { timeout = 30000, max_redirects = 3 }
+        )
         if res.ok then
             return res, base
         end
@@ -99,7 +107,11 @@ function Api.pedir_de(
 end
 
 --- O mesmo, lendo a lista do tipo de catálogo.
-function Api.pedir(aba: string, caminho: string, pedir: Pedido?): (FetchResult, string?)
+function Api.pedir(
+    aba: string,
+    caminho: string,
+    pedir: Pedido?
+): (FetchResult, string?)
     return Api.pedir_de(Api.listar(aba), caminho, pedir)
 end
 

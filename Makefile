@@ -16,7 +16,8 @@ export CARGO_TERM_COLOR := never
 # todo alvo de pacote CONFERE que ela foi: um pacote sem `views/` compila,
 # instala, abre — e mostra uma janela vazia, na máquina de outra pessoa.
 VIEWS := views
-# As bibliotecas do `glacier add`, também lidas em runtime. Um app sem nenhuma não tem a pasta.
+# As bibliotecas do `glacier add`, também lidas em runtime. Um app sem nenhuma
+# não tem a pasta.
 LIBS := .glacier/libs
 
 # ── Build ─────────────────────────────────────────────────────────────────────
@@ -46,10 +47,13 @@ clippy: ## Roda o clippy com warnings como erro
 .PHONY: luau
 luau: ## Type-check dos scripts Luau com luau-lsp
 	@command -v luau-lsp >/dev/null 2>&1 || \
-		(echo "$(RED)luau-lsp não encontrado$(RESET) — https://github.com/JohnnyMorganz/luau-lsp" && exit 1)
-	@n=$$(find $(VIEWS) $(wildcard tests) -name '*.luau' ! -name '*.d.luau' | wc -l); \
+		(echo "$(RED)luau-lsp não encontrado$(RESET) —" \
+			"https://github.com/JohnnyMorganz/luau-lsp" && exit 1)
+	@n=$$(find $(VIEWS) $(wildcard tests) \
+		-name '*.luau' ! -name '*.d.luau' | wc -l); \
 	if [ "$$n" = 0 ]; then \
-		echo "  (nenhum .luau em $(VIEWS)/ — o comportamento está embutido nos .gv)"; \
+		echo "  (nenhum .luau em $(VIEWS)/ —" \
+			"o comportamento está embutido nos .gv)"; \
 	else \
 		luau-lsp analyze --platform=standard \
 			--definitions=@glacier=$(VIEWS)/scripts/glacier.d.luau \
@@ -99,10 +103,15 @@ windows-dist: windows ## Monta o .zip do Windows (exe + views/ + instalador)
 	@# `views/` INTEIRO, nunca sub-pasta por sub-pasta: copiar item a item faz
 	@# este alvo esquecer em silêncio um diretório novo.
 	@cp -r $(VIEWS) $(WIN_DIST_DIR)/
-	@if [ -d $(LIBS) ]; then mkdir -p $(WIN_DIST_DIR)/.glacier && cp -r $(LIBS) $(WIN_DIST_DIR)/.glacier/; fi
+	@if [ -d $(LIBS) ]; then \
+		mkdir -p $(WIN_DIST_DIR)/.glacier && \
+		cp -r $(LIBS) $(WIN_DIST_DIR)/.glacier/; \
+	fi
 	@# O storage do glacier é estado da máquina de quem desenvolveu.
-	@find $(WIN_DIST_DIR) -name '.glacier-storage' -type d -exec rm -rf {} + 2>/dev/null || true
-	@cp packaging/windows/instalar.bat packaging/windows/desinstalar.bat $(WIN_DIST_DIR)/
+	@find $(WIN_DIST_DIR) -name '.glacier-storage' -type d \
+		-exec rm -rf {} + 2>/dev/null || true
+	@cp packaging/windows/instalar.bat packaging/windows/desinstalar.bat \
+		$(WIN_DIST_DIR)/
 	@# CRLF: o LEIA-ME é aberto no Notepad, que mostra um arquivo LF como uma
 	@# linha só nas versões mais antigas do Windows.
 	@sed 's/$$/\r/' packaging/windows/LEIA-ME.txt > $(WIN_DIST_DIR)/LEIA-ME.txt
@@ -118,13 +127,17 @@ LIN_DIST_DIR := dist/$(APP)-linux
 LIN_DIST_TGZ := dist/$(APP)-$(VERSION)-linux-x86_64.tar.gz
 
 .PHONY: linux-dist
-linux-dist: build ## Monta o .tar.gz portátil do Linux (binário + views/ + instalador)
+linux-dist: build ## Monta o .tar.gz do Linux (binário + views/ + instalador)
 	@rm -rf $(LIN_DIST_DIR) $(LIN_DIST_TGZ)
 	@mkdir -p $(LIN_DIST_DIR)
 	@cp target/release/$(APP) $(LIN_DIST_DIR)/
 	@cp -r $(VIEWS) $(LIN_DIST_DIR)/
-	@if [ -d $(LIBS) ]; then mkdir -p $(LIN_DIST_DIR)/.glacier && cp -r $(LIBS) $(LIN_DIST_DIR)/.glacier/; fi
-	@find $(LIN_DIST_DIR) -name '.glacier-storage' -type d -exec rm -rf {} + 2>/dev/null || true
+	@if [ -d $(LIBS) ]; then \
+		mkdir -p $(LIN_DIST_DIR)/.glacier && \
+		cp -r $(LIBS) $(LIN_DIST_DIR)/.glacier/; \
+	fi
+	@find $(LIN_DIST_DIR) -name '.glacier-storage' -type d \
+		-exec rm -rf {} + 2>/dev/null || true
 	@cp packaging/linux/instalar.sh $(LIN_DIST_DIR)/
 	@chmod +x $(LIN_DIST_DIR)/instalar.sh
 	@cp packaging/linux/LEIA-ME.txt $(LIN_DIST_DIR)/
@@ -138,7 +151,8 @@ linux-dist: build ## Monta o .tar.gz portátil do Linux (binário + views/ + ins
 deb: build ## Gera o .deb (wrapper em /usr/bin, programa e views/ em /usr/share)
 	@command -v cargo-deb >/dev/null 2>&1 || \
 		(echo "$(BOLD)Instalando cargo-deb...$(RESET)" && cargo install cargo-deb)
-	@find $(VIEWS) -name '.glacier-storage' -type d -exec rm -rf {} + 2>/dev/null || true
+	@find $(VIEWS) -name '.glacier-storage' -type d \
+		-exec rm -rf {} + 2>/dev/null || true
 	cargo deb --no-build -o dist/
 	@echo ""
 	@echo "$(GREEN)Pacote .deb:$(RESET)"
@@ -152,7 +166,7 @@ install: linux-dist ## Instala em ~/.local (sem sudo)
 	@cd $(LIN_DIST_DIR) && ./instalar.sh
 
 .PHONY: install-sistema
-install-sistema: linux-dist ## Instala em /usr/local para todos os usuários (sudo)
+install-sistema: linux-dist ## Instala em /usr/local para todos (sudo)
 	@cd $(LIN_DIST_DIR) && ./instalar.sh --sistema
 
 .PHONY: uninstall
@@ -170,13 +184,15 @@ uninstall: ## Remove o que foi instalado em ~/.local
 # sintoma na máquina de quem baixou, e sem nenhuma mensagem que aponte a causa.
 .PHONY: conferir-pacote
 conferir-pacote:
-	@test -n "$(DIR)" || (echo "$(RED)conferir-pacote precisa de DIR=$(RESET)" && exit 1)
+	@test -n "$(DIR)" || \
+		(echo "$(RED)conferir-pacote precisa de DIR=$(RESET)" && exit 1)
 	@test -d "$(DIR)/$(VIEWS)" || \
 		(echo "$(RED)PACOTE INCOMPLETO: falta $(VIEWS)/ em $(DIR)$(RESET)" && exit 1)
 	@orig=$$(find $(VIEWS) -type f ! -path '*/.glacier-storage/*' | wc -l); \
 	 novo=$$(find $(DIR)/$(VIEWS) -type f | wc -l); \
 	 test "$$novo" -ge "$$orig" || \
-		(echo "$(RED)PACOTE INCOMPLETO: $(VIEWS)/ tem $$orig arquivos, o pacote levou $$novo$(RESET)" && exit 1); \
+		(echo "$(RED)PACOTE INCOMPLETO: $(VIEWS)/ tem $$orig arquivos," \
+			"o pacote levou $$novo$(RESET)" && exit 1); \
 	 echo "$(GREEN)  pacote ok$(RESET) — $$novo arquivos de $(VIEWS)/ empacotados"
 
 # ── Limpeza ───────────────────────────────────────────────────────────────────

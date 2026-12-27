@@ -77,7 +77,8 @@ if errorlevel 8 goto :erro_copia
 
 rem As bibliotecas do `glacier add`, se o app usa alguma.
 if exist "%RAIZ%.glacier\libs" (
-    robocopy "%RAIZ%.glacier\libs" "%DIST%\.glacier\libs" /E /NJH /NJS /NDL /NP >nul
+    robocopy "%RAIZ%.glacier\libs" "%DIST%\.glacier\libs" ^
+        /E /NJH /NJS /NDL /NP >nul
     if errorlevel 8 goto :erro_copia
 )
 
@@ -113,7 +114,9 @@ if not errorlevel 1 (
     pushd "%RAIZ%dist"
     tar -a -c -f "%APP%-windows.zip" "%APP%-windows" 2>nul
     popd
-    if exist "%RAIZ%dist\%APP%-windows.zip" echo   Pacote: dist\%APP%-windows.zip
+    if exist "%RAIZ%dist\%APP%-windows.zip" (
+        echo   Pacote: dist\%APP%-windows.zip
+    )
 ) else (
     echo   ^(tar nao encontrado - o .zip nao foi gerado, a pasta esta pronta^)
 )

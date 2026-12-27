@@ -34,7 +34,8 @@ if not exist "%ORIGEM%views" (
 )
 
 rem Uma instalacao anterior pode estar aberta: copiar por cima de um .exe em uso
-rem falha com "acesso negado", e o robocopy segue em frente sem dizer o que houve.
+rem falha com "acesso negado", e o robocopy segue em frente sem dizer o que
+rem houve.
 tasklist /fi "imagename eq %APP%.exe" 2>nul | find /i "%APP%.exe" >nul
 if not errorlevel 1 (
     echo   ERRO: o %APP% esta aberto. Feche-o e rode de novo.
@@ -47,23 +48,27 @@ if not exist "%DESTINO%" (
     goto :erro
 )
 
-rem /MIR espelha: um `views\` que perdeu um arquivo entre versoes nao fica para tras.
-rem O robocopy usa codigos de saida < 8 para sucesso, entao o teste nao e o usual.
+rem /MIR espelha: um `views\` que perdeu um arquivo entre versoes nao fica para
+rem tras. O robocopy usa codigos de saida < 8 para sucesso, entao o teste nao e
+rem o usual.
 robocopy "%ORIGEM%views" "%DESTINO%\views" /MIR /NJH /NJS /NDL /NP >nul
 if errorlevel 8 goto :erro_copia
 rem As bibliotecas do `glacier add`, se o app usa alguma.
 if exist "%ORIGEM%.glacier\libs" (
-    robocopy "%ORIGEM%.glacier\libs" "%DESTINO%\.glacier\libs" /MIR /NJH /NJS /NDL /NP >nul
+    robocopy "%ORIGEM%.glacier\libs" "%DESTINO%\.glacier\libs" ^
+        /MIR /NJH /NJS /NDL /NP >nul
     if errorlevel 8 goto :erro_copia
 )
 copy /y "%ORIGEM%%APP%.exe" "%DESTINO%\" >nul
 if errorlevel 1 goto :erro_copia
 if exist "%ORIGEM%LEIA-ME.txt" copy /y "%ORIGEM%LEIA-ME.txt" "%DESTINO%\" >nul
-if exist "%ORIGEM%desinstalar.bat" copy /y "%ORIGEM%desinstalar.bat" "%DESTINO%\" >nul
+if exist "%ORIGEM%desinstalar.bat" (
+    copy /y "%ORIGEM%desinstalar.bat" "%DESTINO%\" >nul
+)
 
-rem Atalho no menu Iniciar. "WorkingDirectory" e o que faz o app achar o `views\`
-rem quando aberto pelo menu em vez de por duplo-clique na pasta: o app resolve
-rem `views\` contra o diretorio de trabalho.
+rem Atalho no menu Iniciar. "WorkingDirectory" e o que faz o app achar o
+rem `views\` quando aberto pelo menu em vez de por duplo-clique na pasta: o app
+rem resolve `views\` contra o diretorio de trabalho.
 set "VBS=%TEMP%\%APP%-atalho.vbs"
 > "%VBS%" echo Set s = CreateObject("WScript.Shell")
 >>"%VBS%" echo Set a = s.CreateShortcut("%MENU%\%APP%.lnk")

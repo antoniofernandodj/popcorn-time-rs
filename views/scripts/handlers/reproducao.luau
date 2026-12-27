@@ -98,7 +98,10 @@ local function baixar_legenda(id: string): string?
         local login = fetch(Legendas.url_login, {
             method = "POST",
             headers = Legendas.cabecalhos(a.os_chave),
-            body = json.encode({ username = a.os_usuario, password = a.os_senha }),
+            body = json.encode({
+                username = a.os_usuario,
+                password = a.os_senha,
+            }),
             timeout = 20000,
         })
         token = if login.ok then Legendas.campo(login.body, "token") else ""
@@ -111,14 +114,19 @@ local function baixar_legenda(id: string): string?
     })
     local link = if res.ok then Legendas.campo(res.body, "link") else ""
     if string.match(link, "^https://") then
-        local baixada = download_file(link, caminho, { max_redirects = 3, max_bytes = 5000000, timeout = 20000 })
+        local baixada = download_file(
+            link,
+            caminho,
+            { max_redirects = 3, max_bytes = 5000000, timeout = 20000 }
+        )
         if baixada.ok then
             return caminho
         end
     end
     local motivo = Legendas.campo(res.body, "message")
+    local aviso = i18n.tr("Não baixei a legenda; o vídeo abre sem ela.")
     toast({
-        message = `{i18n.tr("Não baixei a legenda; o vídeo abre sem ela.")} {motivo}`,
+        message = `{aviso} {motivo}`,
         kind = "warning",
     })
     return nil
@@ -130,9 +138,17 @@ local function avisar_jellyfin(rota: string): ()
     if not jf or not entrada or not Conta.conectado() then
         return
     end
-    local corpo = Jellyfin.progresso(jf.item, jf.versao, entrada.position, ctx.tocando_pausado == true)
+    local corpo = Jellyfin.progresso(
+        jf.item,
+        jf.versao,
+        entrada.position,
+        ctx.tocando_pausado == true
+    )
     after(0, function(): ()
-        Conta.pedir(`/Sessions/Playing{rota}`, { method = "POST", body = corpo })
+        Conta.pedir(
+            `/Sessions/Playing{rota}`,
+            { method = "POST", body = corpo }
+        )
     end)
 end
 
@@ -224,7 +240,11 @@ function M.acompanhar_torrent(): ()
             ctx.tocando = true
             ctx.tocando_controles = false
             ctx.tocando_titulo = nova.title
-            ctx.tocando_tempo = i18n.tr(if s.state == "buscando" then "buscando metadados" else "verificando arquivos")
+            ctx.tocando_tempo = i18n.tr(
+                if s.state == "buscando"
+                    then "buscando metadados"
+                    else "verificando arquivos"
+            )
             ctx.barra_tocando = 0
         end
         return
@@ -250,7 +270,8 @@ function M.acompanhar_torrent(): ()
     end
 end
 
---- Toca a mídia. A de um torrent só abre depois dos metadados, em segundo plano.
+--- Toca a mídia. A de um torrent só abre depois dos metadados, em segundo
+--- plano.
 function M.tocar(nova: Midia): boolean
     desistir()
     if not nova.torrent then
@@ -288,7 +309,12 @@ local function terminar(entrada: Historico.Entrada, erro: string): ()
         registrar(entrada)
         local acabou = Historico.assistido(entrada)
         local item = entrada.item
-        if acabou and item and item.tipo == "movie" and not Marcas.tem(item.uid, "assistido") then
+        if
+            acabou
+            and item
+            and item.tipo == "movie"
+            and not Marcas.tem(item.uid, "assistido")
+        then
             Marcas.definir(item, "assistido", true)
         end
         if acabou and m and m.proximo and Ajustes.ler().proximo_auto then
@@ -317,7 +343,8 @@ function M.acompanhar(): ()
     if s.duration > 0 then
         entrada.position = s.position
         entrada.duration = s.duration
-        ctx.tocando_tempo = `{Historico.tempo(s.position)} / {Historico.tempo(s.duration)}`
+        ctx.tocando_tempo =
+            `{Historico.tempo(s.position)} / {Historico.tempo(s.duration)}`
         ctx.barra_tocando = Historico.porcento(entrada)
     end
     if not s.active then
@@ -347,7 +374,11 @@ end
 function reproduzir_biblioteca(id: string): ()
     for _, arquivo in arquivos do
         if arquivo.id == id then
-            M.tocar({ key = arquivo.path, title = arquivo.title, fonte = arquivo.path })
+            M.tocar({
+                key = arquivo.path,
+                title = arquivo.title,
+                fonte = arquivo.path,
+            })
             return
         end
     end
@@ -364,7 +395,11 @@ function assistir_torrent(id: string, arquivo: string, titulo: string): ()
         falhar(res.error)
         return
     end
-    M.tocar({ key = `torrent:{id}:{arquivo}`, title = titulo, fonte = tostring(res.message) })
+    M.tocar({
+        key = `torrent:{id}:{arquivo}`,
+        title = titulo,
+        fonte = tostring(res.message),
+    })
 end
 
 --- Retoma algo que não tem ficha: um torrent ou um arquivo local.
@@ -378,7 +413,12 @@ function M.continuar(key: string): ()
     if id and arquivo then
         assistir_torrent(id, arquivo, entrada.title)
     else
-        M.tocar({ key = key, title = entrada.title, fonte = entrada.fonte, legenda = entrada.legenda })
+        M.tocar({
+            key = key,
+            title = entrada.title,
+            fonte = entrada.fonte,
+            legenda = entrada.legenda,
+        })
     end
 end
 
@@ -398,7 +438,10 @@ end
 
 function recarregar_biblioteca(): ()
     M.carregar_biblioteca()
-    toast({ message = string.format(i18n.tr("%d vídeos na biblioteca"), #arquivos), kind = "success" })
+    toast({
+        message = string.format(i18n.tr("%d vídeos na biblioteca"), #arquivos),
+        kind = "success",
+    })
 end
 
 return M

@@ -8,7 +8,12 @@ component {
   // Sem `on_press`, o clique passaria para a grade que está por baixo.
   stack(class = ficha, on_press = segurar_clique()) {
     container(class = ficha) {
-      image(source = @ficha.fundo, width = fill, height = fill, if = @ficha.fundo != "")
+      image(
+        source = @ficha.fundo,
+        width = fill,
+        height = fill,
+        if = @ficha.fundo != "",
+      )
     }
     container(class = "ficha_veu veu--{cfg_transparencia}")
 
@@ -46,10 +51,16 @@ component {
           row(class = ficha_marcas) {
             row(class = marca, on_press = ficha_favorito()) {
               svg(
-                source = "views/assets/icones/coracao.svg", width = 20, height = 20,
+                source = "views/assets/icones/coracao.svg",
+                width = 20,
+                height = 20,
                 class = marca_svg, :class.marca_svg--on = @ficha.favorito,
               )
-              text(t("ui.remover_dos_favoritos"), class = marca_texto, if = @ficha.favorito)
+              text(
+                t("ui.remover_dos_favoritos"),
+                class = marca_texto,
+                if = @ficha.favorito,
+              )
               text(t("ui.adicionar_aos_favoritos"), class = marca_texto, else)
             }
             row(class = marca, on_press = ficha_assistido()) {
@@ -67,7 +78,11 @@ component {
                 class = marca_svg,
                 else,
               )
-              text(t("ui.assistido"), class = marca_texto, if = @ficha.assistido)
+              text(
+                t("ui.assistido"),
+                class = marca_texto,
+                if = @ficha.assistido,
+              )
               text(t("ui.nao_assistido"), class = marca_texto, else)
             }
           }
@@ -109,7 +124,12 @@ component {
             if = @ficha.trailer != "",
             on_click = abrir_site(@ficha.trailer),
           )
-          button(t("ui.baixar"), class = botao, if = @alvo.tem, on_click = baixar())
+          button(
+            t("ui.baixar"),
+            class = botao,
+            if = @alvo.tem,
+            on_click = baixar(),
+          )
           row(class = pilulas) {
             each @versoes as v (key = id) {
               container(
@@ -117,7 +137,11 @@ component {
                 :class.pilula--on = @v.ativa,
                 :tooltip = @v.dica, on_press = set_versao(@v.id),
               ) {
-                text(@v.label, class = pilula_texto, :class.pilula_texto--on = @v.ativa)
+                text(
+                  @v.label,
+                  class = pilula_texto,
+                  :class.pilula_texto--on = @v.ativa,
+                )
               }
             }
           }
@@ -127,7 +151,12 @@ component {
 
     column(class = serie, else) {
       row(class = serie_topo) {
-        image(source = @ficha.poster, width = 134, height = 197, if = @ficha.poster != "")
+        image(
+          source = @ficha.poster,
+          width = 134,
+          height = 197,
+          if = @ficha.poster != "",
+        )
         column(class = serie_dir) {
           text(@ficha.title, class = serie_titulo)
           flow(class = meta, row_spacing = 6) {
@@ -153,7 +182,9 @@ component {
             row(class = ficha_marcas) {
               row(class = marca, on_press = ficha_favorito()) {
                 svg(
-                  source = "views/assets/icones/coracao.svg", width = 20, height = 20,
+                  source = "views/assets/icones/coracao.svg",
+                  width = 20,
+                  height = 20,
                   class = marca_svg, :class.marca_svg--on = @ficha.favorito,
                 )
                 text(
@@ -302,12 +333,20 @@ component {
                   :class.pilula--on = @v.ativa,
                   :tooltip = @v.dica, on_press = set_versao(@v.id),
                 ) {
-                  text(@v.label, class = pilula_texto, :class.pilula_texto--on = @v.ativa)
+                  text(
+                    @v.label,
+                    class = pilula_texto,
+                    :class.pilula_texto--on = @v.ativa,
+                  )
                 }
               }
             }
             space
-            container(class = botao_icone, :tooltip = t("ui.baixar"), on_press = baixar()) {
+            container(
+              class = botao_icone,
+              :tooltip = t("ui.baixar"),
+              on_press = baixar(),
+            ) {
               svg(
                 source = "views/assets/icones/baixar.svg",
                 width = 15,
@@ -327,7 +366,12 @@ component {
       padding = "11 21 0 0",
       on_press = fechar_ficha(),
     ) {
-      svg(source = "views/assets/icones/fechar.svg", width = 18, height = 18, class = fechar_svg)
+      svg(
+        source = "views/assets/icones/fechar.svg",
+        width = 18,
+        height = 18,
+        class = fechar_svg,
+      )
     }
   }
 }

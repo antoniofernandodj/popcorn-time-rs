@@ -14,7 +14,11 @@ component {
             class = menu_opcao, :class.menu_opcao--on = @o.value == @valor,
             on_press = escolher(@campo, @o.value),
           ) {
-            text(@o.label, class = menu_rotulo, :class.menu_rotulo--on = @o.value == @valor)
+            text(
+              @o.label,
+              class = menu_rotulo,
+              :class.menu_rotulo--on = @o.value == @valor,
+            )
           }
         }
       }

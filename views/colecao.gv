@@ -8,13 +8,24 @@ component {
     column(class = colecao_topo) {
       column(class = colecao_caixa) {
         row(class = colecao_busca) {
-          Escolha(campo = colecao_tipo, opcoes = @op_colecao, valor = @colecao_tipo, largura = 85)
+          Escolha(
+            campo = colecao_tipo,
+            opcoes = @op_colecao,
+            valor = @colecao_tipo,
+            largura = 85,
+          )
           textinput(
-            class = colecao_campo, :placeholder = t("ui.procurar_ou_colar_um_magnet"),
+            class = colecao_campo,
+            :placeholder = t("ui.procurar_ou_colar_um_magnet"),
             ::value = @torrent_source, on_submit = procurar_torrents(),
           )
           row(class = colecao_icones) {
-            Icone(nome = busca, lado = 18, :dica = t("ui.procurar"), acao = procurar_torrents())
+            Icone(
+              nome = busca,
+              lado = 18,
+              :dica = t("ui.procurar"),
+              acao = procurar_torrents(),
+            )
             Icone(
               nome = guardar,
               lado = 18,
@@ -49,7 +60,11 @@ component {
                   text(@item.title, class = linha_nome)
                   text(@item.info, class = linha_info)
                 }
-                Icone(nome = baixar, :dica = t("ui.baixar"), acao = abrir_guardado(@item.id))
+                Icone(
+                  nome = baixar,
+                  :dica = t("ui.baixar"),
+                  acao = abrir_guardado(@item.id),
+                )
                 Icone(
                   nome = guardar,
                   :dica = t("ui.guardar_na_colecao"),
@@ -58,13 +73,29 @@ component {
               }
             }
 
-            text(t("ui.torrents_guardados"), class = pagina_secao, if = len(@colecao) > 0)
+            text(
+              t("ui.torrents_guardados"),
+              class = pagina_secao,
+              if = len(@colecao) > 0,
+            )
             each @colecao as item (key = id) {
               row(class = linha) {
                 text(@item.nome, class = linha_nome)
-                Icone(nome = baixar, :dica = t("ui.baixar"), acao = abrir_guardado(@item.id))
-                Icone(nome = lapis, :dica = t("ui.renomear"), acao = renomear_guardado(@item.id))
-                Icone(nome = lixeira, :dica = t("ui.remover"), acao = remover_guardado(@item.id))
+                Icone(
+                  nome = baixar,
+                  :dica = t("ui.baixar"),
+                  acao = abrir_guardado(@item.id),
+                )
+                Icone(
+                  nome = lapis,
+                  :dica = t("ui.renomear"),
+                  acao = renomear_guardado(@item.id),
+                )
+                Icone(
+                  nome = lixeira,
+                  :dica = t("ui.remover"),
+                  acao = remover_guardado(@item.id),
+                )
               }
             }
           }

@@ -26,7 +26,10 @@ pub fn configurar(base: &str, cabecalho: &str) -> Result<String, String> {
         return Ok("Jellyfin desconectado".into());
     }
     if !base.starts_with("http://") && !base.starts_with("https://") {
-        return Err("o endereço do Jellyfin precisa começar com http:// ou https://".into());
+        return Err(
+            "o endereço do Jellyfin precisa começar com http:// ou https://"
+                .into(),
+        );
     }
     if reqwest::header::HeaderValue::from_str(cabecalho).is_err() {
         return Err("credencial do Jellyfin inválida".into());

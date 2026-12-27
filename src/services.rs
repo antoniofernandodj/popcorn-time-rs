@@ -2,8 +2,8 @@
 //!
 //! Globais fechados por domínio (não há shell genérico): `player` (VLC ou mpv),
 //! `torrents` (motor embutido), `downloads` (HTTP), `biblioteca` (arquivos
-//! locais), `imagens` (capas), `jellyfin` (a credencial) e `remoto`. Nenhum pode se chamar `media`: esse nome é do Glacier (viewport e
-//! breakpoints).
+//! locais), `imagens` (capas), `jellyfin` (a credencial) e `remoto`. Nenhum
+//! pode se chamar `media`: esse nome é do Glacier (viewport e breakpoints).
 //!
 //! Toda função volta na hora. O que demora roda em segundo plano, e o script
 //! acompanha por `player.status()` e `torrents.list()`, que devolvem JSON.
@@ -13,9 +13,13 @@ use std::process::{Command, Stdio};
 
 use glacier_ui::mlua::{self, Lua, Table};
 
-use crate::{biblioteca, downloads, imagens, jellyfin, player, remoto, torrents};
+use crate::{
+    biblioteca, downloads, imagens, jellyfin, player, remoto, torrents,
+};
 
 type Resultado = Result<String, String>;
+/// Os argumentos de uma função que recebe quatro textos.
+type Quatro = (String, String, String, String);
 
 pub fn install(lua: &Lua) -> mlua::Result<()> {
     let t = lua.create_table()?;
@@ -40,7 +44,9 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     )?;
     t.set(
         "seek",
-        lua.create_function(|lua, segundos: f64| resposta(lua, player::avancar(segundos)))?,
+        lua.create_function(|lua, segundos: f64| {
+            resposta(lua, player::avancar(segundos))
+        })?,
     )?;
     lua.globals().set("player", t)?;
 
@@ -50,22 +56,29 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
         lua.create_function(|lua, (pasta, opts): (String, Option<Table>)| {
             let mut opcoes = torrents::Opcoes::default();
             if let Some(o) = opts {
-                opcoes.porta = o.get::<Option<u16>>("port")?.unwrap_or_default();
-                opcoes.peers = o.get::<Option<usize>>("peers")?.unwrap_or_default();
-                opcoes.proxy = o.get::<Option<String>>("proxy")?.unwrap_or_default();
+                opcoes.porta =
+                    o.get::<Option<u16>>("port")?.unwrap_or_default();
+                opcoes.peers =
+                    o.get::<Option<usize>>("peers")?.unwrap_or_default();
+                opcoes.proxy =
+                    o.get::<Option<String>>("proxy")?.unwrap_or_default();
             }
             resposta(lua, torrents::iniciar(expandir(&pasta), opcoes))
         })?,
     )?;
     t.set(
         "limits",
-        lua.create_function(|lua, (baixar, enviar, ativos): (u32, u32, usize)| {
-            resposta(lua, torrents::limitar(baixar, enviar, ativos))
-        })?,
+        lua.create_function(
+            |lua, (baixar, enviar, ativos): (u32, u32, usize)| {
+                resposta(lua, torrents::limitar(baixar, enviar, ativos))
+            },
+        )?,
     )?;
     t.set(
         "add",
-        lua.create_function(|lua, fonte: String| resposta(lua, torrents::adicionar(&fonte)))?,
+        lua.create_function(|lua, fonte: String| {
+            resposta(lua, torrents::adicionar(&fonte))
+        })?,
     )?;
     t.set("list", lua.create_function(|_, ()| Ok(torrents::listar()))?)?;
     t.set(
@@ -74,11 +87,15 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     )?;
     t.set(
         "pause",
-        lua.create_function(|lua, id: String| resposta(lua, torrents::pausar(&id)))?,
+        lua.create_function(|lua, id: String| {
+            resposta(lua, torrents::pausar(&id))
+        })?,
     )?;
     t.set(
         "resume",
-        lua.create_function(|lua, id: String| resposta(lua, torrents::retomar(&id)))?,
+        lua.create_function(|lua, id: String| {
+            resposta(lua, torrents::retomar(&id))
+        })?,
     )?;
     t.set(
         "remove",
@@ -97,20 +114,23 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     let t = lua.create_table()?;
     t.set(
         "add",
-        lua.create_function(
-            |lua, (url, raiz, pasta, arquivo): (String, String, String, String)| {
-                let raiz = expandir(&raiz);
-                resposta(lua, downloads::adicionar(&url, &raiz, &pasta, &arquivo))
-            },
-        )?,
+        lua.create_function(|lua, (url, raiz, pasta, arquivo): Quatro| {
+            let raiz = expandir(&raiz);
+            let res = downloads::adicionar(&url, &raiz, &pasta, &arquivo);
+            resposta(lua, res)
+        })?,
     )?;
     t.set(
         "pause",
-        lua.create_function(|lua, id: String| resposta(lua, downloads::pausar(&id)))?,
+        lua.create_function(|lua, id: String| {
+            resposta(lua, downloads::pausar(&id))
+        })?,
     )?;
     t.set(
         "resume",
-        lua.create_function(|lua, id: String| resposta(lua, downloads::retomar(&id)))?,
+        lua.create_function(|lua, id: String| {
+            resposta(lua, downloads::retomar(&id))
+        })?,
     )?;
     t.set(
         "remove",
@@ -124,7 +144,8 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     t.set(
         "scan",
         lua.create_function(|_, pastas: Vec<String>| {
-            let pastas: Vec<PathBuf> = pastas.iter().map(|p| expandir(p)).collect();
+            let pastas: Vec<PathBuf> =
+                pastas.iter().map(|p| expandir(p)).collect();
             Ok(biblioteca::varrer(&pastas, &torrents::incompletos()))
         })?,
     )?;
@@ -133,11 +154,16 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
         lua.create_function(|lua, ()| {
             let saida = lua.create_table()?;
             let casa = dirs::home_dir().unwrap_or_default();
-            let videos = dirs::video_dir().unwrap_or_else(|| casa.join("Videos"));
-            let downloads = dirs::download_dir().unwrap_or_else(|| casa.join("Downloads"));
+            let videos =
+                dirs::video_dir().unwrap_or_else(|| casa.join("Videos"));
+            let downloads =
+                dirs::download_dir().unwrap_or_else(|| casa.join("Downloads"));
             let cache = dirs::cache_dir().unwrap_or_else(std::env::temp_dir);
             saida.set("videos", videos.to_string_lossy())?;
-            saida.set("cache", cache.join("popcorn-time-rs").to_string_lossy())?;
+            saida.set(
+                "cache",
+                cache.join("popcorn-time-rs").to_string_lossy(),
+            )?;
             saida.set(
                 "downloads",
                 downloads.join("popcorn-time-rs").to_string_lossy(),
@@ -147,7 +173,9 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     )?;
     t.set(
         "open_folder",
-        lua.create_function(|lua, pasta: String| resposta(lua, abrir_pasta(&expandir(&pasta))))?,
+        lua.create_function(|lua, pasta: String| {
+            resposta(lua, abrir_pasta(&expandir(&pasta)))
+        })?,
     )?;
     t.set(
         "open_url",
@@ -158,13 +186,12 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     let t = lua.create_table()?;
     t.set(
         "request",
-        lua.create_function(
-            |lua, (chave, url, destino, modo): (String, String, String, String)| {
-                let pedido = imagens::Modo::ler(&modo)
-                    .and_then(|m| imagens::pedir(chave, url, expandir(&destino), m));
-                resposta(lua, pedido)
-            },
-        )?,
+        lua.create_function(|lua, (chave, url, destino, modo): Quatro| {
+            let pedido = imagens::Modo::ler(&modo).and_then(|m| {
+                imagens::pedir(chave, url, expandir(&destino), m)
+            });
+            resposta(lua, pedido)
+        })?,
     )?;
     t.set(
         "ready",
@@ -196,9 +223,11 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     let t = lua.create_table()?;
     t.set(
         "start",
-        lua.create_function(|lua, (porta, usuario, senha): (u16, String, String)| {
-            resposta(lua, remoto::iniciar(porta, &usuario, &senha))
-        })?,
+        lua.create_function(
+            |lua, (porta, usuario, senha): (u16, String, String)| {
+                resposta(lua, remoto::iniciar(porta, &usuario, &senha))
+            },
+        )?,
     )?;
     t.set(
         "stop",
@@ -225,7 +254,10 @@ fn resposta(lua: &Lua, resultado: Resultado) -> mlua::Result<Table> {
     Ok(saida)
 }
 
-fn ler_pedido(fonte: String, opts: Option<Table>) -> mlua::Result<player::Pedido> {
+fn ler_pedido(
+    fonte: String,
+    opts: Option<Table>,
+) -> mlua::Result<player::Pedido> {
     let mut pedido = player::Pedido {
         fonte,
         ..Default::default()
@@ -235,9 +267,12 @@ fn ler_pedido(fonte: String, opts: Option<Table>) -> mlua::Result<player::Pedido
         pedido.titulo = o.get::<Option<String>>("title")?.unwrap_or_default();
         pedido.legenda = o.get("subtitle")?;
         pedido.inicio = o.get::<Option<f64>>("start")?.unwrap_or(0.0);
-        pedido.programa = o.get::<Option<String>>("command")?.unwrap_or_default();
-        pedido.tela_cheia = o.get::<Option<bool>>("fullscreen")?.unwrap_or_default();
-        pedido.passthrough = o.get::<Option<bool>>("passthrough")?.unwrap_or_default();
+        pedido.programa =
+            o.get::<Option<String>>("command")?.unwrap_or_default();
+        pedido.tela_cheia =
+            o.get::<Option<bool>>("fullscreen")?.unwrap_or_default();
+        pedido.passthrough =
+            o.get::<Option<bool>>("passthrough")?.unwrap_or_default();
         pedido.faixa_audio = o.get("audio_track")?;
         pedido.faixa_legenda = o.get("subtitle_track")?;
     }
@@ -249,20 +284,24 @@ pub fn expandir(caminho: &str) -> PathBuf {
     let caminho = caminho.trim();
     match (caminho.strip_prefix('~'), dirs::home_dir()) {
         (Some(""), Some(casa)) => casa,
-        (Some(resto), Some(casa)) if resto.starts_with('/') => casa.join(&resto[1..]),
+        (Some(resto), Some(casa)) if resto.starts_with('/') => {
+            casa.join(&resto[1..])
+        }
         _ => PathBuf::from(caminho),
     }
 }
 
 fn abrir_pasta(pasta: &Path) -> Resultado {
-    std::fs::create_dir_all(pasta).map_err(|e| format!("não abri {}: {e}", pasta.display()))?;
+    std::fs::create_dir_all(pasta)
+        .map_err(|e| format!("não abri {}: {e}", pasta.display()))?;
     abrir_no_sistema(pasta.as_os_str())?;
     Ok(pasta.display().to_string())
 }
 
 /// O endereço vem de um servidor: só o que é da web chega ao sistema.
 fn abrir_url(url: &str) -> Resultado {
-    let valida = reqwest::Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
+    let valida = reqwest::Url::parse(url)
+        .is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
     if !valida {
         return Err("endereço inválido".into());
     }

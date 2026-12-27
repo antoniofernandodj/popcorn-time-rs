@@ -2,7 +2,8 @@ component {
   props {
     prop(name = rotulo)
     prop(name = valor)
-    // Prop com tipo: `destaque = true` chega como bool, e `if = @destaque` basta.
+    // Prop com tipo: `destaque = true` chega como bool, e `if = @destaque`
+    // basta.
     prop(name = destaque, type = bool, default = false)
   }
 

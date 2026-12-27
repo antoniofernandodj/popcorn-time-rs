@@ -54,14 +54,18 @@ if [ "$ACAO" = remover ]; then
     $SUDO rm -f  "$WRAPPER" "$DESKTOP"
     $SUDO rm -rf "$COMPARTILHADO"
     command -v update-desktop-database >/dev/null 2>&1 &&
-        $SUDO update-desktop-database "$PREFIXO/share/applications" 2>/dev/null || true
+        $SUDO update-desktop-database "$PREFIXO/share/applications" \
+            2>/dev/null || true
     echo "$APP removido de $PREFIXO."
     exit 0
 fi
 
 # Um pacote incompleto instala e só falha ao abrir, numa janela vazia. Melhor
 # recusar aqui, onde ainda dá para dizer o que faltou.
-[ -f "$ORIGEM/$APP" ] || { echo "ERRO: $APP não está nesta pasta." >&2; exit 1; }
+[ -f "$ORIGEM/$APP" ] || {
+    echo "ERRO: $APP não está nesta pasta." >&2
+    exit 1
+}
 [ -d "$ORIGEM/views" ] || {
     echo "ERRO: a pasta 'views' não está nesta pasta — pacote incompleto." >&2
     exit 1
@@ -99,7 +103,8 @@ Categories=Utility;
 AREA
 
 command -v update-desktop-database >/dev/null 2>&1 &&
-    $SUDO update-desktop-database "$PREFIXO/share/applications" 2>/dev/null || true
+    $SUDO update-desktop-database "$PREFIXO/share/applications" \
+        2>/dev/null || true
 
 echo "Pronto."
 echo
@@ -108,7 +113,9 @@ echo "  atalho  : $WRAPPER"
 echo
 
 case ":$PATH:" in
-    *":$PREFIXO/bin:"*) echo "Rode '$APP', ou procure no menu de aplicativos." ;;
-    *) echo "AVISO: $PREFIXO/bin não está no PATH. Rode '$WRAPPER', ou acrescente:"
+    *":$PREFIXO/bin:"*)
+       echo "Rode '$APP', ou procure no menu de aplicativos." ;;
+    *) echo "AVISO: $PREFIXO/bin não está no PATH." \
+            "Rode '$WRAPPER', ou acrescente:"
        echo "       export PATH=\"$PREFIXO/bin:\$PATH\"" ;;
 esac

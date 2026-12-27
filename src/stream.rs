@@ -28,13 +28,19 @@ pub async fn servir() -> std::io::Result<u16> {
     Ok(porta)
 }
 
-async fn entregar(Path((id, arquivo)): Path<(String, usize)>, cabecalhos: HeaderMap) -> Response {
+async fn entregar(
+    Path((id, arquivo)): Path<(String, usize)>,
+    cabecalhos: HeaderMap,
+) -> Response {
     let Some(torrent) = crate::torrents::achar(&id) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let mut fluxo = match torrent.stream(arquivo).await {
         Ok(f) => f,
-        Err(e) => return (StatusCode::SERVICE_UNAVAILABLE, format!("{e:#}")).into_response(),
+        Err(e) => {
+            return (StatusCode::SERVICE_UNAVAILABLE, format!("{e:#}"))
+                .into_response();
+        }
     };
     let total = fluxo.len();
     let pedido = cabecalhos
@@ -51,7 +57,8 @@ async fn entregar(Path((id, arquivo)): Path<(String, usize)>, cabecalhos: Header
         }
     };
     if let Err(e) = fluxo.seek(SeekFrom::Start(inicio)).await {
-        return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response();
+        return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string())
+            .into_response();
     }
 
     let corpo = Body::from_stream(ReaderStream::with_capacity(
@@ -63,14 +70,20 @@ async fn entregar(Path((id, arquivo)): Path<(String, usize)>, cabecalhos: Header
     h.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
     h.insert(header::CONTENT_LENGTH, HeaderValue::from(fim - inicio));
     if status == StatusCode::PARTIAL_CONTENT
-        && let Ok(v) = HeaderValue::from_str(&format!("bytes {inicio}-{}/{total}", fim - 1))
+        && let Ok(v) = HeaderValue::from_str(&format!(
+            "bytes {inicio}-{}/{total}",
+            fim - 1
+        ))
     {
         h.insert(header::CONTENT_RANGE, v);
     }
     resposta
 }
 
-async fn repassar(OriginalUri(uri): OriginalUri, cabecalhos: HeaderMap) -> Response {
+async fn repassar(
+    OriginalUri(uri): OriginalUri,
+    cabecalhos: HeaderMap,
+) -> Response {
     static CLIENTE: OnceLock<reqwest::Client> = OnceLock::new();
     let caminho = uri.path().trim_start_matches("/jellyfin/");
     let Some(url) = crate::jellyfin::url_do_proxy(caminho, uri.query()) else {
@@ -85,7 +98,10 @@ async fn repassar(OriginalUri(uri): OriginalUri, cabecalhos: HeaderMap) -> Respo
     }
     let origem = match pedido.send().await {
         Ok(r) => r,
-        Err(e) => return (StatusCode::BAD_GATEWAY, e.without_url().to_string()).into_response(),
+        Err(e) => {
+            return (StatusCode::BAD_GATEWAY, e.without_url().to_string())
+                .into_response();
+        }
     };
     let mut resposta = Response::new(Body::empty());
     *resposta.status_mut() = origem.status();

@@ -1,0 +1,4 @@
+# Nenhuma linha passa de 80 colunas.
+column_width = 80
+indent_type = "Spaces"
+indent_width = 4

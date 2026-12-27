@@ -25,39 +25,80 @@ end
 local function traduzir(): ()
     local tr = i18n.tr
     ctx.op_tema = opcoes({
-        { tr("Oficial - Escuro"), "escuro" }, { tr("Oficial - Claro"), "claro" },
-        { tr("Preto e amarelo"), "amarelo" }, { "Flat UI", "flat" },
+        { tr("Oficial - Escuro"), "escuro" },
+        { tr("Oficial - Claro"), "claro" },
+        { tr("Preto e amarelo"), "amarelo" },
+        { "Flat UI", "flat" },
     })
     ctx.op_tela = opcoes({
-        { tr("Filmes"), "filmes" }, { tr("Séries"), "series" }, { "Anime", "anime" },
-        { tr("Favoritos"), "favoritos" }, { tr("Assistidos"), "assistidos" }, { tr("Biblioteca"), "biblioteca" },
+        { tr("Filmes"), "filmes" },
+        { tr("Séries"), "series" },
+        { "Anime", "anime" },
+        { tr("Favoritos"), "favoritos" },
+        { tr("Assistidos"), "assistidos" },
+        { tr("Biblioteca"), "biblioteca" },
     })
     ctx.op_assistidos = opcoes({
-        { tr("Mostrar"), "mostrar" }, { tr("Escurecer"), "escurecer" }, { tr("Ocultar"), "ocultar" },
+        { tr("Mostrar"), "mostrar" },
+        { tr("Escurecer"), "escurecer" },
+        { tr("Ocultar"), "ocultar" },
     })
-    ctx.op_filtros = opcoes({ { tr("Padrão"), "padrao" }, { tr("Lembrar os últimos"), "lembrar" } })
-    ctx.op_transparencia = opcoes({ { tr("Alta"), "alta" }, { tr("Média"), "media" }, { tr("Baixa"), "baixa" } })
+    ctx.op_filtros = opcoes({
+        { tr("Padrão"), "padrao" },
+        { tr("Lembrar os últimos"), "lembrar" },
+    })
+    ctx.op_transparencia = opcoes({
+        { tr("Alta"), "alta" },
+        { tr("Média"), "media" },
+        { tr("Baixa"), "baixa" },
+    })
     ctx.op_player = opcoes({ { "VLC", "vlc" }, { "mpv", "mpv" } })
-    ctx.op_colecao = opcoes({ { tr("Filmes"), "filmes" }, { tr("Séries"), "series" }, { "Anime", "anime" } })
-    ctx.op_serie = opcoes({ { tr("Próximo episódio"), "proximo" }, { tr("Primeiro episódio"), "primeiro" } })
+    ctx.op_colecao = opcoes({
+        { tr("Filmes"), "filmes" },
+        { tr("Séries"), "series" },
+        { "Anime", "anime" },
+    })
+    ctx.op_serie = opcoes({
+        { tr("Próximo episódio"), "proximo" },
+        { tr("Primeiro episódio"), "primeiro" },
+    })
     ctx.op_capa = opcoes({
-        { "75%", "75" }, { "100%", "100" }, { "125%", "125" }, { "150%", "150" }, { "175%", "175" }, { "200%", "200" },
+        { "75%", "75" },
+        { "100%", "100" },
+        { "125%", "125" },
+        { "150%", "150" },
+        { "175%", "175" },
+        { "200%", "200" },
     })
     ctx.op_idioma = opcoes({
-        { tr("O do sistema"), "" }, { "Português (Brasil)", "pt-BR" }, { "English", "en" },
+        { tr("O do sistema"), "" },
+        { "Português (Brasil)", "pt-BR" },
+        { "English", "en" },
     })
     ctx.op_faixa = opcoes({
-        { tr("Nenhum"), "" }, { "Português", "pt" }, { "English", "en" }, { "Español", "es" },
-        { "Français", "fr" }, { "Deutsch", "de" }, { "Italiano", "it" }, { "日本語", "ja" },
+        { tr("Nenhum"), "" },
+        { "Português", "pt" },
+        { "English", "en" },
+        { "Español", "es" },
+        { "Français", "fr" },
+        { "Deutsch", "de" },
+        { "Italiano", "it" },
+        { "日本語", "ja" },
     })
     ctx.op_titulos = opcoes({
-        { tr("Só o traduzido"), "traduzido" }, { tr("Só o original"), "original" },
+        { tr("Só o traduzido"), "traduzido" },
+        { tr("Só o original"), "original" },
         { tr("Traduzido (original)"), "ambos" },
     })
-    ctx.op_fonte = opcoes({ { tr("Jellyfin, se conectado"), "auto" }, { "Internet Archive", "ia" } })
+    ctx.op_fonte = opcoes({
+        { tr("Jellyfin, se conectado"), "auto" },
+        { "Internet Archive", "ia" },
+    })
     ctx.op_unidade = opcoes({ { "KB/s", "KB/s" }, { "MB/s", "MB/s" } })
     ctx.op_apagar = opcoes({
-        { tr("Perguntar sempre"), "perguntar" }, { tr("Sempre apagar"), "sempre" }, { tr("Nunca apagar"), "nunca" },
+        { tr("Perguntar sempre"), "perguntar" },
+        { tr("Sempre apagar"), "sempre" },
+        { tr("Nunca apagar"), "nunca" },
     })
 end
 
@@ -112,7 +153,9 @@ function M.aplicar_remoto(): ()
     end
     local porta = Ajustes.inteiro(a.remoto_porta, 1024, 65535, 8008)
     local res = remoto.start(porta, a.remoto_usuario, a.remoto_senha)
-    ctx.remoto_status = if res.ok then `http://{res.message}` else tostring(res.error)
+    ctx.remoto_status = if res.ok
+        then `http://{res.message}`
+        else tostring(res.error)
 end
 
 --- Com a atualização automática ligada, confere os servidores e põe os vivos
@@ -150,7 +193,12 @@ local function limites(): ()
 end
 
 local REINICIAR: { [string]: boolean } = {
-    moldura_nativa = true, sempre_visivel = true, bandeja = true, porta = true, proxy = true, peers = true,
+    moldura_nativa = true,
+    sempre_visivel = true,
+    bandeja = true,
+    porta = true,
+    proxy = true,
+    peers = true,
 }
 
 -- O que fazer depois de gravar cada campo; os ausentes valem no próximo uso.
@@ -181,7 +229,8 @@ local EFEITOS: { [string]: () -> () } = {
         ctx.busca_aberta = Ajustes.ler().busca_aberta
     end,
     festejar = function(): ()
-        ctx.festa = Ajustes.ler().festejar and string.sub(date.today(), 6, 7) == "12"
+        ctx.festa = Ajustes.ler().festejar
+            and string.sub(date.today(), 6, 7) == "12"
     end,
     fonte = function(): ()
         CatalogoUI.escolher_fonte()
@@ -217,7 +266,10 @@ local function gravar(nome: string, valor: any, espera: number): ()
             EFEITOS[nome]()
         end
         if REINICIAR[nome] then
-            toast({ message = i18n.tr("Vale a partir da próxima abertura do app."), kind = "info" })
+            toast({
+                message = i18n.tr("Vale a partir da próxima abertura do app."),
+                kind = "info",
+            })
         end
     end)
 end
@@ -245,7 +297,9 @@ function escolher_pasta(nome: string): ()
 end
 
 function abrir_pasta(nome: string): ()
-    local pasta = if nome == "banco" then ctx.__data_dir else Ajustes.ler()[nome]
+    local pasta = if nome == "banco"
+        then ctx.__data_dir
+        else Ajustes.ler()[nome]
     local res = biblioteca.open_folder(pasta)
     if not res.ok then
         toast({ message = tostring(res.error), kind = "error" })
@@ -257,7 +311,9 @@ function limpar_cache_agora(): ()
     Capas.esquecer()
     CatalogoUI.recarregar(0)
     toast({
-        message = if res.ok then i18n.tr("Cache limpo") else tostring(res.error),
+        message = if res.ok
+            then i18n.tr("Cache limpo")
+            else tostring(res.error),
         kind = if res.ok then "success" else "error",
     })
 end
@@ -271,17 +327,22 @@ function exportar_dados(): ()
     if not destino then
         return
     end
-    local ok, erro = write_file(destino, json.encode({
-        app = "popcorn-time-rs",
-        versao = 1,
-        ajustes = json.object(Ajustes.exportar()),
-        favoritos = json.array(Marcas.lista("favorito")),
-        assistidos = json.array(Marcas.lista("assistido")),
-        historico = json.array(Reproducao.historico()),
-        colecao = json.array(Colecao.ler()),
-    }))
+    local ok, erro = write_file(
+        destino,
+        json.encode({
+            app = "popcorn-time-rs",
+            versao = 1,
+            ajustes = json.object(Ajustes.exportar()),
+            favoritos = json.array(Marcas.lista("favorito")),
+            assistidos = json.array(Marcas.lista("assistido")),
+            historico = json.array(Reproducao.historico()),
+            colecao = json.array(Colecao.ler()),
+        })
+    )
     toast({
-        message = if ok then i18n.tr("Dados exportados, sem senhas nem a conta do Jellyfin") else tostring(erro),
+        message = if ok
+            then i18n.tr("Dados exportados, sem senhas nem a conta do Jellyfin")
+            else tostring(erro),
         kind = if ok then "success" else "error",
     })
 end
@@ -297,12 +358,18 @@ function importar_dados(): ()
     end
     local ok, dados = pcall(json.decode, texto)
     if not ok or type(dados) ~= "table" or dados.app ~= "popcorn-time-rs" then
-        toast({ message = i18n.tr("Este arquivo não é uma exportação do app."), kind = "error" })
+        toast({
+            message = i18n.tr("Este arquivo não é uma exportação do app."),
+            kind = "error",
+        })
         return
     end
     local certeza = confirm({
         title = i18n.tr("Importar os dados?"),
-        message = i18n.tr("Favoritos, assistidos, histórico, coleção e configurações serão substituídos."),
+        message = i18n.tr(
+            "Favoritos, assistidos, histórico, coleção e configurações "
+                .. "serão substituídos."
+        ),
     })
     if not certeza then
         return
@@ -325,7 +392,10 @@ end
 M.ao_restaurar = function(): () end
 
 local function confirmar(titulo: string): boolean
-    return confirm({ title = titulo, message = i18n.tr("Não dá para desfazer.") })
+    return confirm({
+        title = titulo,
+        message = i18n.tr("Não dá para desfazer."),
+    })
 end
 
 function reconstruir_favoritos(): ()
@@ -333,7 +403,9 @@ function reconstruir_favoritos(): ()
     toast({
         message = if ok
             then i18n.tr("Favoritos e assistidos trazidos do Jellyfin")
-            else i18n.tr("Conecte o Jellyfin para trazer os favoritos de lá."),
+            else i18n.tr(
+                "Conecte o Jellyfin para trazer os favoritos de lá."
+            ),
         kind = if ok then "success" else "warning",
     })
 end
@@ -359,10 +431,27 @@ function restaurar_ajustes(): ()
 end
 
 function redefinir_tudo(): ()
-    if not confirmar(i18n.tr("Apagar configurações, conta, favoritos, histórico e coleção?")) then
+    if
+        not confirmar(
+            i18n.tr(
+                "Apagar configurações, conta, favoritos, histórico e coleção?"
+            )
+        )
+    then
         return
     end
-    for _, nome in { "ajustes", "jellyfin", "favoritos", "assistidos", "historico", "colecao", "filtros", "trafego" } do
+    for _, nome in
+        {
+            "ajustes",
+            "jellyfin",
+            "favoritos",
+            "assistidos",
+            "historico",
+            "colecao",
+            "filtros",
+            "trafego",
+        }
+    do
         storage.remove(nome)
     end
     M.ao_restaurar()

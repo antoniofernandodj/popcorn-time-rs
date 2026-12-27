@@ -1,15 +1,23 @@
 component {
   resources {
     link(rel = import, href = "components/capa.gv", as = Capa)
-    link(rel = import, href = "components/capa_esqueleto.gv", as = CapaEsqueleto)
+    link(
+      rel = import,
+      href = "components/capa_esqueleto.gv",
+      as = CapaEsqueleto,
+    )
   }
 
-  // A primeira página não rola: sem o `scrollable`, a lista nova sempre abre no topo.
+  // A primeira página não rola: sem o `scrollable`, a lista nova sempre abre no
+  // topo.
   if @grade_carregando && len(@grade) == 0 {
     container(class = grade_rolagem) {
       column(class = grade) {
         flow(
-          class = capas, row_spacing = 19, virtualize = @capa_cartao, item_width = @capa_l,
+          class = capas,
+          row_spacing = 19,
+          virtualize = @capa_cartao,
+          item_width = @capa_l,
         ) {
           each @esqueletos as e (key = id) {
             CapaEsqueleto(largura = @capa_l, altura = @capa_a)
@@ -34,7 +42,10 @@ component {
         ) {
           each @grade as item (key = uid) {
             Capa(
-              item = @item, largura = @capa_l, altura = @capa_a, nota = @cfg_mostrar_nota,
+              item = @item,
+              largura = @capa_l,
+              altura = @capa_a,
+              nota = @cfg_mostrar_nota,
               coracao = @cfg_favorito_sempre,
             )
           }
@@ -46,7 +57,11 @@ component {
         if @grade_erro != "" {
           column(class = mensagem, :class.mensagem--rodape = len(@grade) > 0) {
             text(@grade_erro, class = mensagem_dica)
-            button(t("ui.tentar_de_novo"), class = botao, on_click = tentar_de_novo())
+            button(
+              t("ui.tentar_de_novo"),
+              class = botao,
+              on_click = tentar_de_novo(),
+            )
           }
         } else if len(@grade) == 0 {
           column(class = mensagem) {

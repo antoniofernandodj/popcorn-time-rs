@@ -17,9 +17,18 @@ component {
     popover(:value = "menu_{campo}", panel_width = 200, offset = 6) {
       row(class = filtro_ancora, slot = anchor) {
         each @opcoes as o {
-          text("{o.label}{extra}", class = filtro_valor, if = @o.value == @valor)
+          text(
+            "{o.label}{extra}",
+            class = filtro_valor,
+            if = @o.value == @valor,
+          )
         }
-        svg(source = "views/assets/icones/seta_baixo.svg", width = 11, height = 11, class = icone)
+        svg(
+          source = "views/assets/icones/seta_baixo.svg",
+          width = 11,
+          height = 11,
+          class = icone,
+        )
       }
       Opcoes(campo = @campo, opcoes = @opcoes, valor = @valor)
     }

@@ -8,8 +8,8 @@ local function nova(): TestComponent
     return tela
 end
 
---- Uma tela que já abre com estes títulos salvos em `lista`. O `storage` da tela
---- é o da VM dela, então quem grava é o `eval`.
+--- Uma tela que já abre com estes títulos salvos em `lista`. O `storage` da
+--- tela é o da VM dela, então quem grava é o `eval`.
 local function com_salvos(lista: string, itens: { any }): TestComponent
     local tela = component("views/app.gv")
     tela:set("semente", json.array(itens))
@@ -26,12 +26,18 @@ end
 
 function test_abas__cada_uma_abre_inteira()
     local tela = nova()
-    each({ { "filmes" }, { "series" }, { "anime" }, { "favoritos" }, { "assistidos" }, { "biblioteca" } },
-        function(aba: string)
-            tela:call("ir_aba", aba)
-            assert_eq(tela:get("aba"), aba)
-            assert_complete(tela)
-        end)
+    each({
+        { "filmes" },
+        { "series" },
+        { "anime" },
+        { "favoritos" },
+        { "assistidos" },
+        { "biblioteca" },
+    }, function(aba: string)
+        tela:call("ir_aba", aba)
+        assert_eq(tela:get("aba"), aba)
+        assert_complete(tela)
+    end)
 end
 
 function test_paineis__cada_um_abre_inteiro()
@@ -67,10 +73,28 @@ end
 --- Os argumentos das ações vão entre aspas: sem elas o botão recebe nil, e o de
 --- Configurações deixou de funcionar assim.
 function test_marcacao__argumentos_entre_aspas()
-    local acoes = { "abrir_painel", "ir_aba", "abrir_pasta", "escolher_pasta", "digitar", "alternar", "escolher" }
-    for _, arquivo in {
-        "app", "ajustes", "catalogo", "colecao", "seedbox", "biblioteca", "ficha", "atalhos", "sobre",
-    } do
+    local acoes = {
+        "abrir_painel",
+        "ir_aba",
+        "abrir_pasta",
+        "escolher_pasta",
+        "digitar",
+        "alternar",
+        "escolher",
+    }
+    for _, arquivo in
+        {
+            "app",
+            "ajustes",
+            "catalogo",
+            "colecao",
+            "seedbox",
+            "biblioteca",
+            "ficha",
+            "atalhos",
+            "sobre",
+        }
+    do
         local fonte = read_file(`views/{arquivo}.gv`)
         assert(fonte, arquivo)
         for _, acao in acoes do
@@ -113,19 +137,27 @@ end
 --- A atualização automática põe primeiro o servidor que respondeu.
 function test_ajustes__api_servers_atualizacao()
     local tela = nova()
-    tela:eval('storage.set("ajustes", { api_filmes = "https://a.link,https://b.link" })')
     tela:eval([[
-        ctx.lido = require("models/api_servers").atualizar("filmes", function(url)
-            return {
-                ok = string.find(url, "a.link", 1, true) ~= nil,
-                status = 200,
-                body = "",
-                error = "",
-            }
-        end)
+        storage.set("ajustes", { api_filmes = "https://a.link,https://b.link" })
+    ]])
+    tela:eval([[
+        ctx.lido = require("models/api_servers").atualizar(
+            "filmes",
+            function(url)
+                return {
+                    ok = string.find(url, "a.link", 1, true) ~= nil,
+                    status = 200,
+                    body = "",
+                    error = "",
+                }
+            end
+        )
     ]])
     assert_eq(tela:get("lido"), "1")
-    assert_eq(dentro(tela, 'storage.get("ajustes").api_filmes'), "https://a.link,https://b.link")
+    assert_eq(
+        dentro(tela, 'storage.get("ajustes").api_filmes'),
+        "https://a.link,https://b.link"
+    )
 end
 
 --- Desmarcar uma aba em Configurações a tira da barra na próxima abertura e já.
@@ -170,8 +202,20 @@ end
 
 function test_favoritos__filtra_por_tipo()
     local tela = com_salvos("favoritos", {
-        { uid = "ia:a", id = "a", fonte = "ia", title = "Zorro", tipo = "movie" },
-        { uid = "jf:b", id = "b", fonte = "jf", title = "Pioneiros", tipo = "series" },
+        {
+            uid = "ia:a",
+            id = "a",
+            fonte = "ia",
+            title = "Zorro",
+            tipo = "movie",
+        },
+        {
+            uid = "jf:b",
+            id = "b",
+            fonte = "jf",
+            title = "Pioneiros",
+            tipo = "series",
+        },
     })
     tela:call("ir_aba", "favoritos")
     tela:eval('require("handlers/catalogo").mostrar_local()')
@@ -185,7 +229,15 @@ end
 
 --- A ficha abre na hora com o que a grade já sabe, e o miolo segura o clique.
 function test_ficha__abre_e_fecha()
-    local tela = com_salvos("favoritos", { { uid = "ia:a", id = "a", fonte = "ia", title = "Zorro", year = "1940" } })
+    local tela = com_salvos("favoritos", {
+        {
+            uid = "ia:a",
+            id = "a",
+            fonte = "ia",
+            title = "Zorro",
+            year = "1940",
+        },
+    })
     tela:call("ir_aba", "favoritos")
     tela:eval('require("handlers/catalogo").mostrar_local()')
     tela:call("abrir", "ia:a")
@@ -199,7 +251,15 @@ function test_ficha__abre_e_fecha()
 end
 
 function test_ficha__favorito_entra_e_sai_da_lista()
-    local tela = com_salvos("assistidos", { { uid = "ia:a", id = "a", fonte = "ia", title = "Zorro", assistido = true } })
+    local tela = com_salvos("assistidos", {
+        {
+            uid = "ia:a",
+            id = "a",
+            fonte = "ia",
+            title = "Zorro",
+            assistido = true,
+        },
+    })
     tela:call("ir_aba", "assistidos")
     tela:eval('require("handlers/catalogo").mostrar_local()')
     tela:call("alternar_favorito", "ia:a")
@@ -211,13 +271,32 @@ end
 function test_seedbox__torrent_em_andamento()
     local tela = nova()
     tela:call("abrir_painel", "seedbox")
-    tela:set("torrents", json.array({
-        {
-            id = "h", name = "Filme", pending = false, state = "baixando", error = "", progress = 12.5, barra = "b1",
-            paused = false, finished = false, path = "", detail = "1 MB de 8 MB",
-            videos = json.array({ { index = 0, name = "f.mp4", size = "8 MB", progress = 12.5 } }),
-        },
-    }))
+    tela:set(
+        "torrents",
+        json.array({
+            {
+                id = "h",
+                name = "Filme",
+                pending = false,
+                state = "baixando",
+                error = "",
+                progress = 12.5,
+                barra = "b1",
+                paused = false,
+                finished = false,
+                path = "",
+                detail = "1 MB de 8 MB",
+                videos = json.array({
+                    {
+                        index = 0,
+                        name = "f.mp4",
+                        size = "8 MB",
+                        progress = 12.5,
+                    },
+                }),
+            },
+        })
+    )
     tela:set("b1", 12.5)
     assert_has_text(tela, "Filme")
     assert_has_text(tela, "baixando")
@@ -238,53 +317,117 @@ function test_colecao__guarda_e_remove()
     assert_eq(tela:toasts()[1].kind, "error")
 end
 
---- Uma série de duas temporadas aberta na ficha, com a rede, o motor de torrent e
---- o player simulados. O que cada um recebeu fica em `ctx.pedidos`.
+--- Uma série de duas temporadas aberta na ficha, com a rede, o motor de torrent
+--- e o player simulados. O que cada um recebeu fica em `ctx.pedidos`.
 local function com_serie(): TestComponent
     local tela = nova()
     tela:eval([[
         ctx.pedidos = ""
         ctx.estado = "ausente"
         ctx.na_sessao = json.array({})
-        local function anotar(o_que) ctx.pedidos ..= o_que .. ";" return { ok = true, message = "http://local/v" } end
-        after = function(_, f) f() end
-        every = function() return { cancel = function() ctx.pedidos ..= "parou;" end } end
+        local function anotar(o_que)
+            ctx.pedidos ..= o_que .. ";"
+            return { ok = true, message = "http://local/v" }
+        end
+        after = function(_, f)
+            f()
+        end
+        every = function()
+            return {
+                cancel = function()
+                    ctx.pedidos ..= "parou;"
+                end,
+            }
+        end
         torrents = {
             add = function(fonte)
-                if ctx.estado == "ausente" then ctx.estado = "buscando" end
+                if ctx.estado == "ausente" then
+                    ctx.estado = "buscando"
+                end
                 return anotar("add " .. string.sub(fonte, -1))
             end,
             lookup = function()
                 local videos = ctx.videos
                 if videos == nil then
                     videos = json.array({
-                        { index = 3, name = "S01E01.mkv", bytes = 5 }, { index = 4, name = "S01E02.mkv", bytes = 9 },
+                        { index = 3, name = "S01E01.mkv", bytes = 5 },
+                        { index = 4, name = "S01E02.mkv", bytes = 9 },
                     })
                 end
-                return json.encode({ state = ctx.estado, id = "abc", error = "sem peers", videos = videos })
+                return json.encode({
+                    state = ctx.estado,
+                    id = "abc",
+                    error = "sem peers",
+                    videos = videos,
+                })
             end,
-            stream_url = function(id, i) return anotar(`stream {id} {i}`) end,
-            remove = function(id, apagar) return anotar(`remove {id} {tostring(apagar)}`) end,
+            stream_url = function(id, i)
+                return anotar(`stream {id} {i}`)
+            end,
+            remove = function(id, apagar)
+                return anotar(`remove {id} {tostring(apagar)}`)
+            end,
             list = function()
-                return json.encode({ items = ctx.na_sessao, ready = true, error = "", down = 0, up = 0 })
+                return json.encode({
+                    items = ctx.na_sessao,
+                    ready = true,
+                    error = "",
+                    down = 0,
+                    up = 0,
+                })
             end,
         }
-        downloads = { add = function() return anotar("http") end }
+        downloads = {
+            add = function()
+                return anotar("http")
+            end,
+        }
         player = {
-            play = function(fonte) return anotar(`play {fonte}`) end,
-            status = function() return '{"session":1}' end,
+            play = function(fonte)
+                return anotar(`play {fonte}`)
+            end,
+            status = function()
+                return '{"session":1}'
+            end,
             stop = function() end,
         }
         local function episodio(t, n)
-            return { season = t, episode = n, title = `T{t} E{n}`,
-                torrents = { ["720p"] = { url = "magnet:?xt=urn:btih:" .. string.rep(tostring(t), 39) .. n } } }
+            return {
+                season = t,
+                episode = n,
+                title = `T{t} E{n}`,
+                torrents = {
+                    ["720p"] = {
+                        url = "magnet:?xt=urn:btih:"
+                            .. string.rep(tostring(t), 39)
+                            .. n,
+                    },
+                },
+            }
         end
         fetch = function()
-            return { ok = true, status = 200, error = "", body = json.encode({ imdb_id = "tt1", title = "Série",
-                episodes = json.array({ episodio(1, 1), episodio(1, 2), episodio(2, 1) }) }) }
+            return {
+                ok = true,
+                status = 200,
+                error = "",
+                body = json.encode({
+                    imdb_id = "tt1",
+                    title = "Série",
+                    episodes = json.array({
+                        episodio(1, 1),
+                        episodio(1, 2),
+                        episodio(2, 1),
+                    }),
+                }),
+            }
         end
         require("handlers/ficha").abrir(require("models/item").novo({
-            uid = "api:series:tt1", id = "tt1", fonte = "api", categoria = "series", tipo = "series", title = "Série",
+            uid = "api:series:tt1",
+            id = "tt1",
+            fonte = "api",
+            categoria = "series",
+            tipo = "series",
+            title = "Série",
         }))
     ]])
     return tela
@@ -300,7 +443,10 @@ function test_ficha__assistir_espera_o_torrent()
     assert_eq(tela:get("tocando_tempo"), "buscando metadados")
     tela:set("estado", "pronto")
     tela:eval('require("handlers/reproducao").acompanhar_torrent()')
-    assert_eq(tela:get("pedidos"), "add 1;parou;stream abc 3;play http://local/v;")
+    assert_eq(
+        tela:get("pedidos"),
+        "add 1;parou;stream abc 3;play http://local/v;"
+    )
     assert_eq(#tela:toasts(), 0)
 end
 
@@ -330,7 +476,10 @@ function test_ficha__torrent_sem_video_e_removido()
     tela:eval("ctx.videos = json.array({})")
     tela:eval('require("handlers/reproducao").acompanhar_torrent()')
     assert_eq(tela:get("pedidos"), "add 1;parou;remove abc true;")
-    assert_eq(tela:toasts()[1].message, "Este item não tem vídeo que dê para reproduzir.")
+    assert_eq(
+        tela:toasts()[1].message,
+        "Este item não tem vídeo que dê para reproduzir."
+    )
     assert_eq(tela:get("tocando"), "false")
 end
 
@@ -350,7 +499,10 @@ function test_ficha__baixar_confere_o_torrent_e_remove_o_errado()
     tela:eval('require("handlers/validacao").acompanhar()')
     assert_eq(tela:get("pedidos"), "add 1;remove abc true;")
     assert_eq(tela:toasts()[1].kind, "success")
-    assert_eq(tela:toasts()[2].message, "Este item não tem vídeo que dê para reproduzir.")
+    assert_eq(
+        tela:toasts()[2].message,
+        "Este item não tem vídeo que dê para reproduzir."
+    )
 end
 
 function test_ficha__baixar_deixa_o_torrent_certo()
@@ -362,12 +514,18 @@ function test_ficha__baixar_deixa_o_torrent_certo()
     assert_eq(#tela:toasts(), 1)
 end
 
-local SEM_O_EPISODIO = 'ctx.videos = json.array({ { index = 3, name = "S05E09.mkv", bytes = 5 } })'
+local SEM_O_EPISODIO =
+    'ctx.videos = json.array({ { index = 3, name = "S05E09.mkv", bytes = 5 } })'
 
 --- Tem vídeos, mas não o episódio: sai da sessão nos dois caminhos.
 function test_ficha__torrent_de_outro_episodio_e_removido()
     each({
-        { "assistir", "reproducao", "acompanhar_torrent", "add 1;parou;remove abc true;" },
+        {
+            "assistir",
+            "reproducao",
+            "acompanhar_torrent",
+            "add 1;parou;remove abc true;",
+        },
         { "baixar", "validacao", "acompanhar", "add 1;remove abc true;" },
     }, function(acao, modulo, tique, pedidos)
         local tela = com_serie()
@@ -377,7 +535,10 @@ function test_ficha__torrent_de_outro_episodio_e_removido()
         tela:eval(`require("handlers/{modulo}").{tique}()`)
         assert_eq(tela:get("pedidos"), pedidos)
         local avisos = tela:toasts()
-        assert_eq(avisos[#avisos].message, "Este torrent não tem o episódio pedido.")
+        assert_eq(
+            avisos[#avisos].message,
+            "Este torrent não tem o episódio pedido."
+        )
     end)
 end
 
@@ -387,26 +548,36 @@ function test_ficha__torrent_que_ja_estava_nao_e_removido()
         { "assistir", "reproducao", "acompanhar_torrent" },
         { "baixar", "validacao", "acompanhar" },
     }, function(acao, modulo, tique)
-        -- Pronto, em conferência ao abrir o app, ou pedido à mão no Seedbox; e o
-        -- `.torrent` que o `lookup` não reconhece, mas está na lista.
+        -- Pronto, em conferência ao abrir o app, ou pedido à mão no Seedbox; e
+        -- o `.torrent` que o `lookup` não reconhece, mas está na lista.
         for _, estado in { "pronto", "verificando", "buscando", "ausente" } do
             local tela = com_serie()
             tela:set("estado", estado)
             tela:eval(SEM_O_EPISODIO)
             if estado == "ausente" then
-                tela:eval('ctx.na_sessao = json.array({ { id = "abc", videos = json.array({}) } })')
+                tela:eval([[
+                    local antigo = { id = "abc", videos = json.array({}) }
+                    ctx.na_sessao = json.array({ antigo })
+                ]])
             end
             tela:call(acao)
             tela:set("estado", "pronto")
             tela:eval(`require("handlers/{modulo}").{tique}()`)
-            assert_eq(string.find(tela:get("pedidos") or "", "remove", 1, true), nil)
+            assert_eq(
+                string.find(tela:get("pedidos") or "", "remove", 1, true),
+                nil
+            )
             local avisos = tela:toasts()
-            assert_eq(avisos[#avisos].message, "Este torrent não tem o episódio pedido.")
+            assert_eq(
+                avisos[#avisos].message,
+                "Este torrent não tem o episódio pedido."
+            )
         end
     end)
 end
 
---- Clicar de novo enquanto os metadados não chegam não muda de quem é o torrent.
+--- Clicar de novo enquanto os metadados não chegam não muda de quem é o
+--- torrent.
 function test_ficha__assistir_duas_vezes_ainda_remove_o_errado()
     local tela = com_serie()
     tela:call("assistir")
@@ -432,17 +603,29 @@ function test_ficha__pacote_com_um_dos_pedidos_fica()
     ]])
     assert_eq(tela:get("pedidos"), "add m;")
     assert_eq(#tela:toasts(), 1)
-    assert_eq(tela:toasts()[1].message, "Este torrent não tem o episódio pedido.")
+    assert_eq(
+        tela:toasts()[1].message,
+        "Este torrent não tem o episódio pedido."
+    )
 end
 
 --- O download do Jellyfin é HTTP, a partir do endereço da conta.
 function test_ficha__baixar_do_jellyfin_usa_o_endereco_da_conta()
     local tela = com_serie()
     tela:eval([[
-        require("handlers/conta").base = function() return "http://jelly" end
-        downloads = { add = function(url) ctx.pedidos ..= url return { ok = true } end }
+        require("handlers/conta").base = function()
+            return "http://jelly"
+        end
+        downloads = {
+            add = function(url)
+                ctx.pedidos ..= url
+                return { ok = true }
+            end,
+        }
         require("handlers/ficha").baixar(
-            { fonte = "jf", title = "Filme", alvos = {} }, { download = "Items/1/Download", arquivo = "f.mkv" })
+            { fonte = "jf", title = "Filme", alvos = {} },
+            { download = "Items/1/Download", arquivo = "f.mkv" }
+        )
     ]])
     assert_eq(tela:get("pedidos"), "http://jelly/Items/1/Download")
 end
@@ -451,8 +634,11 @@ end
 function test_ficha__olho_do_episodio_marca_no_jellyfin()
     local tela = com_serie()
     tela:eval([[
-        local Conta, Popcorn = require("handlers/conta"), require("models/popcorn")
-        Conta.usuario = function() return "u1" end
+        local Conta, Popcorn =
+            require("handlers/conta"), require("models/popcorn")
+        Conta.usuario = function()
+            return "u1"
+        end
         Conta.pedir = function(caminho, opts)
             ctx.pedidos ..= `{opts.method} {caminho};`
             return { ok = true, status = 200, body = "", error = "" }
@@ -460,16 +646,27 @@ function test_ficha__olho_do_episodio_marca_no_jellyfin()
         local ler = Popcorn.ler_ficha
         Popcorn.ler_ficha = function(...)
             local f = ler(...)
-            for _, a in f.alvos do a.key = "jf:" .. a.id end
+            for _, a in f.alvos do
+                a.key = "jf:" .. a.id
+            end
             return f
         end
         require("handlers/ficha").abrir(require("models/item").novo({
-            uid = "api:series:tt1", id = "tt1", fonte = "api", categoria = "series", tipo = "series", title = "Série",
+            uid = "api:series:tt1",
+            id = "tt1",
+            fonte = "api",
+            categoria = "series",
+            tipo = "series",
+            title = "Série",
         }))
     ]])
     tela:call("episodio_assistido", "1x2")
     tela:call("episodio_assistido", "1x2")
-    assert_eq(tela:get("pedidos"), "POST /UserPlayedItems/1x2?userId=u1;DELETE /UserPlayedItems/1x2?userId=u1;")
+    assert_eq(
+        tela:get("pedidos"),
+        "POST /UserPlayedItems/1x2?userId=u1;"
+            .. "DELETE /UserPlayedItems/1x2?userId=u1;"
+    )
 end
 
 function test_ficha__troca_de_temporada()

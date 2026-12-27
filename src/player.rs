@@ -30,7 +30,8 @@ enum Tipo {
     Mpv,
 }
 
-/// Pelo nome do executável: `/usr/bin/vlc`, `cvlc` e `org.videolan.VLC` são VLC.
+/// Pelo nome do executável: `/usr/bin/vlc`, `cvlc` e `org.videolan.VLC` são
+/// VLC.
 fn tipo(programa: &str) -> Tipo {
     let nome = Path::new(programa).file_name().unwrap_or_default();
     if nome.to_string_lossy().to_lowercase().contains("vlc") {
@@ -61,7 +62,8 @@ type Entrada = Arc<Mutex<ChildStdin>>;
 
 #[derive(Default)]
 struct Sessao {
-    /// Cresce a cada `tocar`: a thread de um mpv antigo não mexe no estado do novo.
+    /// Cresce a cada `tocar`: a thread de um mpv antigo não mexe no estado do
+    /// novo.
     numero: u64,
     processo: Option<Arc<Mutex<Child>>>,
     chave: String,
@@ -108,7 +110,10 @@ pub fn tocar(pedido: Pedido) -> Result<String, String> {
 
     let mut filho = comando.spawn().map_err(|e| match e.kind() {
         std::io::ErrorKind::NotFound => {
-            format!("{programa} não encontrado; instale-o ou troque o player em Ajustes")
+            format!(
+                "{programa} não encontrado; \
+                 instale-o ou troque o player em Ajustes"
+            )
         }
         _ => format!("não iniciei {programa}: {e}"),
     })?;
@@ -161,7 +166,9 @@ pub fn tocar(pedido: Pedido) -> Result<String, String> {
             };
             if let Some((posicao, duracao)) = lida {
                 tocou = true;
-                se_atual(numero, |s| (s.posicao, s.duracao) = (posicao, duracao));
+                se_atual(numero, |s| {
+                    (s.posicao, s.duracao) = (posicao, duracao)
+                });
             } else if let Some(pausado) = ler_pausa(&linha) {
                 se_atual(numero, |s| s.pausado = pausado);
             } else if !linha.trim().is_empty() {
@@ -188,7 +195,8 @@ pub fn tocar(pedido: Pedido) -> Result<String, String> {
                 ),
                 _ => None,
             };
-            s.erro = detalhe.map(|d| format!("o player não abriu a mídia. {d}"));
+            s.erro =
+                detalhe.map(|d| format!("o player não abriu a mídia. {d}"));
         });
     });
     Ok("abrindo no player".into())
@@ -243,9 +251,13 @@ pub fn status() -> String {
     let vazia = Sessao::default();
     let s = s.as_ref().unwrap_or(&vazia);
     serde_json::json!({
-        "active": s.processo.is_some(), "paused": s.pausado, "controls": s.entrada.is_some(),
+        "active": s.processo.is_some(),
+        "paused": s.pausado,
+        "controls": s.entrada.is_some(),
         "session": s.numero, "key": s.chave, "title": s.titulo,
-        "position": s.posicao, "duration": s.duracao, "error": s.erro.as_deref().unwrap_or(""),
+        "position": s.posicao,
+        "duration": s.duracao,
+        "error": s.erro.as_deref().unwrap_or(""),
     })
     .to_string()
 }
@@ -447,7 +459,8 @@ mod tests {
     #[test]
     fn le_a_posicao_do_vlc() {
         let mut l = Leitor::default();
-        let mut ler = |linhas: &[&str]| linhas.iter().filter_map(|x| l.ler(x)).last();
+        let mut ler =
+            |linhas: &[&str]| linhas.iter().filter_map(|x| l.ler(x)).last();
         assert_eq!(
             ler(&["Remote control interface initialized.", "0", "0"]),
             None
@@ -460,8 +473,14 @@ mod tests {
 
     #[test]
     fn le_a_pausa_do_vlc() {
-        assert_eq!(ler_pausa("status change: ( pause state: 3 )\r"), Some(true));
-        assert_eq!(ler_pausa("status change: ( play state: 3 )\r"), Some(false));
+        assert_eq!(
+            ler_pausa("status change: ( pause state: 3 )\r"),
+            Some(true)
+        );
+        assert_eq!(
+            ler_pausa("status change: ( play state: 3 )\r"),
+            Some(false)
+        );
         assert_eq!(ler_pausa("status change: ( audio volume: 256 )"), None);
         assert!(comandar("pause").is_err());
     }
@@ -479,7 +498,9 @@ mod tests {
             assert!(vlc.contains(&opcao.to_string()), "{opcao}");
         }
         let mpv = opcoes_do_mpv(&pedido, None);
-        assert!(mpv.contains(&"--aid=2".into()) && mpv.contains(&"--sid=1".into()));
+        assert!(
+            mpv.contains(&"--aid=2".into()) && mpv.contains(&"--sid=1".into())
+        );
     }
 
     #[test]
@@ -497,7 +518,9 @@ mod tests {
 
     #[test]
     fn erro_do_vlc_e_o_primeiro() {
-        let log = "[0a] main libvlc: Running vlc\n[0b] access stream error: HTTP 404 error\n[0c] http stream error: outro";
+        let log = "[0a] main libvlc: Running vlc\n\
+                   [0b] access stream error: HTTP 404 error\n\
+                   [0c] http stream error: outro";
         assert_eq!(erro_do_vlc(log), Some("HTTP 404 error"));
         assert_eq!(erro_do_vlc("[0a] main playlist: end of playlist"), None);
     }

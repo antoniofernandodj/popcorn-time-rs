@@ -19,7 +19,10 @@ component {
           container(class = atalho_tecla) {
             text("Ctrl+1 … Ctrl+6", class = atalho_texto)
           }
-          text(t("ui.filmes_series_anime_favoritos_assistidos_e"), class = atalho_texto)
+          text(
+            t("ui.filmes_series_anime_favoritos_assistidos_e"),
+            class = atalho_texto,
+          )
         }
         row(class = atalho) {
           container(class = atalho_tecla) {
@@ -48,8 +51,18 @@ component {
       }
     }
 
-    container(class = fechar, anchor = top-right, padding = "14 21 0 0", on_press = voltar()) {
-      svg(source = "views/assets/icones/fechar.svg", width = 18, height = 18, class = icone)
+    container(
+      class = fechar,
+      anchor = top-right,
+      padding = "14 21 0 0",
+      on_press = voltar(),
+    ) {
+      svg(
+        source = "views/assets/icones/fechar.svg",
+        width = 18,
+        height = 18,
+        class = icone,
+      )
     }
   }
 }

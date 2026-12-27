@@ -41,7 +41,8 @@ struct Estado {
 static ESTADO: Mutex<Option<Estado>> = Mutex::new(None);
 
 fn com_estado<R>(f: impl FnOnce(&mut Estado) -> R) -> R {
-    let mut g: MutexGuard<Option<Estado>> = ESTADO.lock().unwrap_or_else(|e| e.into_inner());
+    let mut g: MutexGuard<Option<Estado>> =
+        ESTADO.lock().unwrap_or_else(|e| e.into_inner());
     f(g.get_or_insert_default())
 }
 
@@ -52,7 +53,11 @@ pub fn parar() {
 }
 
 /// Sobe (ou reinicia, com os dados novos) e devolve o endereço na rede local.
-pub fn iniciar(porta: u16, usuario: &str, senha: &str) -> Result<String, String> {
+pub fn iniciar(
+    porta: u16,
+    usuario: &str,
+    senha: &str,
+) -> Result<String, String> {
     parar();
     if usuario.trim().is_empty() || senha.trim().is_empty() {
         return Err("o controle remoto precisa de usuário e senha".into());
@@ -63,7 +68,10 @@ pub fn iniciar(porta: u16, usuario: &str, senha: &str) -> Result<String, String>
             for _ in 0..20 {
                 match TcpListener::bind((Ipv4Addr::UNSPECIFIED, porta)).await {
                     Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
-                        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+                        tokio::time::sleep(std::time::Duration::from_millis(
+                            25,
+                        ))
+                        .await;
                     }
                     outro => return outro,
                 }
@@ -73,7 +81,8 @@ pub fn iniciar(porta: u16, usuario: &str, senha: &str) -> Result<String, String>
         .map_err(|e| format!("não abri a porta {porta}: {e}"))?;
     let porta = escuta.local_addr().map_err(|e| e.to_string())?.port();
     let tarefa = runtime().spawn(async move {
-        let _ = axum::serve(escuta, Router::new().route("/", post(atender))).await;
+        let _ =
+            axum::serve(escuta, Router::new().route("/", post(atender))).await;
     });
     com_estado(|e| {
         e.tarefa = Some(tarefa.abort_handle());
@@ -107,7 +116,8 @@ fn autorizado(cabecalhos: &HeaderMap) -> bool {
     else {
         return false;
     };
-    let esperado = com_estado(|e| base64(format!("{}:{}", e.usuario, e.senha).as_bytes()));
+    let esperado =
+        com_estado(|e| base64(format!("{}:{}", e.usuario, e.senha).as_bytes()));
     // Sem parar no primeiro byte diferente: o tempo não revela a senha.
     recebido.len() == esperado.len()
         && recebido
@@ -118,7 +128,8 @@ fn autorizado(cabecalhos: &HeaderMap) -> bool {
 }
 
 fn base64(dados: &[u8]) -> String {
-    const LETRAS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const LETRAS: &[u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut saida = String::new();
     for bloco in dados.chunks(3) {
         let n = bloco
@@ -165,7 +176,9 @@ fn executar(metodo: &str, parametros: &Value) -> Result<Value, String> {
     match metodo {
         "ping" => Ok(json!({})),
         "getversion" => Ok(json!({ "version": env!("CARGO_PKG_VERSION") })),
-        "getplaying" => serde_json::from_str(&player::status()).map_err(|e| e.to_string()),
+        "getplaying" => {
+            serde_json::from_str(&player::status()).map_err(|e| e.to_string())
+        }
         "toggleplaying" => player::alternar_pausa().map(Value::from),
         "stop" => {
             player::parar();
@@ -203,7 +216,10 @@ mod tests {
                     .post(format!("http://127.0.0.1:{porta}/"))
                     .basic_auth("pop", Some(senha))
                     .header(header::CONTENT_TYPE, "application/json")
-                    .body(json!({ "id": 7, "method": metodo, "params": [] }).to_string())
+                    .body(
+                        json!({ "id": 7, "method": metodo, "params": [] })
+                            .to_string(),
+                    )
                     .send()
                     .await
                     .unwrap();

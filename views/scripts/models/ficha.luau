@@ -3,8 +3,8 @@
 
 export type Faixa = {
     label: string,
-    -- Legenda: `faixa:<n>`, `jellyfin:<caminho>`, `url:<url>` ou `os:<arquivo>`.
-    -- Áudio: `<n>`.
+    -- Legenda: `faixa:<n>`, `jellyfin:<caminho>`, `url:<url>` ou
+    -- `os:<arquivo>`. Áudio: `<n>`.
     value: string,
     -- Código ISO 639-2 (`por`), ou vazio.
     idioma: string,

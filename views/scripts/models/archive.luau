@@ -48,7 +48,11 @@ end
 -- As palavras da busca, sem a sintaxe do Lucene: um `:` ou `(` digitado viraria
 -- operador, e `OR` solto derrubaria a consulta.
 local function palavras(texto: string): { string }
-    local limpo = string.gsub(string.lower(texto), '[%+%-&|!%(%){}%[%]%^"~%*%?:\\/<>=]', " ")
+    local limpo = string.gsub(
+        string.lower(texto),
+        '[%+%-&|!%(%){}%[%]%^"~%*%?:\\/<>=]',
+        " "
+    )
     local saida: { string } = {}
     for palavra in string.gmatch(limpo, "%S+") do
         table.insert(saida, palavra)
@@ -77,24 +81,33 @@ function Archive.consulta(busca: string, aba: string, genero: string): string
     return table.concat(partes, " AND ")
 end
 
-function Archive.url_busca(busca: string, aba: string, genero: string, ordem: string, pagina: number): string
+function Archive.url_busca(
+    busca: string,
+    aba: string,
+    genero: string,
+    ordem: string,
+    pagina: number
+): string
     local campos = ""
     for _, campo in { "identifier", "title", "year", "avg_rating" } do
         campos ..= `&fl%5B%5D={campo}`
     end
     local q = Item.codificar(Archive.consulta(busca, aba, genero))
     local por = Item.codificar(ORDENS[ordem] or ORDENS.populares)
-    return `{BASE}/advancedsearch.php?output=json&rows={POR_PAGINA}&page={pagina}&sort%5B%5D={por}{campos}&q={q}`
+    return `{BASE}/advancedsearch.php?output=json&rows={POR_PAGINA}`
+        .. `&page={pagina}&sort%5B%5D={por}{campos}&q={q}`
 end
 
 --- Todo item do Archive tem um `.torrent` publicado pelo próprio Archive.
 function Archive.url_torrents(busca: string, aba: string): string
     local campos = ""
-    for _, campo in { "identifier", "title", "year", "item_size", "downloads" } do
+    local pedidos = { "identifier", "title", "year", "item_size", "downloads" }
+    for _, campo in pedidos do
         campos ..= `&fl%5B%5D={campo}`
     end
     local q = Item.codificar(Archive.consulta(busca, aba, ""))
-    return `{BASE}/advancedsearch.php?output=json&rows=50&page=1&sort%5B%5D=downloads%20desc{campos}&q={q}`
+    return `{BASE}/advancedsearch.php?output=json&rows=50&page=1`
+        .. `&sort%5B%5D=downloads%20desc{campos}&q={q}`
 end
 
 function Archive.url_detalhe(id: string): string
@@ -125,7 +138,9 @@ end
 --- `{ itens, total }`, ou nil se a resposta não é a esperada.
 function Archive.ler_busca(corpo: string, aba: string): ({ Item.Item }?, number)
     local ok, dados = pcall(json.decode, corpo)
-    local resposta = if ok and type(dados) == "table" then dados.response else nil
+    local resposta = if ok and type(dados) == "table"
+        then dados.response
+        else nil
     if type(resposta) ~= "table" or type(resposta.docs) ~= "table" then
         return nil, 0
     end
@@ -153,14 +168,19 @@ export type Achado = { id: string, title: string, info: string }
 
 --- O item de um `.torrent` publicado pelo Archive, ou nil se a fonte é outra.
 function Archive.id_do_torrent(fonte: string): string?
-    local id, nome = string.match(fonte, "^https?://archive%.org/download/([^/]+)/(.+)_archive%.torrent$")
+    local id, nome = string.match(
+        fonte,
+        "^https?://archive%.org/download/([^/]+)/(.+)_archive%.torrent$"
+    )
     return if id and id == nome and Item.id_valido(id) then id else nil
 end
 
 --- Os torrents da busca, ou nil se a resposta não é a esperada.
 function Archive.ler_torrents(corpo: string): { Achado }?
     local ok, dados = pcall(json.decode, corpo)
-    local resposta = if ok and type(dados) == "table" then dados.response else nil
+    local resposta = if ok and type(dados) == "table"
+        then dados.response
+        else nil
     if type(resposta) ~= "table" or type(resposta.docs) ~= "table" then
         return nil
     end
@@ -174,7 +194,10 @@ function Archive.ler_torrents(corpo: string): { Achado }?
                 info = Item.juntar({
                     ano(doc.year),
                     Item.tamanho(tonumber(texto(doc.item_size)) or 0),
-                    string.format(i18n.tr("%s downloads"), i18n.num(tonumber(texto(doc.downloads)) or 0, 0)),
+                    string.format(
+                        i18n.tr("%s downloads"),
+                        i18n.num(tonumber(texto(doc.downloads)) or 0, 0)
+                    ),
                 }),
             })
         end
@@ -183,7 +206,13 @@ function Archive.ler_torrents(corpo: string): { Achado }?
 end
 
 local ENTIDADES: { [string]: string } = {
-    amp = "&", lt = "<", gt = ">", quot = '"', apos = "'", nbsp = " ", ["#39"] = "'",
+    amp = "&",
+    lt = "<",
+    gt = ">",
+    quot = '"',
+    apos = "'",
+    nbsp = " ",
+    ["#39"] = "'",
 }
 
 --- A descrição vem em HTML; a tela mostra texto corrido.
@@ -197,13 +226,25 @@ function Archive.sem_html(html: string): string
 end
 
 local PREFERENCIA: { [string]: number } = {
-    mp4 = 5, m4v = 5, mkv = 4, webm = 3, ogv = 2, avi = 2, mpg = 1, mpeg = 1,
+    mp4 = 5,
+    m4v = 5,
+    mkv = 4,
+    webm = 3,
+    ogv = 2,
+    avi = 2,
+    mpg = 1,
+    mpeg = 1,
 }
 
 --- Cada vídeo do item vira um alvo, com as codificações como versões, da melhor
 --- para a pior.
-function Archive.alvos(id: string, titulo: string, arquivos: { any }): { Ficha.Alvo }
-    type Candidato = { nome: string, altura: number, bytes: number, nota: number }
+function Archive.alvos(
+    id: string,
+    titulo: string,
+    arquivos: { any }
+): { Ficha.Alvo }
+    type Candidato =
+        { nome: string, altura: number, bytes: number, nota: number }
     local grupos: { [string]: { Candidato } } = {}
     local legendas: { [string]: string } = {}
     local ordem: { string } = {}
@@ -240,7 +281,8 @@ function Archive.alvos(id: string, titulo: string, arquivos: { any }): { Ficha.A
             local segura = Item.codificar(parte)
             table.insert(partes, segura)
         end
-        return `{BASE}/download/{Item.codificar(id)}/{table.concat(partes, "/")}`
+        local caminho = table.concat(partes, "/")
+        return `{BASE}/download/{Item.codificar(id)}/{caminho}`
     end
 
     local saida: { Ficha.Alvo } = {}
@@ -251,7 +293,8 @@ function Archive.alvos(id: string, titulo: string, arquivos: { any }): { Ficha.A
         end)
         local faixas: { Ficha.Faixa } = {}
         if legendas[chave] then
-            -- As legendas do Archive são do áudio original, quase sempre inglês.
+            -- As legendas do Archive são do áudio original, quase sempre
+            -- inglês.
             table.insert(faixas, {
                 label = i18n.tr("Legenda do item"),
                 value = `url:{url(legendas[chave])}`,
@@ -263,7 +306,10 @@ function Archive.alvos(id: string, titulo: string, arquivos: { any }): { Ficha.A
             local ext = string.upper(string.match(c.nome, "%.(%w+)$") or "")
             table.insert(versoes, {
                 id = c.nome,
-                label = Item.juntar({ if c.altura > 0 then `{c.altura}p` else "", ext }, " "),
+                label = Item.juntar(
+                    { if c.altura > 0 then `{c.altura}p` else "", ext },
+                    " "
+                ),
                 fonte = url(c.nome),
                 download = url(c.nome),
                 arquivo = (string.gsub(c.nome, "/", " - ")),
@@ -278,7 +324,9 @@ function Archive.alvos(id: string, titulo: string, arquivos: { any }): { Ficha.A
             numero = tostring(i),
             temporada = "",
             data = "",
-            title = if #ordem == 1 then titulo else (string.gsub(chave, "_", " ")),
+            title = if #ordem == 1
+                then titulo
+                else (string.gsub(chave, "_", " ")),
             overview = "",
             posicao = 0,
             duracao = 0,
@@ -297,9 +345,12 @@ function Archive.ler_ficha(id: string, corpo: string): Ficha.Ficha?
     end
     local m = dados.metadata
     local titulo = if texto(m.title) ~= "" then texto(m.title) else id
-    local arquivos: { any } = if type(dados.files) == "table" then dados.files else {}
+    local arquivos: { any } = if type(dados.files) == "table"
+        then dados.files
+        else {}
     local alvos = Archive.alvos(id, titulo, arquivos)
-    local avaliacao = if type(dados.reviews) == "table" and type(dados.reviews.info) == "table"
+    local avaliacao = if type(dados.reviews) == "table"
+            and type(dados.reviews.info) == "table"
         then dados.reviews.info.avg_rating
         else nil
     return {

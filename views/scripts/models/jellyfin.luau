@@ -33,12 +33,25 @@ end
 
 --- O `Authorization`. As aspas de um valor quebrariam o cabeçalho.
 function Jellyfin.cabecalho(dispositivo: string, token: string?): string
-    local base = `MediaBrowser Client="Popcorn Time Rs", Device="Desktop", DeviceId="{dispositivo}", Version="0.1.0"`
-    return if token and token ~= "" then `{base}, Token="{string.gsub(token, '"', "")}"` else base
+    local base = 'MediaBrowser Client="Popcorn Time Rs", Device="Desktop", '
+        .. `DeviceId="{dispositivo}", Version="0.1.0"`
+    return if token and token ~= ""
+        then `{base}, Token="{string.gsub(token, '"', "")}"`
+        else base
 end
 
-function Jellyfin.busca(usuario: string, busca: string, aba: string, genero: string, ordem: string, pagina: number): string
-    local tipos = if aba == "filmes" then "Movie" elseif aba == "series" then "Series" else "Movie,Series"
+function Jellyfin.busca(
+    usuario: string,
+    busca: string,
+    aba: string,
+    genero: string,
+    ordem: string,
+    pagina: number
+): string
+    local tipos = if aba == "filmes"
+        then "Movie"
+        elseif aba == "series" then "Series"
+        else "Movie,Series"
     local partes = {
         `/Items?userId={Item.codificar(usuario)}`,
         "recursive=true",
@@ -61,7 +74,8 @@ end
 
 function Jellyfin.caminho_generos(usuario: string, aba: string): string
     local tipo = if aba == "series" then "Series" else "Movie"
-    return `/Genres?userId={Item.codificar(usuario)}&includeItemTypes={tipo}&recursive=true&sortBy=SortName`
+    return `/Genres?userId={Item.codificar(usuario)}&includeItemTypes={tipo}`
+        .. "&recursive=true&sortBy=SortName"
 end
 
 function Jellyfin.caminho_ficha(usuario: string, id: string): string
@@ -69,25 +83,42 @@ function Jellyfin.caminho_ficha(usuario: string, id: string): string
 end
 
 function Jellyfin.caminho_temporadas(usuario: string, id: string): string
-    return `/Shows/{Item.codificar(id)}/Seasons?userId={Item.codificar(usuario)}`
+    return `/Shows/{Item.codificar(id)}/Seasons`
+        .. `?userId={Item.codificar(usuario)}`
 end
 
-function Jellyfin.caminho_episodios(usuario: string, serie: string, temporada: string): string
-    return `/Shows/{Item.codificar(serie)}/Episodes?userId={Item.codificar(usuario)}&seasonId={Item.codificar(temporada)}&fields=Overview,MediaSources,MediaStreams`
+function Jellyfin.caminho_episodios(
+    usuario: string,
+    serie: string,
+    temporada: string
+): string
+    return `/Shows/{Item.codificar(serie)}/Episodes`
+        .. `?userId={Item.codificar(usuario)}`
+        .. `&seasonId={Item.codificar(temporada)}`
+        .. "&fields=Overview,MediaSources,MediaStreams"
 end
 
 --- O próximo episódio que o servidor sugere para a série.
 function Jellyfin.caminho_proximo(usuario: string, serie: string): string
-    return `/Shows/NextUp?userId={Item.codificar(usuario)}&seriesId={Item.codificar(serie)}&limit=1`
+    return `/Shows/NextUp?userId={Item.codificar(usuario)}`
+        .. `&seriesId={Item.codificar(serie)}&limit=1`
 end
 
 --- Tudo o que o servidor tem marcado: `IsFavorite` ou `IsPlayed`.
 function Jellyfin.caminho_marcados(usuario: string, filtro: string): string
-    return `/Items?userId={Item.codificar(usuario)}&recursive=true&includeItemTypes=Movie,Series&filters={filtro}&fields=OriginalTitle,ChildCount&sortBy=SortName&limit=1000`
+    return `/Items?userId={Item.codificar(usuario)}&recursive=true`
+        .. `&includeItemTypes=Movie,Series&filters={filtro}`
+        .. "&fields=OriginalTitle,ChildCount&sortBy=SortName&limit=1000"
 end
 
-function Jellyfin.caminho_marca(usuario: string, campo: string, id: string): string
-    local rota = if campo == "favorito" then "UserFavoriteItems" else "UserPlayedItems"
+function Jellyfin.caminho_marca(
+    usuario: string,
+    campo: string,
+    id: string
+): string
+    local rota = if campo == "favorito"
+        then "UserFavoriteItems"
+        else "UserPlayedItems"
     return `/{rota}/{Item.codificar(id)}?userId={Item.codificar(usuario)}`
 end
 
@@ -97,7 +128,10 @@ local function decodificar(corpo: string): any
 end
 
 local function texto(valor: any): string
-    return if type(valor) == "string" then valor elseif type(valor) == "number" then tostring(valor) else ""
+    return if type(valor) == "string"
+        then valor
+        elseif type(valor) == "number" then tostring(valor)
+        else ""
 end
 
 local function lista(valor: any): { any }
@@ -105,13 +139,23 @@ local function lista(valor: any): { any }
 end
 
 --- `{ token, id, nome }` do login, ou nil.
-function Jellyfin.ler_login(corpo: string): { token: string, id: string, nome: string }?
+function Jellyfin.ler_login(
+    corpo: string
+): { token: string, id: string, nome: string }?
     local dados = decodificar(corpo)
     local usuario = if dados then dados.User else nil
-    if type(usuario) ~= "table" or texto(dados.AccessToken) == "" or texto(usuario.Id) == "" then
+    if
+        type(usuario) ~= "table"
+        or texto(dados.AccessToken) == ""
+        or texto(usuario.Id) == ""
+    then
         return nil
     end
-    return { token = dados.AccessToken, id = usuario.Id, nome = texto(usuario.Name) }
+    return {
+        token = dados.AccessToken,
+        id = usuario.Id,
+        nome = texto(usuario.Name),
+    }
 end
 
 function Jellyfin.ler_generos(corpo: string): { any }
@@ -125,23 +169,35 @@ function Jellyfin.ler_generos(corpo: string): { any }
     return json.array(saida)
 end
 
-local function url_capa(base: string, dados: any, largura: number, altura: number): string
-    local marca = if type(dados.ImageTags) == "table" then texto(dados.ImageTags.Primary) else ""
+local function url_capa(
+    base: string,
+    dados: any,
+    largura: number,
+    altura: number
+): string
+    local marca = if type(dados.ImageTags) == "table"
+        then texto(dados.ImageTags.Primary)
+        else ""
     if marca == "" then
         return ""
     end
-    return `{base}/Items/{dados.Id}/Images/Primary?fillWidth={largura}&fillHeight={altura}&quality=90&format=Jpg&tag={Item.codificar(marca)}`
+    return `{base}/Items/{dados.Id}/Images/Primary`
+        .. `?fillWidth={largura}&fillHeight={altura}&quality=90&format=Jpg`
+        .. `&tag={Item.codificar(marca)}`
 end
 
 local function url_fundo(base: string, dados: any): string
     local id, marca = dados.Id, texto(lista(dados.BackdropImageTags)[1])
     if marca == "" then
-        id, marca = dados.ParentBackdropItemId, texto(lista(dados.ParentBackdropImageTags)[1])
+        id, marca =
+            dados.ParentBackdropItemId,
+            texto(lista(dados.ParentBackdropImageTags)[1])
     end
     if marca == "" or texto(id) == "" then
         return ""
     end
-    return `{base}/Items/{id}/Images/Backdrop/0?maxWidth=640&quality=80&format=Jpg&tag={Item.codificar(marca)}`
+    return `{base}/Items/{id}/Images/Backdrop/0`
+        .. `?maxWidth=640&quality=80&format=Jpg&tag={Item.codificar(marca)}`
 end
 
 local function do_usuario(dados: any): any
@@ -149,7 +205,10 @@ local function do_usuario(dados: any): any
 end
 
 --- `{ itens, total }`, ou nil se a resposta não é a esperada.
-function Jellyfin.ler_busca(corpo: string, base: string): ({ Item.Item }?, number)
+function Jellyfin.ler_busca(
+    corpo: string,
+    base: string
+): ({ Item.Item }?, number)
     local dados = decodificar(corpo)
     if not dados or type(dados.Items) ~= "table" then
         return nil, 0
@@ -171,7 +230,9 @@ function Jellyfin.ler_busca(corpo: string, base: string): ({ Item.Item }?, numbe
                 capa_url = url_capa(base, d, 300, 441),
                 favorito = u.IsFavorite == true,
                 assistido = u.Played == true,
-                temporadas = if d.Type == "Series" then tonumber(d.ChildCount) or 0 else 0,
+                temporadas = if d.Type == "Series"
+                    then tonumber(d.ChildCount) or 0
+                    else 0,
             })
             table.insert(itens, item)
         end
@@ -179,7 +240,8 @@ function Jellyfin.ler_busca(corpo: string, base: string): ({ Item.Item }?, numbe
     return itens, tonumber(dados.TotalRecordCount) or #itens
 end
 
-local NOMES: { [string]: string } = { mov = "mp4", matroska = "mkv", mpegts = "ts" }
+local NOMES: { [string]: string } =
+    { mov = "mp4", matroska = "mkv", mpegts = "ts" }
 
 -- `mov,mp4,m4a,…` é o nome do demuxer, não a extensão.
 local function extensao(container: string): string
@@ -187,7 +249,8 @@ local function extensao(container: string): string
     return NOMES[primeira] or primeira
 end
 
--- `Título da faixa - English - AAC - Stereo - Default` → `English - AAC - Stereo`.
+-- `Título da faixa - English - AAC - Stereo - Default` →
+-- `English - AAC - Stereo`.
 local function nome_da_faixa(s: any): string
     local nome, titulo = texto(s.DisplayTitle), texto(s.Title)
     if nome == "" then
@@ -212,21 +275,32 @@ function Jellyfin.ler_versoes(dados: any): { Ficha.Versao }
             if s.Type == "Video" and altura == 0 then
                 altura = tonumber(s.Height) or 0
             elseif s.Type == "Audio" then
-                table.insert(audios, { label = nome, value = tostring(#audios), idioma = idioma })
+                table.insert(
+                    audios,
+                    { label = nome, value = tostring(#audios), idioma = idioma }
+                )
             elseif s.Type == "Subtitle" and s.IsExternal == true then
                 if s.IsTextSubtitleStream == true then
                     table.insert(legendas, {
                         label = nome,
-                        value = `jellyfin:Videos/{dados.Id}/{id}/Subtitles/{s.Index}/0/Stream.srt`,
+                        value = `jellyfin:Videos/{dados.Id}/{id}`
+                            .. `/Subtitles/{s.Index}/0/Stream.srt`,
                         idioma = idioma,
                     })
                 end
             elseif s.Type == "Subtitle" then
-                table.insert(legendas, { label = nome, value = `faixa:{embutidas}`, idioma = idioma })
+                table.insert(legendas, {
+                    label = nome,
+                    value = `faixa:{embutidas}`,
+                    idioma = idioma,
+                })
                 embutidas += 1
             end
         end
-        local caminho = `Videos/{dados.Id}/stream?static=true&mediaSourceId={Item.codificar(id)}`
+        local caminho =
+            `Videos/{dados.Id}/stream?static=true&mediaSourceId={Item.codificar(
+                id
+            )}`
         local bytes = tonumber(m.Size) or 0
         table.insert(saida, {
             id = id,
@@ -283,14 +357,21 @@ function Jellyfin.ler_ficha(corpo: string, base: string): Ficha.Ficha?
         original = texto(d.OriginalTitle),
         year = texto(d.ProductionYear),
         duracao = if minutos > 0 then `{minutos} min` else "",
-        generos = table.concat(lista(d.Genres), " / ", 1, math.min(3, #lista(d.Genres))),
+        generos = table.concat(
+            lista(d.Genres),
+            " / ",
+            1,
+            math.min(3, #lista(d.Genres))
+        ),
         classificacao = texto(d.OfficialRating),
         situacao = texto(d.Status),
         rating = tonumber(d.CommunityRating) or 0,
         overview = texto(d.Overview),
         -- Só o formato do IMDb: o valor vira um endereço que abre no navegador.
         imdb = string.match(texto(ids.Imdb), "^tt%d+$") or "",
-        trailer = if type(trailer) == "table" then string.match(texto(trailer.Url), "^https?://.+$") or "" else "",
+        trailer = if type(trailer) == "table"
+            then string.match(texto(trailer.Url), "^https?://.+$") or ""
+            else "",
         capa_url = url_capa(base, d, 300, 441),
         cartaz_url = url_capa(base, d, 450, 662),
         fundo_url = url_fundo(base, d),
@@ -326,7 +407,12 @@ function Jellyfin.ler_episodios(corpo: string): { Ficha.Alvo }
 end
 
 --- O corpo dos avisos de reprodução (`/Sessions/Playing…`).
-function Jellyfin.progresso(item: string, versao: string, segundos: number, pausado: boolean): string
+function Jellyfin.progresso(
+    item: string,
+    versao: string,
+    segundos: number,
+    pausado: boolean
+): string
     return json.encode({
         ItemId = item,
         MediaSourceId = versao,

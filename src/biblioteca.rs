@@ -3,7 +3,8 @@
 use std::path::{Path, PathBuf};
 
 const EXTENSOES: &[&str] = &[
-    "mp4", "mkv", "avi", "mov", "webm", "m4v", "ogv", "mpg", "mpeg", "ts", "wmv", "flv",
+    "mp4", "mkv", "avi", "mov", "webm", "m4v", "ogv", "mpg", "mpeg", "ts",
+    "wmv", "flv",
 ];
 // A varredura roda na thread da UI: os tetos impedem que apontar para `/` trave
 // a janela.
@@ -18,8 +19,8 @@ pub fn eh_video(caminho: &Path) -> bool {
         .is_some_and(|e| EXTENSOES.contains(&e.to_ascii_lowercase().as_str()))
 }
 
-/// JSON: `[{ id, title, path, size }]`, em ordem de título, sem repetir arquivo e
-/// sem os de `ignorar`.
+/// JSON: `[{ id, title, path, size }]`, em ordem de título, sem repetir arquivo
+/// e sem os de `ignorar`.
 pub fn varrer(pastas: &[PathBuf], ignorar: &[PathBuf]) -> String {
     let mut achados = Vec::new();
     let mut vistas = 0;
@@ -34,14 +35,22 @@ pub fn varrer(pastas: &[PathBuf], ignorar: &[PathBuf]) -> String {
         .map(|(p, tamanho)| {
             let caminho = p.to_string_lossy();
             serde_json::json!({
-                "id": caminho, "title": titulo(p), "path": caminho, "size": tamanho_legivel(*tamanho),
+                "id": caminho,
+                "title": titulo(p),
+                "path": caminho,
+                "size": tamanho_legivel(*tamanho),
             })
         })
         .collect();
     serde_json::Value::Array(itens).to_string()
 }
 
-fn visitar(pasta: &Path, nivel: usize, vistas: &mut usize, achados: &mut Vec<(PathBuf, u64)>) {
+fn visitar(
+    pasta: &Path,
+    nivel: usize,
+    vistas: &mut usize,
+    achados: &mut Vec<(PathBuf, u64)>,
+) {
     let Ok(entradas) = std::fs::read_dir(pasta) else {
         return;
     };
@@ -53,7 +62,8 @@ fn visitar(pasta: &Path, nivel: usize, vistas: &mut usize, achados: &mut Vec<(Pa
         if entrada.file_name().to_string_lossy().starts_with('.') {
             continue;
         }
-        // `file_type` não segue symlink: um laço de links não prende a varredura.
+        // `file_type` não segue symlink: um laço de links não prende a
+        // varredura.
         let Ok(tipo) = entrada.file_type() else {
             continue;
         };
@@ -94,7 +104,8 @@ mod tests {
 
     #[test]
     fn acha_videos_em_subpastas_sem_repetir() {
-        let raiz = std::env::temp_dir().join(format!("ptrs-bib-{}", std::process::id()));
+        let raiz = std::env::temp_dir()
+            .join(format!("ptrs-bib-{}", std::process::id()));
         let sub = raiz.join("serie");
         std::fs::create_dir_all(&sub).unwrap();
         std::fs::create_dir_all(raiz.join(".oculta")).unwrap();
@@ -110,8 +121,10 @@ mod tests {
         );
         std::fs::remove_dir_all(&raiz).unwrap();
 
-        let itens: Vec<serde_json::Value> = serde_json::from_str(&json).unwrap();
-        let titulos: Vec<_> = itens.iter().map(|i| i["title"].as_str().unwrap()).collect();
+        let itens: Vec<serde_json::Value> =
+            serde_json::from_str(&json).unwrap();
+        let titulos: Vec<_> =
+            itens.iter().map(|i| i["title"].as_str().unwrap()).collect();
         assert_eq!(titulos, ["a", "B filme"]);
         assert_eq!(itens[0]["size"], "2 B");
     }

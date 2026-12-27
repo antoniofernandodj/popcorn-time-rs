@@ -4,20 +4,22 @@ Cliente desktop de mídia em Rust. A interface usa
 [glacier-ui](https://github.com/antoniofernandodj/glacier-ui): telas em `.gv`,
 estilo em `.gss` e comportamento em Luau.
 
-- **Catálogo**: Filmes, Séries e Anime, com gêneros, ordem e busca. A fonte é o seu
-  servidor [Jellyfin](https://jellyfin.org); sem ele, o que o Internet Archive marca
-  como domínio público.
+- **Catálogo**: Filmes, Séries e Anime, com gêneros, ordem e busca. A fonte é o
+  seu servidor [Jellyfin](https://jellyfin.org); sem ele, o que o Internet
+  Archive marca como domínio público.
 - **Assistir**: no VLC (ou no mpv), com legenda, faixa de áudio e retomada. No
   Jellyfin, a posição e o "assistido" voltam para o servidor.
 - **Favoritos e Assistidos**: guardados aqui e, no que é do Jellyfin, também lá.
-- **Seedbox**: torrents (`librqbit`) e downloads HTTP, com pausa e retomada; dá para
-  assistir enquanto baixa.
-- **Coleção de torrents**: guarda magnets e `.torrent`, e procura no Internet Archive.
+- **Seedbox**: torrents (`librqbit`) e downloads HTTP, com pausa e retomada; dá
+  para assistir enquanto baixa.
+- **Coleção de torrents**: guarda magnets e `.torrent`, e procura no Internet
+  Archive.
 - **Biblioteca**: os vídeos da sua pasta e o que foi baixado.
 - **Configurações**: temas, idioma, abas, legendas, conexão, pastas, backup e
   controle remoto por JSON-RPC.
 
-Requisito: `vlc` no `PATH`. O player se troca em Configurações ou na própria ficha.
+Requisito: `vlc` no `PATH`. O player se troca em Configurações ou na própria
+ficha.
 
 ```
 cargo run
@@ -47,7 +49,7 @@ views/
 ├── scripts/
 │   ├── app.luau                `init`: semeia o ctx e liga o acompanhamento
 │   ├── handlers/               as ações de cada tela
-│   ├── models/                 puros: archive, jellyfin, ficha, histórico, ajustes…
+│   ├── models/                 puros: archive, jellyfin, ficha, ajustes…
 │   └── glacier.d.luau          tipos dos globais do motor e da ponte
 └── styles/                     app.gss (classes) e um .gss de cores por tema
 vendor/                         wgpu-hal com uma correção: ver vendor/README.md
@@ -71,15 +73,15 @@ PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 - **Pontes específicas em Rust.** Cada global cobre um domínio; não há shell
   genérico exposto ao script. Nada ali espera a rede: o script pede, e um
   `every(1000, …)` lê o estado de volta.
-- **O Internet Archive vai por HTTP.** Os torrents dele dependem de webseed, que o
-  `librqbit` não tem, e costumam ficar sem peers. Baixar um pela Coleção busca o
-  mesmo vídeo direto do site.
+- **O Internet Archive vai por HTTP.** Os torrents dele dependem de webseed, que
+  o `librqbit` não tem, e costumam ficar sem peers. Baixar um pela Coleção busca
+  o mesmo vídeo direto do site.
 - **O token do Jellyfin não sai do app.** O player abre um endereço local, e o
   `stream.rs` põe a credencial no pedido ao servidor.
-- **Argumento de ação vai entre aspas**: `abrir_painel("ajustes")`. Sem elas o Glacier
-  procura a chave `ajustes` no contexto e o handler recebe `nil`.
-- **Uma cor nova entra em todos os temas.** Cada `.gss` de tema declara os mesmos
-  tokens; o `app.gss` só usa `var(--…)`.
+- **Argumento de ação vai entre aspas**: `abrir_painel("ajustes")`. Sem elas o
+  Glacier procura a chave `ajustes` no contexto e o handler recebe `nil`.
+- **Uma cor nova entra em todos os temas.** Cada `.gss` de tema declara os
+  mesmos tokens; o `app.gss` só usa `var(--…)`.
 - **Não chame um global de `media`.** Esse nome é do Glacier (viewport).
 - **Onde fica cada estilo.** Classe usada por mais de um template vai no
   `app.gss`; classe de um template só vai no `style(scoped = true)` dele.
@@ -88,7 +90,7 @@ PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 
 | Onde | Relativo a |
 |---|---|
-| `link(rel = style)`, `link(rel = stylesheet)` | o diretório de onde o app roda (a raiz do projeto) |
+| `link(rel = style)`, `link(rel = stylesheet)` | a pasta de onde o app roda |
 | `link(rel = import)` | o próprio `.gv` que importa |
 | `script(src = "…")` | o próprio `.gv` |
 | `require("…")` no Luau | o arquivo `.luau` que chama |
@@ -99,7 +101,10 @@ PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 é o `app(...)`. O que descreve a janela e o aplicativo mora nele:
 
 ```
-app(id = …, remember_geometry = true, size = [1280, 800], min_size = [900, 560]) {
+app(
+  id = …, remember_geometry = true,
+  size = [1280, 800], min_size = [900, 560],
+) {
   resources { … }          // tema, folhas .gss, componentes globais
   screen(name = app, initial = true, title = "…") { … }
 }
@@ -107,8 +112,8 @@ app(id = …, remember_geometry = true, size = [1280, 800], min_size = [900, 560
 
 - **`size` e `min_size`** são da janela principal, e ficam no `app`.
   O **`title`** é da `screen` e acompanha a navegação (recarrega a quente).
-- **A moldura** é decidida em `main.rs`, que lê "Moldura nativa" das configurações
-  antes de abrir a janela; sem ela, o template desenha a titlebar.
+- **A moldura** é decidida em `main.rs`, que lê "Moldura nativa" das
+  configurações antes de abrir a janela; sem ela, o template desenha a titlebar.
   As ações `window:*` do `app.gv` são built-in do motor: não há handler para
   elas no Luau.
 - **`id`** dá nome ao diretório de dados (`~/.local/share/<id>`,
@@ -122,8 +127,9 @@ app(id = …, remember_geometry = true, size = [1280, 800], min_size = [900, 560
 
 ## A janela sem decoração
 
-As alças de redimensionar são faixas finas ancoradas nas bordas, por cima da tela.
-Cada uma declara o próprio `cursor` e a direção (`window.resize("nw")`, `"n"`, …).
+As alças de redimensionar são faixas finas ancoradas nas bordas, por cima da
+tela. Cada uma declara o próprio `cursor` e a direção (`window.resize("nw")`,
+`"n"`, …).
 
 ## Templates: `app`, `screen` e `component`
 
@@ -156,8 +162,8 @@ text("ativo", class = tag_ok, if = @i.ativo)
 text("parado", class = tag_off, else)
 ```
 
-`each` itera uma lista do estado (no ViewModel, `json.array(…)`); `var` nomeia a variável de cada volta, e um objeto vira
-`{i.campo}`.
+`each` itera uma lista do estado (no ViewModel, `json.array(…)`); `var` nomeia a
+variável de cada volta, e um objeto vira `{i.campo}`.
 
 ## Luau: a convenção de `require`
 
@@ -221,7 +227,10 @@ chaves do `ctx` em `views/scripts/ctx.d.luau` (gerado por `glacier check
 [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp); na linha de comando é:
 
 ```
-luau-lsp analyze --definitions=@glacier=views/scripts/glacier.d.luau --definitions=@ctx=views/scripts/ctx.d.luau views/scripts
+luau-lsp analyze \
+  --definitions=@glacier=views/scripts/glacier.d.luau \
+  --definitions=@ctx=views/scripts/ctx.d.luau \
+  views/scripts
 ```
 
 Ou, simplesmente, `make luau`.

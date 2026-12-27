@@ -34,7 +34,11 @@ function Listas.tem(itens: { Item.Item }, uid: string): boolean
 end
 
 --- Com o item no topo, ou sem ele.
-function Listas.marcar(itens: { Item.Item }, item: Item.Item, dentro: boolean): { Item.Item }
+function Listas.marcar(
+    itens: { Item.Item },
+    item: Item.Item,
+    dentro: boolean
+): { Item.Item }
     local saida: { Item.Item } = {}
     if dentro then
         table.insert(saida, item)
@@ -48,7 +52,11 @@ function Listas.marcar(itens: { Item.Item }, item: Item.Item, dentro: boolean): 
 end
 
 --- Os que casam com o tipo (vazio é qualquer) e com todas as palavras da busca.
-function Listas.filtrar(itens: { Item.Item }, tipo: string, busca: string): { Item.Item }
+function Listas.filtrar(
+    itens: { Item.Item },
+    tipo: string,
+    busca: string
+): { Item.Item }
     local saida: { Item.Item } = {}
     for _, item in itens do
         local casa = tipo == "" or item.tipo == tipo

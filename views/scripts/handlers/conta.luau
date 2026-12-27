@@ -35,7 +35,10 @@ end
 local function aplicar(nova: Conta?): ()
     conta = nova
     if nova then
-        jellyfin.configure(nova.base, Jellyfin.cabecalho(dispositivo(), nova.token))
+        jellyfin.configure(
+            nova.base,
+            Jellyfin.cabecalho(dispositivo(), nova.token)
+        )
     else
         jellyfin.configure("", "")
     end
@@ -44,10 +47,17 @@ end
 
 function M.semear(): ()
     local salvo = storage.get("jellyfin")
-    local valida = type(salvo) == "table" and type(salvo.base) == "string" and type(salvo.token) == "string"
+    local valida = type(salvo) == "table"
+        and type(salvo.base) == "string"
+        and type(salvo.token) == "string"
         and type(salvo.id) == "string"
     aplicar(if valida
-        then { base = salvo.base, token = salvo.token, id = salvo.id, nome = tostring(salvo.nome) }
+        then {
+            base = salvo.base,
+            token = salvo.token,
+            id = salvo.id,
+            nome = tostring(salvo.nome),
+        }
         else nil)
 end
 
@@ -64,10 +74,18 @@ function M.usuario(): string
 end
 
 --- `caminho` começa com `/`. Suspende.
-function M.pedir(caminho: string, opts: { method: string?, body: string? }?): FetchResult
+function M.pedir(
+    caminho: string,
+    opts: { method: string?, body: string? }?
+): FetchResult
     local c = conta
     if not c then
-        return { ok = false, status = 0, body = "", error = i18n.tr("Jellyfin não conectado") }
+        return {
+            ok = false,
+            status = 0,
+            body = "",
+            error = i18n.tr("Jellyfin não conectado"),
+        }
     end
     local pedido = {
         method = if opts then opts.method else nil,
@@ -80,8 +98,8 @@ function M.pedir(caminho: string, opts: { method: string?, body: string? }?): Fe
         },
     }
     local res = fetch(c.base .. caminho, pedido)
-    -- O servidor pode ter fechado a conexão reaproveitada: uma leitura se repete
-    -- sem risco, um aviso ou uma marca não.
+    -- O servidor pode ter fechado a conexão reaproveitada: uma leitura se
+    -- repete sem risco, um aviso ou uma marca não.
     if res.status == 0 and not (opts and opts.method) then
         res = fetch(c.base .. caminho, pedido)
     end
@@ -89,7 +107,12 @@ function M.pedir(caminho: string, opts: { method: string?, body: string? }?): Fe
     if res.status == 401 and conta == c then
         storage.remove("jellyfin")
         aplicar(nil)
-        toast({ message = i18n.tr("O Jellyfin encerrou a sessão. Entre de novo em Configurações."), kind = "error" })
+        toast({
+            message = i18n.tr(
+                "O Jellyfin encerrou a sessão. Entre de novo em Configurações."
+            ),
+            kind = "error",
+        })
         M.ao_mudar()
     end
     return res

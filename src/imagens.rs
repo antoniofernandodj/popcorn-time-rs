@@ -1,7 +1,8 @@
 //! Capas e fundos: baixa, ajusta ao tamanho da tela e guarda em cache.
 //!
-//! O `image` do Glacier não recorta nem desfoca, então os arquivos já saem daqui
-//! prontos: a capa em 2:3 e o fundo da ficha escurecido, com as bordas em preto.
+//! O `image` do Glacier não recorta nem desfoca, então os arquivos já saem
+//! daqui prontos: a capa em 2:3 e o fundo da ficha escurecido, com as bordas em
+//! preto.
 
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
@@ -47,7 +48,12 @@ impl Modo {
 }
 
 /// Pede uma imagem; ela aparece em `prontas`, com o caminho vazio se falhou.
-pub fn pedir(chave: String, url: String, destino: PathBuf, modo: Modo) -> Result<String, String> {
+pub fn pedir(
+    chave: String,
+    url: String,
+    destino: PathBuf,
+    modo: Modo,
+) -> Result<String, String> {
     if !url.starts_with("http://") && !url.starts_with("https://") {
         return Err("a imagem precisa vir de uma URL http(s)".into());
     }
@@ -55,7 +61,8 @@ pub fn pedir(chave: String, url: String, destino: PathBuf, modo: Modo) -> Result
         static VEZ: OnceLock<Semaphore> = OnceLock::new();
         let vez = VEZ.get_or_init(|| Semaphore::new(SIMULTANEAS)).acquire();
         let _vez = vez.await;
-        let ok = destino.is_file() || preparar(&url, &destino, modo).await.is_ok();
+        let ok =
+            destino.is_file() || preparar(&url, &destino, modo).await.is_ok();
         let caminho = if ok {
             destino.to_string_lossy()
         } else {
@@ -72,7 +79,8 @@ pub fn pedir(chave: String, url: String, destino: PathBuf, modo: Modo) -> Result
 
 /// JSON: `[{ key, path }]` do que ficou pronto desde a última chamada.
 pub fn prontas() -> String {
-    let itens = std::mem::take(&mut *PRONTAS.lock().unwrap_or_else(|e| e.into_inner()));
+    let itens =
+        std::mem::take(&mut *PRONTAS.lock().unwrap_or_else(|e| e.into_inner()));
     Value::Array(itens).to_string()
 }
 
@@ -105,7 +113,8 @@ fn cliente() -> &'static reqwest::Client {
 }
 
 fn gravar(bytes: &[u8], destino: &Path, modo: Modo) -> anyhow::Result<()> {
-    let mut leitor = ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
+    let mut leitor =
+        ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
     // Um arquivo pequeno pode declarar dimensões enormes.
     let mut limites = Limits::default();
     limites.max_image_width = Some(10_000);
@@ -199,15 +208,20 @@ mod tests {
 
     fn jpeg(l: u32, a: u32) -> Vec<u8> {
         let mut saida = Cursor::new(Vec::new());
-        DynamicImage::ImageRgb8(RgbImage::from_pixel(l, a, image::Rgb([200, 100, 50])))
-            .write_to(&mut saida, ImageFormat::Jpeg)
-            .unwrap();
+        DynamicImage::ImageRgb8(RgbImage::from_pixel(
+            l,
+            a,
+            image::Rgb([200, 100, 50]),
+        ))
+        .write_to(&mut saida, ImageFormat::Jpeg)
+        .unwrap();
         saida.into_inner()
     }
 
     #[test]
     fn grava_no_tamanho_da_tela_e_limpa_so_o_que_e_seu() {
-        let raiz = std::env::temp_dir().join(format!("ptrs-img-{}", std::process::id()));
+        let raiz = std::env::temp_dir()
+            .join(format!("ptrs-img-{}", std::process::id()));
         for (origem, modo, nome, tamanho) in [
             (jpeg(180, 124), Modo::Capa, "capas/a.jpg", CAPA),
             (jpeg(400, 600), Modo::Capa, "capas/b.jpg", CAPA),
@@ -219,18 +233,22 @@ mod tests {
             gravar(&origem, &destino, modo).unwrap();
             assert_eq!(image::image_dimensions(&destino).unwrap(), tamanho);
         }
-        assert!(gravar(b"nada", &raiz.join("capas/c.jpg"), Modo::Capa).is_err());
+        assert!(
+            gravar(b"nada", &raiz.join("capas/c.jpg"), Modo::Capa).is_err()
+        );
 
         std::fs::write(raiz.join("meu.txt"), "x").unwrap();
         limpar(&raiz).unwrap();
-        let sobrou: Vec<_> = std::fs::read_dir(&raiz).unwrap().flatten().collect();
+        let sobrou: Vec<_> =
+            std::fs::read_dir(&raiz).unwrap().flatten().collect();
         std::fs::remove_dir_all(&raiz).unwrap();
         assert_eq!(sobrou.len(), 1);
     }
 
     #[test]
     fn a_cena_deitada_fica_inteira() {
-        let mut cena = RgbImage::from_pixel(180, 124, image::Rgb([255, 255, 255]));
+        let mut cena =
+            RgbImage::from_pixel(180, 124, image::Rgb([255, 255, 255]));
         cena.put_pixel(0, 62, image::Rgb([255, 255, 255]));
         let capa = capa(&DynamicImage::ImageRgb8(cena), CAPA);
         // O meio é a cena; o topo, a versão escurecida.

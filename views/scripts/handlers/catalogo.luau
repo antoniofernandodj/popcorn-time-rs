@@ -19,7 +19,8 @@ local rodada = 0
 local pagina = 1
 local itens: { Item.Item } = {}
 
--- Uma página inteira deles: a que chega ocupa o mesmo espaço, e a rolagem não pula.
+-- Uma página inteira deles: a que chega ocupa o mesmo espaço, e a rolagem não
+-- pula.
 local ESQUELETOS: { any } = {}
 for i = 1, Popcorn.por_pagina do
     ESQUELETOS[i] = { id = `esqueleto:{i}` }
@@ -57,22 +58,39 @@ local function publicar(): ()
                 year = item.year,
                 temporadas = if item.temporadas == 1
                     then i18n.tr("1 Temporada")
-                    elseif item.temporadas > 1 then string.format(i18n.tr("%d Temporadas"), item.temporadas)
+                    elseif item.temporadas > 1 then string.format(
+                        i18n.tr("%d Temporadas"),
+                        item.temporadas
+                    )
                     else "",
                 poster = Capas.caminho(item.capa_url),
-                nota = if item.rating > 0 then string.format("%.1f/10", item.rating) else "",
+                nota = if item.rating > 0
+                    then string.format("%.1f/10", item.rating)
+                    else "",
                 meias = Item.meias(item.rating),
                 favorito = favorito,
-                dica_favorito = i18n.t(if favorito then "ui.remover_dos_favoritos" else "ui.adicionar_aos_favoritos"),
-                dica_assistido = i18n.t(if assistido then "ui.marcar_como_nao_visto" else "ui.marcar_como_visto"),
+                dica_favorito = i18n.t(
+                    if favorito
+                        then "ui.remover_dos_favoritos"
+                        else "ui.adicionar_aos_favoritos"
+                ),
+                dica_assistido = i18n.t(
+                    if assistido
+                        then "ui.marcar_como_nao_visto"
+                        else "ui.marcar_como_visto"
+                ),
                 assistido = assistido,
-                escuro = assistido and a.assistidos_modo == "escurecer" and not na_aba,
+                escuro = assistido
+                    and a.assistidos_modo == "escurecer"
+                    and not na_aba,
                 barra = barra,
             })
         end
     end
     ctx.grade = json.array(saida)
-    ctx.grade_contagem = if ctx.genero == "" and ctx.grade_total > 0 then ` ({ctx.grade_total})` else ""
+    ctx.grade_contagem = if ctx.genero == "" and ctx.grade_total > 0
+        then ` ({ctx.grade_total})`
+        else ""
 end
 M.publicar = publicar
 
@@ -87,11 +105,15 @@ local function mostrar_local(): ()
     if ctx.aba == "assistidos" and ctx.recorte == "andamento" then
         itens = {}
         for _, entrada in Historico.em_andamento(Reproducao.historico()) do
-            local origem = entrada.item or Item.novo({ uid = entrada.key, title = entrada.title })
+            local origem = entrada.item
+                or Item.novo({ uid = entrada.key, title = entrada.title })
             local item = Item.novo(origem :: any)
             -- Aqui cada cartão é uma mídia: dois episódios são dois cartões.
-            item.uid, item.id, item.title = `hist:{entrada.key}`, entrada.key, entrada.title
-            item.year = `{Historico.tempo(entrada.position)} / {Historico.tempo(entrada.duration)}`
+            item.uid, item.id, item.title =
+                `hist:{entrada.key}`, entrada.key, entrada.title
+            item.year = `{Historico.tempo(entrada.position)} / {Historico.tempo(
+                entrada.duration
+            )}`
             item.assistido = false
             table.insert(itens, item)
         end
@@ -112,10 +134,13 @@ local function mostrar_local(): ()
 end
 
 local function pedir_pagina(alvo: number): ({ Item.Item }?, number, string)
-    local caminho = Popcorn.caminho_pagina(ctx.aba, alvo, ctx.query, ctx.genero, ctx.ordem)
+    local caminho =
+        Popcorn.caminho_pagina(ctx.aba, alvo, ctx.query, ctx.genero, ctx.ordem)
     local res = ApiServers.pedir(ctx.aba, caminho)
     if not res.ok then
-        return nil, 0, `{i18n.tr("Não consegui falar com o servidor:")} {res.error}`
+        return nil,
+            0,
+            `{i18n.tr("Não consegui falar com o servidor:")} {res.error}`
     end
     local novos = Popcorn.ler_pagina(res.body, ctx.aba)
     return novos, 0, i18n.tr("O servidor devolveu uma resposta inesperada.")
@@ -161,7 +186,11 @@ local function buscar(minha: number, alvo: number): ()
     -- Uma página só de repetidos é o fim: a grade pede a próxima sozinha, e um
     -- servidor que devolve sempre a última não pode prendê-la nisso.
     ctx.grade_mais = #ineditos > 0
-        and (if total > 0 then alvo * Popcorn.por_pagina < total else #novos >= Popcorn.por_pagina)
+        and (
+            if total > 0
+                then alvo * Popcorn.por_pagina < total
+                else #novos >= Popcorn.por_pagina
+        )
     pedir_capas(ineditos)
     publicar()
 end
@@ -243,7 +272,8 @@ function M.traduzir(): ()
 end
 
 function M.dimensionar(): ()
-    local escala = Ajustes.inteiro(Ajustes.ler().capa_tamanho, 50, 200, 100) / 100
+    local escala = Ajustes.inteiro(Ajustes.ler().capa_tamanho, 50, 200, 100)
+        / 100
     ctx.capa_l = math.floor(134 * escala)
     ctx.capa_a = math.floor(197 * escala)
     -- O cartão inteiro: a imagem, o título, o ano e os dois vãos entre eles.
@@ -252,7 +282,9 @@ end
 
 function M.semear(): ()
     local a = Ajustes.ler()
-    local salvos = if a.lembrar_filtros == "lembrar" then storage.get("filtros") else nil
+    local salvos = if a.lembrar_filtros == "lembrar"
+        then storage.get("filtros")
+        else nil
     local filtros: any = if type(salvos) == "table" then salvos else {}
     ctx.query = ""
     ctx.genero = ""
@@ -378,7 +410,11 @@ end
 function alternar_favorito(uid: string): ()
     local item = M.achar(uid)
     if item and not string.match(uid, "^hist:") then
-        Marcas.definir(item, "favorito", not (item.favorito or Marcas.tem(uid, "favorito")))
+        Marcas.definir(
+            item,
+            "favorito",
+            not (item.favorito or Marcas.tem(uid, "favorito"))
+        )
     end
 end
 
@@ -391,7 +427,11 @@ function alternar_assistido(uid: string): ()
     end
     local item = M.achar(uid)
     if item then
-        Marcas.definir(item, "assistido", not (item.assistido or Marcas.tem(uid, "assistido")))
+        Marcas.definir(
+            item,
+            "assistido",
+            not (item.assistido or Marcas.tem(uid, "assistido"))
+        )
     end
 end
 

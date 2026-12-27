@@ -3,8 +3,8 @@
 //! O catálogo usa isto, e não torrents: os do Internet Archive dependem de
 //! webseed, que o `librqbit` não tem, e costumam não ter nenhum peer.
 //!
-//! O arquivo cresce como `<nome>.part` e só ganha o nome final completo, então a
-//! biblioteca nunca lista um vídeo pela metade.
+//! O arquivo cresce como `<nome>.part` e só ganha o nome final completo, então
+//! a biblioteca nunca lista um vídeo pela metade.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -95,7 +95,13 @@ fn gravar_registro(registro: &Path, itens: &[Download]) {
     let itens: Vec<Value> = itens
         .iter()
         .filter(|d| d.estado != Estado::Concluido)
-        .map(|d| json!({ "url": d.url, "path": d.destino.to_string_lossy(), "total": d.total }))
+        .map(|d| {
+            json!({
+                "url": d.url,
+                "path": d.destino.to_string_lossy(),
+                "total": d.total,
+            })
+        })
         .collect();
     let _ = std::fs::write(registro, Value::Array(itens).to_string());
 }
@@ -114,9 +120,15 @@ fn parcial(destino: &Path) -> PathBuf {
 
 /// `raiz/pasta/arquivo`. Os dois nomes vêm da rede: um separador ou `..` neles
 /// escreveria fora da pasta de downloads.
-fn montar_destino(raiz: &Path, pasta: &str, arquivo: &str) -> Result<PathBuf, String> {
-    let simples =
-        |n: &str| !n.contains(['/', '\\', ':']) && Path::new(n).file_name().is_some_and(|f| f == n);
+fn montar_destino(
+    raiz: &Path,
+    pasta: &str,
+    arquivo: &str,
+) -> Result<PathBuf, String> {
+    let simples = |n: &str| {
+        !n.contains(['/', '\\', ':'])
+            && Path::new(n).file_name().is_some_and(|f| f == n)
+    };
     if simples(pasta) && simples(arquivo) {
         Ok(raiz.join(pasta).join(arquivo))
     } else {
@@ -124,7 +136,12 @@ fn montar_destino(raiz: &Path, pasta: &str, arquivo: &str) -> Result<PathBuf, St
     }
 }
 
-pub fn adicionar(url: &str, raiz: &Path, pasta: &str, arquivo: &str) -> Result<String, String> {
+pub fn adicionar(
+    url: &str,
+    raiz: &Path,
+    pasta: &str,
+    arquivo: &str,
+) -> Result<String, String> {
     if !url.starts_with("http://") && !url.starts_with("https://") {
         return Err("o download precisa de uma URL http(s)".into());
     }
@@ -250,7 +267,10 @@ async fn baixar(id: u64, url: &str, destino: &Path) -> anyhow::Result<()> {
     }
     arquivo.flush().await?;
     arquivo.sync_all().await?;
-    anyhow::ensure!(total == 0 || feito == total, "a conexão caiu antes do fim");
+    anyhow::ensure!(
+        total == 0 || feito == total,
+        "a conexão caiu antes do fim"
+    );
     tokio::fs::rename(&temporario, destino).await?;
     alterar(id, |d| (d.feito, d.total) = (feito, feito));
     Ok(())
@@ -298,7 +318,10 @@ pub fn remover(id: &str, apagar: bool) -> Result<String, String> {
         for caminho in [&d.destino, &parcial(&d.destino)] {
             match std::fs::remove_file(caminho) {
                 Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                    return Err(format!("não apaguei {}: {e}", caminho.display()));
+                    return Err(format!(
+                        "não apaguei {}: {e}",
+                        caminho.display()
+                    ));
                 }
                 _ => {}
             }
@@ -328,7 +351,8 @@ fn descrever(d: &Download) -> Value {
         detalhe += &format!(" de {}", tamanho_legivel(d.total));
     }
     if d.velocidade > 0.0 {
-        detalhe += &format!("  •  ↓ {:.1} MB/s", d.velocidade / 1024.0 / 1024.0);
+        detalhe +=
+            &format!("  •  ↓ {:.1} MB/s", d.velocidade / 1024.0 / 1024.0);
     }
     let concluido = d.estado == Estado::Concluido;
     let caminho = if concluido {
@@ -377,7 +401,8 @@ mod tests {
 
     #[test]
     fn registro_guarda_so_os_inacabados() {
-        let raiz = std::env::temp_dir().join(format!("ptrs-reg-{}", std::process::id()));
+        let raiz = std::env::temp_dir()
+            .join(format!("ptrs-reg-{}", std::process::id()));
         std::fs::create_dir_all(&raiz).unwrap();
         let novo = |nome: &str, estado| Download {
             id: 9,
@@ -429,10 +454,13 @@ mod tests {
                 .unwrap_or(0usize);
             let total = corpo().len();
             if inicio >= total {
-                let faixa = [(header::CONTENT_RANGE, format!("bytes */{total}"))];
-                return (StatusCode::RANGE_NOT_SATISFIABLE, faixa).into_response();
+                let faixa =
+                    [(header::CONTENT_RANGE, format!("bytes */{total}"))];
+                return (StatusCode::RANGE_NOT_SATISFIABLE, faixa)
+                    .into_response();
             }
-            (StatusCode::PARTIAL_CONTENT, corpo()[inicio..].to_vec()).into_response()
+            (StatusCode::PARTIAL_CONTENT, corpo()[inicio..].to_vec())
+                .into_response()
         });
         let rotas = Router::new()
             .route("/com", com)
@@ -447,7 +475,8 @@ mod tests {
 
     fn esperar(nome: &str) -> Value {
         for _ in 0..100 {
-            let item = listar().into_iter().find(|i| i["name"] == nome).unwrap();
+            let item =
+                listar().into_iter().find(|i| i["name"] == nome).unwrap();
             if item["state"] != "baixando" {
                 return item;
             }
@@ -459,16 +488,22 @@ mod tests {
     #[test]
     fn baixa_retoma_e_apaga() {
         let porta = runtime().block_on(servidor());
-        let raiz = std::env::temp_dir().join(format!("ptrs-http-{}", std::process::id()));
+        let raiz = std::env::temp_dir()
+            .join(format!("ptrs-http-{}", std::process::id()));
         std::fs::create_dir_all(raiz.join("f")).unwrap();
-        // Três retomadas: com `Range`, com `Range` ignorado e com o `.part` completo.
+        // Três retomadas: com `Range`, com `Range` ignorado e com o `.part`
+        // completo.
         let casos = [
             ("a.mp4", "com", 1000),
             ("b.mp4", "sem", 1000),
             ("c.mp4", "com", 300_000),
         ];
         for (nome, rota, ja) in casos {
-            std::fs::write(raiz.join("f").join(format!("{nome}.part")), &corpo()[..ja]).unwrap();
+            std::fs::write(
+                raiz.join("f").join(format!("{nome}.part")),
+                &corpo()[..ja],
+            )
+            .unwrap();
             let url = format!("http://127.0.0.1:{porta}/{rota}");
             adicionar(&url, &raiz, "f", nome).unwrap();
             let item = esperar(nome);

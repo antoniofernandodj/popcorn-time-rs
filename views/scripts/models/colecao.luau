@@ -19,9 +19,11 @@ function Colecao.nome(fonte: string): string
     local dn = string.match(fonte, "[?&]dn=([^&]+)")
     if dn then
         local nome = string.gsub(dn, "+", " ")
-        return (string.gsub(nome, "%%(%x%x)", function(h: string): string
-            return string.char(tonumber(h, 16) :: number)
-        end))
+        return (
+            string.gsub(nome, "%%(%x%x)", function(h: string): string
+                return string.char(tonumber(h, 16) :: number)
+            end)
+        )
     end
     local arquivo = string.match(fonte, "([^/\\]+)%.torrent$")
     return arquivo or string.match(fonte, "btih:(%w+)") or fonte
@@ -34,8 +36,13 @@ function Colecao.valida(fonte: string): boolean
 end
 
 --- Com `fonte` no topo; a repetida só sobe.
-function Colecao.guardar(itens: { Guardado }, fonte: string, nome: string?): { Guardado }
-    local saida: { Guardado } = { { id = fonte, nome = nome or Colecao.nome(fonte), fonte = fonte } }
+function Colecao.guardar(
+    itens: { Guardado },
+    fonte: string,
+    nome: string?
+): { Guardado }
+    local saida: { Guardado } =
+        { { id = fonte, nome = nome or Colecao.nome(fonte), fonte = fonte } }
     for _, g in itens do
         if g.fonte ~= fonte then
             table.insert(saida, g)

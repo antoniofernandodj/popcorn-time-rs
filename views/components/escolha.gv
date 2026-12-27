@@ -11,7 +11,12 @@ component {
     link(rel = import, href = opcoes.gv, as = Opcoes)
   }
 
-  popover(:value = "menu_{campo}", panel_width = anchor, offset = 0, width = @largura) {
+  popover(
+    :value = "menu_{campo}",
+    panel_width = anchor,
+    offset = 0,
+    width = @largura,
+  ) {
     row(class = escolha, slot = anchor, width = @largura) {
       each @opcoes as o {
         text(@o.label, class = escolha_valor, if = @o.value == @valor)

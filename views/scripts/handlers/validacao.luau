@@ -10,10 +10,12 @@ local Torrent = require("../models/torrent")
 
 local M = {}
 
--- Fonte → o que se esperava dela. Um pacote pode ser pedido por vários episódios.
+-- Fonte → o que se esperava dela. Um pacote pode ser pedido por vários
+-- episódios.
 local pendentes: { [string]: { Torrent.Procura } } = {}
--- Fonte que o app adicionou → os ids que já estavam na sessão. O `lookup` sozinho
--- não basta: a URL de um `.torrent` só é reconhecida na execução que a adicionou.
+-- Fonte que o app adicionou → os ids que já estavam na sessão. O `lookup`
+-- sozinho não basta: a URL de um `.torrent` só é reconhecida na execução que a
+-- adicionou.
 local antes: { [string]: { [string]: boolean } } = {}
 
 --- Chame antes de cada `torrents.add`: anota se é o app quem traz o torrent.
@@ -51,9 +53,11 @@ end
 
 --- Por que nenhum vídeo serviu.
 function M.motivo(videos: { Torrent.Video }): string
-    return i18n.tr(if #videos == 0
-        then "Este item não tem vídeo que dê para reproduzir."
-        else "Este torrent não tem o episódio pedido.")
+    return i18n.tr(
+        if #videos == 0
+            then "Este item não tem vídeo que dê para reproduzir."
+            else "Este torrent não tem o episódio pedido."
+    )
 end
 
 function M.agendar(fonte: string, procura: Torrent.Procura): ()

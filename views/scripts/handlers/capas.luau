@@ -42,7 +42,12 @@ function M.caminho(url: string): string
 end
 
 --- `nome` vira o arquivo no cache; `modo` é `capa` ou `fundo`.
-function M.pedir(url: string, nome: string, modo: string, ao_chegar: ((string) -> ())?): ()
+function M.pedir(
+    url: string,
+    nome: string,
+    modo: string,
+    ao_chegar: ((string) -> ())?
+): ()
     if url == "" then
         return
     end
@@ -62,7 +67,12 @@ function M.pedir(url: string, nome: string, modo: string, ao_chegar: ((string) -
     local marca = string.match(url, "[?&]tag=(%w+)") or ""
     local arquivo = string.gsub(`{nome}{marca}`, "[^%w%-]", "_")
     local pasta = if string.match(modo, "^fundo") then "fundos" else "capas"
-    local res = imagens.request(url, url, `{Ajustes.ler().cache}/{pasta}/{arquivo}.jpg`, modo)
+    local res = imagens.request(
+        url,
+        url,
+        `{Ajustes.ler().cache}/{pasta}/{arquivo}.jpg`,
+        modo
+    )
     if not res.ok then
         return
     end

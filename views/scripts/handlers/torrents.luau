@@ -64,13 +64,20 @@ function M.semear(): ()
     publicar_colecao()
     local salvo = storage.get("trafego")
     if type(salvo) == "table" then
-        antes = { down = tonumber(salvo.down) or 0, up = tonumber(salvo.up) or 0 }
+        antes =
+            { down = tonumber(salvo.down) or 0, up = tonumber(salvo.up) or 0 }
     end
     publicar_trafego()
 end
 
 local ESTADOS: { string } = {
-    "erro", "verificando arquivos", "concluído", "compartilhando", "na fila", "pausado", "baixando",
+    "erro",
+    "verificando arquivos",
+    "concluído",
+    "compartilhando",
+    "na fila",
+    "pausado",
+    "baixando",
     "buscando metadados",
 }
 
@@ -96,8 +103,8 @@ function M.sincronizar(): ()
             pendentes += 1
         end
     end
-    -- A Biblioteca esconde o que ainda está baixando, e só sabe disso com o motor
-    -- de pé: relê quando ele sobe e quando algo entra, sai ou termina.
+    -- A Biblioteca esconde o que ainda está baixando, e só sabe disso com o
+    -- motor de pé: relê quando ele sobe e quando algo entra, sai ou termina.
     local nova = `{dados.ready}:{#dados.items}:{pendentes}:{prontos}`
     if nova ~= situacao then
         situacao = nova
@@ -107,31 +114,46 @@ function M.sincronizar(): ()
     ctx.torrent_status = if dados.error ~= ""
         then dados.error
         elseif not dados.ready then i18n.tr("Iniciando o motor…")
-        else i18n.tr("Com o app aberto, os torrents baixados são compartilhados com outros peers.")
+        else i18n.tr(
+            "Com o app aberto, os torrents baixados são compartilhados "
+                .. "com outros peers."
+        )
 
     if dados.down ~= agora.down or dados.up ~= agora.up then
         agora = { down = dados.down, up = dados.up }
         publicar_trafego()
         if os.time() - trafego_em >= 30 then
             trafego_em = os.time()
-            storage.set("trafego", { down = antes.down + agora.down, up = antes.up + agora.up })
+            storage.set(
+                "trafego",
+                { down = antes.down + agora.down, up = antes.up + agora.up }
+            )
         end
     end
 end
 
---- Os torrents do Archive contam com "web seeds" (o próprio site como peer), que
---- o motor não tem: a maioria ficaria em 0% para sempre. O mesmo vídeo vem por
---- HTTP; com mais de um, a ficha abre para escolher.
+--- Os torrents do Archive contam com "web seeds" (o próprio site como peer),
+--- que o motor não tem: a maioria ficaria em 0% para sempre. O mesmo vídeo vem
+--- por HTTP; com mais de um, a ficha abre para escolher.
 local function baixar_do_archive(id: string): boolean
-    local res = fetch(Archive.url_detalhe(id), { timeout = 30000, max_redirects = 3 })
+    local res =
+        fetch(Archive.url_detalhe(id), { timeout = 30000, max_redirects = 3 })
     local ficha = if res.ok then Archive.ler_ficha(id, res.body) else nil
     if not ficha then
-        toast({ message = i18n.tr("Não consegui falar com o Internet Archive."), kind = "error" })
+        toast({
+            message = i18n.tr("Não consegui falar com o Internet Archive."),
+            kind = "error",
+        })
         return false
     end
     local versao = if ficha.alvos[1] then ficha.alvos[1].versoes[1] else nil
     if not versao then
-        toast({ message = i18n.tr("Este item não tem vídeo que dê para reproduzir."), kind = "error" })
+        toast({
+            message = i18n.tr(
+                "Este item não tem vídeo que dê para reproduzir."
+            ),
+            kind = "error",
+        })
         return false
     end
     if #ficha.alvos == 1 then
@@ -148,7 +170,12 @@ local function adicionar(fonte: string): boolean
     if do_archive then
         return baixar_do_archive(do_archive)
     end
-    if not avisar(torrents.add(fonte), i18n.tr("Torrent adicionado: buscando os metadados")) then
+    if
+        not avisar(
+            torrents.add(fonte),
+            i18n.tr("Torrent adicionado: buscando os metadados")
+        )
+    then
         return false
     end
     if Ajustes.ler().abrir_seedbox then
@@ -177,7 +204,10 @@ function procurar_torrents(): ()
         return
     end
     ctx.achados_buscando = true
-    local res = fetch(Archive.url_torrents(texto, ctx.colecao_tipo), { timeout = 30000, max_redirects = 3 })
+    local res = fetch(
+        Archive.url_torrents(texto, ctx.colecao_tipo),
+        { timeout = 30000, max_redirects = 3 }
+    )
     ctx.achados_buscando = false
     achados = (if res.ok then Archive.ler_torrents(res.body) else nil) or {}
     ctx.achados = json.array(achados)
@@ -198,7 +228,12 @@ M.filtros = {
 function guardar_torrent(): ()
     local fonte = string.match(ctx.torrent_source, "^%s*(.-)%s*$") or ""
     if not Colecao.valida(fonte) then
-        toast({ message = i18n.tr("Cole um magnet, uma URL ou o caminho de um .torrent."), kind = "error" })
+        toast({
+            message = i18n.tr(
+                "Cole um magnet, uma URL ou o caminho de um .torrent."
+            ),
+            kind = "error",
+        })
         return
     end
     guardar(fonte)
@@ -220,11 +255,18 @@ function escolher_torrent(): ()
     -- Uma cópia: o original pode sair da pasta de onde veio.
     local bytes = read_file(caminho)
     local nome = Colecao.nome(caminho)
-    local copia = `{ctx.__data_dir}/colecao/{string.gsub(nome, "[^%w%-%._ ]", "_")}.torrent`
+    local copia = `{ctx.__data_dir}/colecao/{string.gsub(
+        nome,
+        "[^%w%-%._ ]",
+        "_"
+    )}.torrent`
     if bytes and write_file(copia, bytes) then
         guardar(copia, nome)
     else
-        toast({ message = i18n.tr("Não consegui copiar o arquivo."), kind = "error" })
+        toast({
+            message = i18n.tr("Não consegui copiar o arquivo."),
+            kind = "error",
+        })
     end
 end
 
@@ -232,7 +274,10 @@ function guardar_achado(id: string): ()
     for _, a in achados do
         if a.id == id then
             guardar(a.id, a.title)
-            toast({ message = i18n.tr("Guardado na coleção"), kind = "success" })
+            toast({
+                message = i18n.tr("Guardado na coleção"),
+                kind = "success",
+            })
         end
     end
 end
@@ -301,7 +346,9 @@ function remover_torrent(id: string): ()
     end
     avisar(
         motor(id).remove(id, apagar),
-        if apagar then i18n.tr("Arquivos apagados") else i18n.tr("Removido da lista; os arquivos ficaram no disco")
+        if apagar
+            then i18n.tr("Arquivos apagados")
+            else i18n.tr("Removido da lista; os arquivos ficaram no disco")
     )
     M.sincronizar()
 end

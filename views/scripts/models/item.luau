@@ -77,11 +77,20 @@ function Item.cortar(texto: string, largura: number): string
 end
 
 --- O título conforme a preferência: `traduzido`, `original` ou `ambos`.
-function Item.titulo(item: { title: string, original: string }, modo: string): string
-    if item.original == "" or item.original == item.title or modo == "traduzido" then
+function Item.titulo(
+    item: { title: string, original: string },
+    modo: string
+): string
+    if
+        item.original == ""
+        or item.original == item.title
+        or modo == "traduzido"
+    then
         return item.title
     end
-    return if modo == "original" then item.original else `{item.title} ({item.original})`
+    return if modo == "original"
+        then item.original
+        else `{item.title} ({item.original})`
 end
 
 --- Junta os trechos não vazios.
@@ -97,9 +106,11 @@ end
 
 --- Codifica para uma URL.
 function Item.codificar(texto: string): string
-    return (string.gsub(texto, "[^%w%-%._~]", function(c: string): string
-        return string.format("%%%02X", string.byte(c))
-    end))
+    return (
+        string.gsub(texto, "[^%w%-%._~]", function(c: string): string
+            return string.format("%%%02X", string.byte(c))
+        end)
+    )
 end
 
 --- O id vira nome de arquivo no cache: nada de barra nem de ponto inicial.

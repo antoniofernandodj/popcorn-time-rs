@@ -17,8 +17,9 @@ export type StreamHandle = {
 
 export type StreamOptions = {
     headers: { [string]: string }?,
-    -- "window" (padrão): vive até a janela fechar. "screen": o motor fecha ao SAIR
-    -- da tela dona (depois do `on_leave`), com `on_close`. Abra em `on_enter`.
+    -- "window" (padrão): vive até a janela fechar. "screen": o motor fecha ao
+    -- SAIR da tela dona (depois do `on_leave`), com `on_close`. Abra em
+    -- `on_enter`.
     scope: ("screen" | "window")?,
     on_open: (() -> ())?,
     on_message: ((data: string) -> ())?,
@@ -49,23 +50,31 @@ export type Media = {
 }
 declare media: Media
 
--- `app.emit("evento", payload?)` entrega a ESTA janela: um componente escuta com
--- `on_app_event = acao()` no markup (ou `function on_app_event(evento, payload)`)
--- e mexe no próprio `state` — é assim que um handler global alcança o estado de
--- uma instância sem o pai escrever nas chaves dela. Para as OUTRAS janelas,
--- use `broadcast`. `payload` pode ser tabela: vira JSON na ida e volta tabela.
+-- `app.emit("evento", payload?)` entrega a ESTA janela: um componente escuta
+-- com `on_app_event = acao()` no markup (ou
+-- `function on_app_event(evento, payload)`) e mexe no próprio `state` — é assim
+-- que um handler global alcança o estado de uma instância sem o pai escrever
+-- nas chaves dela. Para as OUTRAS janelas, use `broadcast`. `payload` pode ser
+-- tabela: vira JSON na ida e volta tabela.
 declare app: {
     emit: (event: string, payload: any?) -> (),
 }
 
--- `opts`: method, headers, body, body_base64, body_file (caminho: o corpo é o conteúdo cru do arquivo), timeout (ms), response ("base64"),
--- `max_redirects` (segue até N redirecionamentos; padrão 0), `max_bytes` (teto do corpo da resposta),
--- `cookies` (false = ignora o jar), `signal` (um `abort_controller()`),
--- `on_progress` (function(p: FetchProgress): envio e recebimento, ver abaixo),
--- `multipart` ({ fields = {…}, files = { { name, path, filename?, content_type? } } }).
--- `phase` é "upload" (corpo do pedido) ou "download" (corpo da resposta); `total` é o
--- tamanho do corpo enviado / o Content-Length da resposta (nil se não houver).
-export type FetchProgress = { phase: string, done: number, total: number?, fraction: number? }
+-- `opts`: method, headers, body, body_base64, body_file (caminho: o corpo é o
+-- conteúdo cru do arquivo), timeout (ms), response ("base64"), `max_redirects`
+-- (segue até N redirecionamentos; padrão 0), `max_bytes` (teto do corpo da
+-- resposta), `cookies` (false = ignora o jar), `signal` (um
+-- `abort_controller()`), `on_progress` (function(p: FetchProgress): envio e
+-- recebimento, ver abaixo), `multipart` ({ fields = {…}, files = { { name,
+-- path, filename?, content_type? } } }). `phase` é "upload" (corpo do pedido)
+-- ou "download" (corpo da resposta); `total` é o tamanho do corpo enviado / o
+-- Content-Length da resposta (nil se não houver).
+export type FetchProgress = {
+    phase: string,
+    done: number,
+    total: number?,
+    fraction: number?,
+}
 
 declare function fetch(url: string, opts: any?): FetchResult
 
@@ -85,7 +94,11 @@ declare function clear_cookies(host: string?): ()
 -- retorno vem sempre vazio — o conteúdo foi para `path`, não para a resposta.
 -- É o caminho certo para cachear uma imagem remota e exibi-la com
 -- `image(source = @path)`.
-declare function download_file(url: string, path: string, opts: any?): FetchResult
+declare function download_file(
+    url: string,
+    path: string,
+    opts: any?
+): FetchResult
 
 -- ── http: cliente HTTP reutilizável sobre `fetch` ─────────────────────────
 -- `http(base_url?, opts?)` devolve um objeto com base_url / headers / query /
@@ -126,7 +139,8 @@ export type HttpOptions = {
     query: { [string]: any }?,
     timeout: number?, -- ms, por requisição
     retries: number?, -- tentativas EXTRAS em falha de rede / 429 / 5xx
-    retry_on: ((res: HttpResponse) -> boolean)?, -- sobrescreve o critério padrão
+    -- sobrescreve o critério padrão
+    retry_on: ((res: HttpResponse) -> boolean)?,
     cookies: boolean?, -- false = este cliente ignora o jar de cookies
 }
 
@@ -137,13 +151,24 @@ export type HttpRequestSpec = {
     headers: { [string]: any }?,
     query: { [string]: any }?,
     body: any,
-    body_file: string?, -- caminho: o corpo é o conteúdo cru do arquivo (sem base64)
+    -- caminho: o corpo é o conteúdo cru do arquivo (sem base64)
+    body_file: string?,
     timeout: number?,
     cookies: boolean?, -- false = esta chamada ignora o jar
     signal: AbortController?, -- cancela a chamada (e ela não é repetida)
     on_progress: ((p: FetchProgress) -> ())?, -- envio/recebimento (~20x/s)
     -- multipart/form-data; o Content-Type (com o boundary) é do motor
-    multipart: { fields: { [string]: any }?, files: { { name: string, path: string, filename: string?, content_type: string? } }? }?,
+    multipart: {
+        fields: { [string]: any }?,
+        files: {
+            {
+                name: string,
+                path: string,
+                filename: string?,
+                content_type: string?,
+            }
+        }?,
+    }?,
 }
 
 export type HttpClient = {
@@ -162,30 +187,81 @@ export type HttpClient = {
     set_query: (self: HttpClient, k: string, v: any) -> HttpClient,
     set_timeout: (self: HttpClient, ms: number?) -> HttpClient,
     set_retries: (self: HttpClient, n: number) -> HttpClient,
-    set_retry_on: (self: HttpClient, fn: (res: HttpResponse) -> boolean) -> HttpClient,
+    set_retry_on: (
+        self: HttpClient,
+        fn: (res: HttpResponse) -> boolean
+    ) -> HttpClient,
 
-    on_request: (self: HttpClient, fn: (req: HttpRequest) -> HttpRequest?) -> HttpClient,
-    on_response: (self: HttpClient, fn: (res: HttpResponse) -> HttpResponse?) -> HttpClient,
+    on_request: (
+        self: HttpClient,
+        fn: (req: HttpRequest) -> HttpRequest?
+    ) -> HttpClient,
+    on_response: (
+        self: HttpClient,
+        fn: (res: HttpResponse) -> HttpResponse?
+    ) -> HttpClient,
     on_error: (self: HttpClient, fn: (err: HttpError) -> ()) -> HttpClient,
 
-    extend: (self: HttpClient, base_path: string?, opts: HttpOptions?) -> HttpClient,
+    extend: (
+        self: HttpClient,
+        base_path: string?,
+        opts: HttpOptions?
+    ) -> HttpClient,
 
     request: (self: HttpClient, spec: HttpRequestSpec) -> HttpResponse,
-    get: (self: HttpClient, path: string, spec: HttpRequestSpec?) -> HttpResponse,
-    delete: (self: HttpClient, path: string, spec: HttpRequestSpec?) -> HttpResponse,
-    head: (self: HttpClient, path: string, spec: HttpRequestSpec?) -> HttpResponse,
-    options: (self: HttpClient, path: string, spec: HttpRequestSpec?) -> HttpResponse,
-    -- O método HTTP QUERY (RFC 10008): seguro e idempotente, com a consulta no corpo.
-    query: (self: HttpClient, path: string, body: any, spec: HttpRequestSpec?) -> HttpResponse,
-    post: (self: HttpClient, path: string, body: any?, spec: HttpRequestSpec?) -> HttpResponse,
-    put: (self: HttpClient, path: string, body: any?, spec: HttpRequestSpec?) -> HttpResponse,
-    patch: (self: HttpClient, path: string, body: any?, spec: HttpRequestSpec?) -> HttpResponse,
+    get: (
+        self: HttpClient,
+        path: string,
+        spec: HttpRequestSpec?
+    ) -> HttpResponse,
+    delete: (
+        self: HttpClient,
+        path: string,
+        spec: HttpRequestSpec?
+    ) -> HttpResponse,
+    head: (
+        self: HttpClient,
+        path: string,
+        spec: HttpRequestSpec?
+    ) -> HttpResponse,
+    options: (
+        self: HttpClient,
+        path: string,
+        spec: HttpRequestSpec?
+    ) -> HttpResponse,
+    -- O método HTTP QUERY (RFC 10008): seguro e idempotente, com a consulta no
+    -- corpo.
+    query: (
+        self: HttpClient,
+        path: string,
+        body: any,
+        spec: HttpRequestSpec?
+    ) -> HttpResponse,
+    post: (
+        self: HttpClient,
+        path: string,
+        body: any?,
+        spec: HttpRequestSpec?
+    ) -> HttpResponse,
+    put: (
+        self: HttpClient,
+        path: string,
+        body: any?,
+        spec: HttpRequestSpec?
+    ) -> HttpResponse,
+    patch: (
+        self: HttpClient,
+        path: string,
+        body: any?,
+        spec: HttpRequestSpec?
+    ) -> HttpResponse,
 }
 
 declare function http(base_url: string?, opts: HttpOptions?): HttpClient
 
 -- ── console: logs coloridos e decorados para o terminal ───────────────────
--- Nível: "debug" (0) < "info"/"log" (1) < "warn" (2) < "error" (3) < "silent" (4).
+-- Nível: "debug" (0) < "info"/"log" (1) < "warn" (2) < "error" (3) < "silent"
+-- (4).
 export type ConsoleConfig = {
     level: (string | number)?,
     color: boolean?,
@@ -200,34 +276,39 @@ declare console: {
     info: (...any) -> (),
     warn: (...any) -> (),
     error: (...any) -> (),
-    -- Lista de tabelas (ou de escalares) → grade ASCII. `columns` escolhe/ordena.
+    -- Lista de tabelas (ou de escalares) → grade ASCII. `columns`
+    -- escolhe/ordena.
     table: (rows: any, columns: { string }?) -> (),
     -- Atalho de `config({ level = … })`. Devolve o próprio `console`.
     set_level: (level: string | number) -> any,
     config: (opts: ConsoleConfig?) -> any,
 }
 
--- i18n: a locale ativa é a chave `__locale` do contexto (trocá-la reavalia as `{t("…")}` do
--- markup). O catálogo é um JSON por idioma, carregado no daemon (`locales_dir`/`locale_json`)
--- ou aqui com `load`. O que o script monta com `t`/`num`/`date` não se reavalia sozinho.
+-- i18n: a locale ativa é a chave `__locale` do contexto (trocá-la reavalia as
+-- `{t("…")}` do markup). O catálogo é um JSON por idioma, carregado no daemon
+-- (`locales_dir`/`locale_json`) ou aqui com `load`. O que o script monta com
+-- `t`/`num`/`date` não se reavalia sozinho.
 declare i18n: {
     -- A locale ativa, ou a melhor para o sistema se nenhuma foi escolhida.
     locale: () -> string,
-    -- Escolhe a locale (`pt` acha `pt-br`); devolve a que ficou ativa, ou nil se nenhuma serve.
+    -- Escolhe a locale (`pt` acha `pt-br`); devolve a que ficou ativa, ou nil
+    -- se nenhuma serve.
     set_locale: (pedida: string) -> string?,
     available: () -> { string },
     -- Carrega um catálogo (texto JSON); devolve quantas chaves.
     load: (locale: string, json_text: string) -> number,
     -- `args` preenche `{nome}` na mensagem e escolhe o plural (`n` ou `count`).
     t: (chave: string, args: { [string]: any }?) -> string,
-    -- Traduz pelo texto de origem (gettext): sem entrada no catálogo devolve o próprio texto.
+    -- Traduz pelo texto de origem (gettext): sem entrada no catálogo devolve o
+    -- próprio texto.
     tr: (source: string) -> string,
     num: (valor: number, casas: number?) -> string,
     -- `valor`: segundos Unix ou "AAAA-MM-DD" (UTC).
     date: (valor: any) -> string,
 }
 
--- `audio(name = "…")`: controla a fonte pelo nome. Precisa da feature `audio` do glacier-ui.
+-- `audio(name = "…")`: controla a fonte pelo nome. Precisa da feature `audio`
+-- do glacier-ui.
 declare audio: {
     play: (name: string) -> (),
     pause: (name: string) -> (),
@@ -259,25 +340,34 @@ declare base64: {
 -- Irmão do `write_file`, mas ACRESCENTA em vez de sobrescrever — o que torna um
 -- log em Luau viável sem manter o arquivo inteiro em memória.
 declare function append_file(path: string, contents: string): (boolean, string?)
--- Grava `contents` na pasta Downloads do sistema (sem diálogo), NUNCA sobrescrevendo: se `filename` já
--- existe, grava `nome-1.ext`, `nome-2.ext`…; no Unix o arquivo nasce 0600. Síncrono. Devolve
--- `true, caminho` ou `false, mensagem` (ex.: sem pasta Downloads — caia no `save_file`).
-declare function save_download(filename: string, contents: string): (boolean, string)
--- Compacta a árvore de `origem` num `.zip` em `destino`. Síncrono (não suspende):
--- é I/O local, não rede nem diálogo.
+-- Grava `contents` na pasta Downloads do sistema (sem diálogo), NUNCA
+-- sobrescrevendo: se `filename` já existe, grava `nome-1.ext`, `nome-2.ext`…;
+-- no Unix o arquivo nasce 0600. Síncrono. Devolve `true, caminho` ou
+-- `false, mensagem` (ex.: sem pasta Downloads — caia no `save_file`).
+declare function save_download(
+    filename: string,
+    contents: string
+): (boolean, string)
+-- Compacta a árvore de `origem` num `.zip` em `destino`. Síncrono (não
+-- suspende): é I/O local, não rede nem diálogo.
 declare function zip_dir(origem: string, destino: string): (boolean, string?)
--- `.zip` de entradas de TEXTO, sem diretório de staging. Síncronos. `zip_read` entrega
--- todas as entradas (`text` falta em diretório e em conteúdo que não é UTF-8); quem decide
--- quais nomes aceitar é o chamador.
+-- `.zip` de entradas de TEXTO, sem diretório de staging. Síncronos. `zip_read`
+-- entrega todas as entradas (`text` falta em diretório e em conteúdo que não é
+-- UTF-8); quem decide quais nomes aceitar é o chamador.
 export type ZipEntry = { name: string, dir: boolean?, text: string? }
-declare function zip_write(destino: string, entradas: { ZipEntry }): (boolean, string?)
-declare function zip_read(origem: string): { ok: boolean, entries: { ZipEntry }?, error: string? }
+declare function zip_write(
+    destino: string,
+    entradas: { ZipEntry }
+): (boolean, string?)
+declare function zip_read(
+    origem: string
+): { ok: boolean, entries: { ZipEntry }?, error: string? }
 declare function sse(url: string, opts: StreamOptions?): StreamHandle
 declare function websocket(url: string, opts: StreamOptions?): StreamHandle
 
 declare function toast(opts: any): ()
--- O botão ocupado (`app(busy_buttons = true)`): solta o botão desta ação antes de o
--- handler terminar — a resposta chegou, o resto é releitura.
+-- O botão ocupado (`app(busy_buttons = true)`): solta o botão desta ação antes
+-- de o handler terminar — a resposta chegou, o resto é releitura.
 declare busy: { release: () -> () }
 declare function notify(opts: any): ()
 declare function copy(text: any): ()
@@ -348,9 +438,9 @@ declare json: {
     decode: (s: string) -> any,
     encode: (v: any) -> string,
     array: <T>(t: { T }) -> { T },
-    -- Marca a tabela como OBJETO (mesmo vazia): `ctx.x = json.object({})` grava `{}`;
-    -- uma tabela vazia sem marca vai para o `ctx` como `[]`. `tostring(t)` de uma
-    -- tabela marcada devolve o JSON dela.
+    -- Marca a tabela como OBJETO (mesmo vazia): `ctx.x = json.object({})` grava
+    -- `{}`; uma tabela vazia sem marca vai para o `ctx` como `[]`.
+    -- `tostring(t)` de uma tabela marcada devolve o JSON dela.
     object: <T>(t: T) -> T,
 }
 
@@ -442,19 +532,23 @@ declare player: {
     -- Só com o VLC (`controls` em `status`).
     toggle_pause: () -> CommandResult,
     seek: (seconds: number) -> CommandResult,
-    -- JSON: { active, paused, controls, session, key, title, position, duration, error }
+    -- JSON: { active, paused, controls, session, key, title, position,
+    -- duration, error }
     status: () -> string,
 }
 
 declare torrents: {
-    start: (downloads: string, opts: { port: number?, peers: number?, proxy: string? }?) -> CommandResult,
+    start: (
+        downloads: string,
+        opts: { port: number?, peers: number?, proxy: string? }?
+    ) -> CommandResult,
     -- Bytes por segundo e torrents simultâneos; zero é sem limite.
     limits: (down: number, up: number, active: number) -> CommandResult,
     add: (source: string) -> CommandResult,
     -- JSON: { ready, error, down, up, items }; inclui os itens de `downloads`.
     list: () -> string,
-    -- Como vai uma fonte já pedida. JSON: { state, id, error, videos }; `state` é `ausente`,
-    -- `buscando`, `verificando`, `pronto` ou `erro`.
+    -- Como vai uma fonte já pedida. JSON: { state, id, error, videos }; `state`
+    -- é `ausente`, `buscando`, `verificando`, `pronto` ou `erro`.
     lookup: (source: string) -> string,
     pause: (id: string) -> CommandResult,
     resume: (id: string) -> CommandResult,
@@ -465,7 +559,12 @@ declare torrents: {
 
 -- Downloads HTTP. Os ids começam por `http-`.
 declare downloads: {
-    add: (url: string, root: string, folder: string, file: string) -> CommandResult,
+    add: (
+        url: string,
+        root: string,
+        folder: string,
+        file: string
+    ) -> CommandResult,
     pause: (id: string) -> CommandResult,
     resume: (id: string) -> CommandResult,
     remove: (id: string, delete_files: boolean) -> CommandResult,
@@ -482,19 +581,21 @@ declare biblioteca: {
 
 -- ── ViewModel (`.vm.luau`) ───────────────────────────────────────────────────
 -- Estado, derivados, validação e comandos de UMA instância de componente
--- (`resources { viewmodel(src = "x.vm.luau") }`). `vm.<campo>` lê e grava o estado.
--- O `glacier check --tipos` gera, no `ctx.d.luau`, um tipo por ViewModel
--- (`service/domains/domains.vm.luau` → `ServiceDomainsVm`) com o `state`, os
--- campos do `store`, os `computed` e as `props`: anote o parâmetro
+-- (`resources { viewmodel(src = "x.vm.luau") }`). `vm.<campo>` lê e grava o
+-- estado. O `glacier check --tipos` gera, no `ctx.d.luau`, um tipo por
+-- ViewModel (`service/domains/domains.vm.luau` → `ServiceDomainsVm`) com o
+-- `state`, os campos do `store`, os `computed` e as `props`: anote o parâmetro
 -- (`add = function(vm: ServiceDomainsVm) … end`) e o luau-lsp confere cada
 -- `vm.x`. `ViewModel` abaixo é a forma genérica, sem conferência de campo.
 export type ViewModel = {
     [string]: any,
     props: { [string]: any },
-    -- O contexto global do app (o mesmo `ctx` global), para passar adiante por parâmetro.
+    -- O contexto global do app (o mesmo `ctx` global), para passar adiante por
+    -- parâmetro.
     ctx: { [string]: any },
     reset: (self: ViewModel, ...string) -> (),
-    -- Se os campos citados (ou todos) passam na validação, sem marcar tentativa.
+    -- Se os campos citados (ou todos) passam na validação, sem marcar
+    -- tentativa.
     valid: (self: ViewModel, ...string) -> boolean,
 }
 export type ViewModelDecl = {
@@ -512,12 +613,12 @@ export type ViewModelDecl = {
 declare function viewmodel(decl: ViewModelDecl): any
 -- Estado do app com nome e padrão declarados; campo fora dos padrões é erro.
 -- Lê-se por `Store.campo`; grava-se só por `Store.set { campo = v }`,
--- `Store.set("campo", v)` (nil = padrão), `Store.reset()` ou `Store.reset("campo")`.
--- `Store.campo = v` é erro; `set` e `reset` são nomes reservados.
--- O tipo é o dos padrões, mais `set`/`reset`: o luau-lsp confere a leitura
--- (`Stores.login.busy` é boolean) e acusa campo que não existe. Uma lista de
--- stores de tipos diferentes (`store = { A, B }`) não tipa como tabela literal:
--- monte-a por uma função (`function M.of(...: unknown): { unknown }`).
+-- `Store.set("campo", v)` (nil = padrão), `Store.reset()` ou
+-- `Store.reset("campo")`. `Store.campo = v` é erro; `set` e `reset` são nomes
+-- reservados. O tipo é o dos padrões, mais `set`/`reset`: o luau-lsp confere a
+-- leitura (`Stores.login.busy` é boolean) e acusa campo que não existe. Uma
+-- lista de stores de tipos diferentes (`store = { A, B }`) não tipa como tabela
+-- literal: monte-a por uma função (`function M.of(...: unknown): { unknown }`).
 export type Store<T> = T & {
     set: <U>(fields: U, value: unknown?) -> (),
     reset: (field: string?) -> (),
@@ -529,10 +630,13 @@ declare function app_store<T>(name: string, defaults: T): Store<T>
 -- (glacier-ui 0.183.0).
 declare function app_reset(): ()
 
--- Carrega um componente declarado com `lazy_import` (ou, com dois argumentos, o do
--- caminho). Suspende; repetir não carrega de novo. `false, mensagem` num erro
--- (glacier-ui 0.188.0).
-declare function import_component(target: string, alias: string?): (boolean, string?)
+-- Carrega um componente declarado com `lazy_import` (ou, com dois argumentos, o
+-- do caminho). Suspende; repetir não carrega de novo. `false, mensagem` num
+-- erro (glacier-ui 0.188.0).
+declare function import_component(
+    target: string,
+    alias: string?
+): (boolean, string?)
 declare function unload_component(alias: string): ()
 
 -- ── Testes (`glacier test`): só existem em arquivos *.test.luau ──────────────
@@ -540,24 +644,32 @@ declare function unload_component(alias: string): ()
 export type TestComponent = {
     call: (self: TestComponent, action: string, value: string?) -> (),
     get: (self: TestComponent, key: string) -> string?,
-    -- Como `ctx.chave = valor` num script: texto, número e booleano viram texto; uma tabela vira
-    -- JSON (use `json.array({})` para a lista vazia); `nil` remove a chave.
+    -- Como `ctx.chave = valor` num script: texto, número e booleano viram
+    -- texto; uma tabela vira JSON (use `json.array({})` para a lista vazia);
+    -- `nil` remove a chave.
     set: (self: TestComponent, key: string, value: any) -> (),
-    -- Como o SCRIPT enxerga a chave: `boolean`/`number` se foi gravada com tipo (e
-    -- ainda vale), senão texto. `get` devolve sempre texto.
+    -- Como o SCRIPT enxerga a chave: `boolean`/`number` se foi gravada com tipo
+    -- (e ainda vale), senão texto. `get` devolve sempre texto.
     value: (self: TestComponent, key: string) -> any,
-    -- O que um widget faz quando é usado: despacha a mesma mensagem no motor real
-    -- (o handler de nome `action`, ou, sem ele, a escrita direta no `ctx`). `kind` é o
-    -- tipo do widget: "bool" (checkbox, toggle), "number" (slider, rating, dial,
-    -- pagination); omitido = texto.
-    input: (self: TestComponent, action: string, value: string, kind: ("bool" | "number")?) -> (),
+    -- O que um widget faz quando é usado: despacha a mesma mensagem no motor
+    -- real (o handler de nome `action`, ou, sem ele, a escrita direta no
+    -- `ctx`). `kind` é o tipo do widget: "bool" (checkbox, toggle), "number"
+    -- (slider, rating, dial, pagination); omitido = texto.
+    input: (
+        self: TestComponent,
+        action: string,
+        value: string,
+        kind: ("bool" | "number")?
+    ) -> (),
     data: (self: TestComponent) -> { [string]: string },
     toasts: (self: TestComponent) -> { { kind: string, message: string } },
-    -- Roda um trecho Luau na VM do componente (mesmo `ctx`, `storage` e módulos).
+    -- Roda um trecho Luau na VM do componente (mesmo `ctx`, `storage` e
+    -- módulos).
     eval: (self: TestComponent, code: string) -> (),
     -- Responde o diálogo em que o handler suspendeu.
     answer: (self: TestComponent, value: any) -> (),
-    -- Chaves que o markup LÊ e o ctx não tem (ordenadas). Ver `glacier docs testes`.
+    -- Chaves que o markup LÊ e o ctx não tem (ordenadas). Ver
+    -- `glacier docs testes`.
     missing: (self: TestComponent) -> { string },
     -- A árvore avaliada (ver `glacier docs testes`).
     render: (self: TestComponent) -> RenderNode,
@@ -566,9 +678,17 @@ export type TestComponent = {
     find: (self: TestComponent, query: RenderQuery) -> RenderNode?,
     find_all: (self: TestComponent, query: RenderQuery) -> { RenderNode },
     set_viewport: (self: TestComponent, width: number, height: number) -> (),
-    style: (self: TestComponent, node_or_id: RenderNode | string) -> { [string]: any },
-    -- A instância montada de um componente com ViewModel (a 1ª, ou a de número `index`).
-    vm: (self: TestComponent, component: string, index: number?) -> TestViewModel,
+    style: (
+        self: TestComponent,
+        node_or_id: RenderNode | string
+    ) -> { [string]: any },
+    -- A instância montada de um componente com ViewModel (a 1ª, ou a de número
+    -- `index`).
+    vm: (
+        self: TestComponent,
+        component: string,
+        index: number?
+    ) -> TestViewModel,
 }
 export type TestViewModel = {
     get: (self: TestViewModel, name: string) -> any,
@@ -591,7 +711,12 @@ export type RenderNode = {
     style: { [string]: any },
     children: { RenderNode },
 }
-export type RenderQuery = { kind: string?, text: string?, class: string?, id: string? }
+export type RenderQuery = {
+    kind: string?,
+    text: string?,
+    class: string?,
+    id: string?,
+}
 declare function assert_eq(got: any, expected: any): ()
 declare function assert_ne(got: any, unexpected: any): ()
 declare function assert_nil(value: any): ()
@@ -606,17 +731,31 @@ declare function assert_has_text(screen: TestComponent, text: string): ()
 declare function assert_no_text(screen: TestComponent, text: string): ()
 declare function assert_has_button(screen: TestComponent, label: string): ()
 declare function assert_no_button(screen: TestComponent, label: string): ()
-declare function assert_complete(screen: TestComponent, expected_missing: { string }?): ()
+declare function assert_complete(
+    screen: TestComponent,
+    expected_missing: { string }?
+): ()
 declare function each(cases: { { any } }, body: (...any) -> ()): ()
 declare function fail(message: string?): ()
-declare function component(path: string, initial_ctx: { [string]: any }?): TestComponent
+declare function component(
+    path: string,
+    initial_ctx: { [string]: any }?
+): TestComponent
 -- Um `.vm.luau` testado sem tela, com as props dadas.
-declare function viewmodel_test(path: string, props: { [string]: any }?): TestViewModel
+declare function viewmodel_test(
+    path: string,
+    props: { [string]: any }?
+): TestViewModel
 
 -- Capas e fundos: baixa, recorta e guarda em cache. `mode`: `capa`,
 -- `cartaz`, `fundo` ou `fundo_aberto`.
 declare imagens: {
-    request: (key: string, url: string, path: string, mode: string) -> CommandResult,
+    request: (
+        key: string,
+        url: string,
+        path: string,
+        mode: string
+    ) -> CommandResult,
     -- JSON: [{ key, path }] desde a última chamada; `path` vazio é falha.
     ready: () -> string,
     clear: (cache: string) -> CommandResult,

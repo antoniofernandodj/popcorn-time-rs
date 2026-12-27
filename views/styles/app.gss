@@ -6,7 +6,13 @@
 
 /* Barra de título */
 .titulo_barra  { width: fill; height: 36; background: var(--barra); }
-.titulo_arraste { width: fill; height: fill; align_x: center; align_y: center; spacing: 5; }
+.titulo_arraste {
+  width: fill;
+  height: fill;
+  align_x: center;
+  align_y: center;
+  spacing: 5;
+}
 .titulo_nome   { size: 14; font_weight: 600; color: var(--titulo); }
 .titulo_botoes { height: 36; align_y: center; spacing: 6; padding: 0 13 0 0; }
 .icone         { color: var(--icone); }
@@ -30,10 +36,25 @@
 .filtro_valor  { size: 13; font_weight: 600; color: var(--realce); }
 /* Com a busca aberta, os rótulos dão lugar a ela. */
 .nav_filtros--busca .filtro_rotulo { display: none; }
-.busca_nav     { width: 200; height: 25; padding: 3 8; size: 13; background: var(--campo); color: var(--texto); border_radius: 3; border_width: 0; }
+.busca_nav {
+  width: 200;
+  height: 25;
+  padding: 3 8;
+  size: 13;
+  background: var(--campo);
+  color: var(--texto);
+  border_radius: 3;
+  border_width: 0;
+}
 
 /* Menus suspensos */
-.menu_painel { background: var(--menu); border_width: 1; border_color: var(--apagado); padding: 1; box_shadow: 0 4 12 var(--sombra); }
+.menu_painel {
+  background: var(--menu);
+  border_width: 1;
+  border_color: var(--apagado);
+  padding: 1;
+  box_shadow: 0 4 12 var(--sombra);
+}
 .menu_rolagem { width: fill; max_height: 320; }
 .menu_lista  { width: fill; }
 .menu_opcao  { width: fill; padding: 3 12 3 6; cursor: pointer; }
@@ -49,14 +70,36 @@
 .capas     { width: fill; spacing: 25; }
 .mensagem  { width: fill; padding: 175 40 0 40; spacing: 16; align_x: center; }
 .mensagem--rodape { padding: 16 40; }
-.mensagem_texto { size: 24; font_weight: 600; color: var(--fraco); text_align: center; }
+.mensagem_texto {
+  size: 24;
+  font_weight: 600;
+  color: var(--fraco);
+  text_align: center;
+}
 .mensagem_dica  { size: 13; color: var(--apagado); text_align: center; }
 
 /* Botões */
-.botao { background: var(--botao); color: var(--botao_texto); size: 13; font_weight: 600; padding: 9 15; border_radius: 2; border_width: 0; }
+.botao {
+  background: var(--botao);
+  color: var(--botao_texto);
+  size: 13;
+  font_weight: 600;
+  padding: 9 15;
+  border_radius: 2;
+  border_width: 0;
+}
 .botao:hover { background: var(--botao_hover); }
 .botao:disabled { background: var(--campo); color: var(--fraco); }
-.botao_icone { height: 35; background: var(--botao); padding: 0 14; spacing: 8; border_radius: 2; align_x: center; align_y: center; cursor: pointer; }
+.botao_icone {
+  height: 35;
+  background: var(--botao);
+  padding: 0 14;
+  spacing: 8;
+  border_radius: 2;
+  align_x: center;
+  align_y: center;
+  cursor: pointer;
+}
 .botao_icone:hover { background: var(--botao_hover); }
 .botao_rotulo { size: 13; font_weight: 600; color: var(--botao_texto); }
 .botao_svg { color: var(--botao_texto); }
@@ -66,8 +109,19 @@
 .painel_topo   { width: fill; spacing: 12; align_y: center; }
 .painel_titulo { width: fill; size: 22; color: var(--titulo); }
 .lista         { width: fill; spacing: 2; padding: 0 12 20 0; }
-.linha         { width: fill; padding: 10 14; spacing: 12; align_y: center; background: var(--cartao); }
-.linha_bloco   { width: fill; padding: 12 14; spacing: 8; background: var(--cartao); }
+.linha {
+  width: fill;
+  padding: 10 14;
+  spacing: 12;
+  align_y: center;
+  background: var(--cartao);
+}
+.linha_bloco {
+  width: fill;
+  padding: 12 14;
+  spacing: 8;
+  background: var(--cartao);
+}
 .linha_corpo   { width: fill; spacing: 2; }
 .linha_nome    { width: fill; size: 13; font_weight: 600; color: var(--texto); }
 .linha_info    { width: fill; size: 12; color: var(--apagado); }
@@ -77,14 +131,35 @@
 .colecao_topo  { width: fill; align_x: center; padding: 33 0 0 0; }
 .colecao_caixa { width: 610; }
 .colecao_busca { width: fill; spacing: 3; align_y: center; }
-.colecao_campo { width: fill; height: 30; padding: 6 10 4 10; size: 13; background: var(--campo); color: var(--texto); border_radius: 0; border_width: 0; }
+.colecao_campo {
+  width: fill;
+  height: 30;
+  padding: 6 10 4 10;
+  size: 13;
+  background: var(--campo);
+  color: var(--texto);
+  border_radius: 0;
+  border_width: 0;
+}
 .colecao_icones { spacing: 10; padding: 0 0 0 9; align_y: center; }
 .colecao_fontes { width: 511; padding: 6 10; background: var(--campo); }
 .colecao_fonte  { size: 11; font_weight: 600; color: var(--texto); }
 
 /* Barra do que está tocando */
-.tocando        { width: fill; height: 44; padding: 0 16; spacing: 14; align_y: center; background: var(--cartao); }
-.tocando_titulo { width: fill; size: 13; font_weight: 600; color: var(--titulo); }
+.tocando {
+  width: fill;
+  height: 44;
+  padding: 0 16;
+  spacing: 14;
+  align_y: center;
+  background: var(--cartao);
+}
+.tocando_titulo {
+  width: fill;
+  size: 13;
+  font_weight: 600;
+  color: var(--titulo);
+}
 .tocando_tempo  { size: 12; color: var(--apagado); }
 
 /* Ficha */
@@ -96,17 +171,40 @@
 .fechar_svg     { color: #D3D4D5; }
 .fechar         { cursor: pointer; }
 .fechar:hover .fechar_svg { color: #FFFFFF; }
-.filme          { width: fill; height: fill; padding: 30 83 60 94; spacing: 16; align_y: center; }
+.filme {
+  width: fill;
+  height: fill;
+  padding: 30 83 60 94;
+  spacing: 16;
+  align_y: center;
+}
 .filme_dir      { width: fill; height: fill; max_height: 675; spacing: 10; }
-.filme_titulo   { width: fill; size: 38; font_weight: 600; color: #FFFFFF; line_height: 1.1; }
+.filme_titulo {
+  width: fill;
+  size: 38;
+  font_weight: 600;
+  color: #FFFFFF;
+  line_height: 1.1;
+}
 .serie_titulo   { width: fill; size: 28; color: #FFFFFF; line_height: 1.2; }
 .meta           { spacing: 14; align_y: center; }
 .meta_texto     { size: 12; font_weight: 600; color: #FFFFFF; }
-.imdb           { background: #F5C518; border_radius: 3; padding: 0 3; cursor: pointer; }
+.imdb {
+  background: #F5C518;
+  border_radius: 3;
+  padding: 0 3;
+  cursor: pointer;
+}
 .imdb_texto     { size: 11; font_weight: 700; color: #111111; }
 .estrela_vazia  { color: #8A8C8E; }
 .estrela_cheia  { color: var(--estrela); }
-.sinopse        { width: fill; size: 13; font_weight: 600; line_height: 1.7; color: #F2F2F2; }
+.sinopse {
+  width: fill;
+  size: 13;
+  font_weight: 600;
+  line_height: 1.7;
+  color: #F2F2F2;
+}
 .sinopse_caixa  { width: fill; padding: 0 14 0 0; }
 .ficha_marcas   { spacing: 22; align_y: center; }
 .marca          { spacing: 7; align_y: center; cursor: pointer; }
@@ -115,11 +213,29 @@
 .marca:hover .marca_svg { color: var(--realce); }
 .marca_svg--on  { color: var(--realce); }
 .acoes          { width: fill; spacing: 15; align_y: center; }
-.assistir       { height: 35; background: var(--botao); border_radius: 2; align_y: center; }
-.assistir_botao { height: 35; padding: 0 20 0 26; align_y: center; cursor: pointer; border_radius: 2 0 0 2; }
+.assistir {
+  height: 35;
+  background: var(--botao);
+  border_radius: 2;
+  align_y: center;
+}
+.assistir_botao {
+  height: 35;
+  padding: 0 20 0 26;
+  align_y: center;
+  cursor: pointer;
+  border_radius: 2 0 0 2;
+}
 .assistir_botao:hover { background: var(--botao_hover); }
 .assistir_risco { width: 1; height: 35; background: #00000055; }
-.assistir_menu  { height: 35; padding: 0 9; spacing: 5; align_y: center; cursor: pointer; border_radius: 0 2 2 0; }
+.assistir_menu {
+  height: 35;
+  padding: 0 9;
+  spacing: 5;
+  align_y: center;
+  cursor: pointer;
+  border_radius: 0 2 2 0;
+}
 .assistir_menu:hover { background: var(--botao_hover); }
 .pilulas        { spacing: 2; align_y: center; }
 .pilula         { padding: 3 7; border_radius: 10; cursor: pointer; }
@@ -137,20 +253,57 @@
 .serie_topo     { width: fill; height: 215; padding: 10 30 9 32; spacing: 32; }
 .serie_dir      { width: fill; height: fill; spacing: 6; }
 .serie_rodape   { width: fill; align_y: end; }
-.serie_corpo    { width: fill; height: fill; padding: 8 30 18 30; spacing: 20; background: #121316D8; }
-.coluna_titulo  { size: 23; font_weight: 600; color: #FFFFFF; line_height: 1.4; }
+.serie_corpo {
+  width: fill;
+  height: fill;
+  padding: 8 30 18 30;
+  spacing: 20;
+  background: #121316D8;
+}
+.coluna_titulo {
+  size: 23;
+  font_weight: 600;
+  color: #FFFFFF;
+  line_height: 1.4;
+}
 .temporadas     { width: 155; height: fill; spacing: 4; }
-.temporada      { width: fill; height: 34; padding: 0 16; align_y: center; border_radius: 0 8 8 0; cursor: pointer; }
+.temporada {
+  width: fill;
+  height: 34;
+  padding: 0 16;
+  align_y: center;
+  border_radius: 0 8 8 0;
+  cursor: pointer;
+}
 .temporada:hover { background: #FFFFFF14; }
 .temporada--on  { background: var(--marcado); }
 .temporada_texto { size: 14; font_weight: 600; color: #FFFFFF; }
 .episodios      { width: fill 2; height: fill; spacing: 4; }
-.episodio       { width: fill; height: 34; align_y: center; spacing: 0; padding: 0 14 0 0; cursor: pointer; }
+.episodio {
+  width: fill;
+  height: 34;
+  align_y: center;
+  spacing: 0;
+  padding: 0 14 0 0;
+  cursor: pointer;
+}
 .episodio--par  { background: #FFFFFF0D; }
 .episodio:hover { background: #FFFFFF1C; }
 .episodio--on   { background: var(--marcado); }
-.episodio_num   { width: 50; size: 14; font_weight: 600; color: #8E9093; text_align: center; }
-.episodio_nome  { width: fill; size: 14; font_weight: 600; color: #8E9093; padding: 0 0 0 24; }
+.episodio_num {
+  width: 50;
+  size: 14;
+  font_weight: 600;
+  color: #8E9093;
+  text_align: center;
+}
+.episodio_nome {
+  width: fill;
+  size: 14;
+  font_weight: 600;
+  color: #8E9093;
+  padding: 0 0 0 24;
+}
 .episodio_texto--on { color: #FFFFFF; }
 .episodio_olho  { color: #6A6C6F; }
 .episodio_olho--on { color: var(--realce); }
@@ -173,22 +326,54 @@
 .cfg_dica       { size: 12; color: var(--apagado); }
 .cfg_link       { size: 12; color: var(--realce); }
 .cfg_ligacao    { cursor: pointer; }
-.cfg_campo      { height: 30; padding: 6 10 4 10; size: 13; background: var(--campo); color: var(--texto); border_radius: 0; border_width: 0; }
+.cfg_campo {
+  height: 30;
+  padding: 6 10 4 10;
+  size: 13;
+  background: var(--campo);
+  color: var(--texto);
+  border_radius: 0;
+  border_width: 0;
+}
 .cfg_rodape     { width: fill; padding: 22 62 24 40; align_x: end; }
 .cfg_botoes     { spacing: 20; }
-.escolha        { height: 30; padding: 0 7 0 5; align_y: center; background: var(--campo); cursor: pointer; }
+.escolha {
+  height: 30;
+  padding: 0 7 0 5;
+  align_y: center;
+  background: var(--campo);
+  cursor: pointer;
+}
 .escolha_valor  { width: fill; size: 13; color: var(--texto); }
 .caixa          { spacing: 8; align_y: center; cursor: pointer; height: 30; }
-.caixa_quadro   { width: 16; height: 16; background: #5B5D60; border_radius: 2; align_x: center; align_y: center; }
+.caixa_quadro {
+  width: 16;
+  height: 16;
+  background: #5B5D60;
+  border_radius: 2;
+  align_x: center;
+  align_y: center;
+}
 .caixa_certo    { color: #57E3D8; }
 .caixa_rotulo   { size: 13; color: var(--texto); }
 
 /* Sobre e atalhos */
 .pagina         { width: fill; padding: 30 60; spacing: 14; }
-.pagina_texto   { width: fill; max_width: 860; size: 13; line_height: 1.6; color: var(--texto); }
+.pagina_texto {
+  width: fill;
+  max_width: 860;
+  size: 13;
+  line_height: 1.6;
+  color: var(--texto);
+}
 .pagina_secao   { size: 17; color: var(--realce); }
 .atalho         { spacing: 14; align_y: center; }
-.atalho_tecla   { width: 130; padding: 4 10; background: var(--campo); border_radius: 3; }
+.atalho_tecla {
+  width: 130;
+  padding: 4 10;
+  background: var(--campo);
+  border_radius: 3;
+}
 .atalho_texto   { size: 13; color: var(--texto); }
 
 /* Diálogo */

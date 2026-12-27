@@ -1,6 +1,13 @@
 --!strict
--- As configurações: os padrões, a leitura e a gravação. A tela liga cada campo à
--- chave `cfg_<nome>` do contexto.
+-- As configurações: os padrões, a leitura e a gravação. A tela liga cada campo
+-- à chave `cfg_<nome>` do contexto.
+
+local SERVIDORES = table.concat({
+    "https://fusme.link/",
+    "https://jfper.link/",
+    "https://uxert.link/",
+    "https://yrkde.link/",
+}, ",")
 
 local PADROES: { [string]: any } = {
     -- Interface
@@ -54,9 +61,9 @@ local PADROES: { [string]: any } = {
     jf_usuario = "",
     -- API Server(s): várias URLs separadas por vírgula. Uma é escolhida ao
     -- acaso e, se falhar, o app tenta a próxima.
-    api_filmes = "https://fusme.link/,https://jfper.link/,https://uxert.link/,https://yrkde.link/",
-    api_series = "https://fusme.link/,https://jfper.link/,https://uxert.link/,https://yrkde.link/",
-    api_anime = "https://fusme.link/,https://jfper.link/,https://uxert.link/,https://yrkde.link/",
+    api_filmes = SERVIDORES,
+    api_series = SERVIDORES,
+    api_anime = SERVIDORES,
     api_auto_atualizar = false,
     -- Conexão
     torrents_ativos = "5",
@@ -118,7 +125,12 @@ function Ajustes.restaurar(): ()
 end
 
 --- Um número inteiro digitado, dentro da faixa; fora dela, `padrao`.
-function Ajustes.inteiro(valor: any, minimo: number, maximo: number, padrao: number): number
+function Ajustes.inteiro(
+    valor: any,
+    minimo: number,
+    maximo: number,
+    padrao: number
+): number
     local n = tonumber(valor)
     if not n or n ~= math.floor(n) or n < minimo or n > maximo then
         return padrao
@@ -152,7 +164,9 @@ function Ajustes.importar(dados: any): ()
     end
     local salvo = salvos()
     for nome, padrao in PADROES do
-        if type(dados[nome]) == type(padrao) and not table.find(SEGREDOS, nome) then
+        if
+            type(dados[nome]) == type(padrao) and not table.find(SEGREDOS, nome)
+        then
             salvo[nome] = dados[nome]
         end
     end

@@ -6,7 +6,11 @@ component {
   column(class = painel) {
     row(class = painel_topo) {
       text(t("ui.biblioteca"), class = painel_titulo)
-      Icone(nome = atualizar, :dica = t("ui.recarregar"), acao = recarregar_biblioteca())
+      Icone(
+        nome = atualizar,
+        :dica = t("ui.recarregar"),
+        acao = recarregar_biblioteca(),
+      )
     }
 
     scrollable(class = preenche) {
@@ -18,7 +22,11 @@ component {
               text(@item.path, class = linha_info)
               text("{item.size} • {item.status}", class = linha_info)
             }
-            button(t("ui.assistir"), class = botao, on_click = reproduzir_biblioteca(@item.id))
+            button(
+              t("ui.assistir"),
+              class = botao,
+              on_click = reproduzir_biblioteca(@item.id),
+            )
           }
         }
 

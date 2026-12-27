@@ -66,7 +66,12 @@ app(
       column(class = janela) {
         row(class = titulo_barra, if = !@moldura) {
           container(padding = "7 0 0 6") {
-            Icone(nome = expandir, lado = 18, :dica = t("ui.maximizar"), acao = window.maximize())
+            Icone(
+              nome = expandir,
+              lado = 18,
+              :dica = t("ui.maximizar"),
+              acao = window.maximize(),
+            )
           }
           row(
             class = titulo_arraste, on_press = window.drag(),
@@ -74,8 +79,18 @@ app(
           ) {
             space
             text("Popcorn Time Rs", class = titulo_nome)
-            svg(source = "views/assets/icones/gorro.svg", width = 24, height = 24, if = @festa)
-            svg(source = "views/assets/icones/pipoca.svg", width = 20, height = 20, else)
+            svg(
+              source = "views/assets/icones/gorro.svg",
+              width = 24,
+              height = 24,
+              if = @festa,
+            )
+            svg(
+              source = "views/assets/icones/pipoca.svg",
+              width = 20,
+              height = 20,
+              else,
+            )
             space
           }
           row(class = titulo_botoes) {
@@ -85,7 +100,10 @@ app(
           }
         }
 
-        row(class = nav, if = @painel == "" || @painel == "seedbox" || @painel == "colecao") {
+        row(
+          class = nav,
+          if = @painel == "" || @painel == "seedbox" || @painel == "colecao",
+        ) {
           each @abas as a (key = id) {
             stack(class = aba, on_press = ir_aba(@a.id)) {
               container(class = aba_caixa) {
@@ -101,13 +119,25 @@ app(
             }
           }
 
-          row(class = nav_filtros, :class.nav_filtros--busca = @busca_aberta, if = @painel == "") {
+          row(
+            class = nav_filtros,
+            :class.nav_filtros--busca = @busca_aberta,
+            if = @painel == "",
+          ) {
             if @aba == "filmes" || @aba == "series" || @aba == "anime" {
               Filtro(
-                :rotulo = t("ui.genero"), campo = genero, opcoes = @generos, valor = @genero,
+                :rotulo = t("ui.genero"),
+                campo = genero,
+                opcoes = @generos,
+                valor = @genero,
                 extra = @grade_contagem, if = @aba != "anime",
               )
-              Filtro(:rotulo = t("ui.filtrar_por"), campo = ordem, opcoes = @ordens, valor = @ordem)
+              Filtro(
+                :rotulo = t("ui.filtrar_por"),
+                campo = ordem,
+                opcoes = @ordens,
+                valor = @ordem,
+              )
               Filtro(
                 :rotulo = t("ui.fonte"),
                 campo = fonte,
@@ -116,7 +146,12 @@ app(
                 if = @jf_conectado,
               )
             } else if @aba == "favoritos" {
-              Filtro(:rotulo = t("ui.tipo"), campo = tipo, opcoes = @tipos, valor = @tipo)
+              Filtro(
+                :rotulo = t("ui.tipo"),
+                campo = tipo,
+                opcoes = @tipos,
+                valor = @tipo,
+              )
               Filtro(
                 :rotulo = t("ui.filtrar_por"),
                 campo = ordem_local,
@@ -124,7 +159,12 @@ app(
                 valor = @ordem_local,
               )
             } else if @aba == "assistidos" {
-              Filtro(:rotulo = t("ui.tipo"), campo = tipo, opcoes = @tipos, valor = @tipo)
+              Filtro(
+                :rotulo = t("ui.tipo"),
+                campo = tipo,
+                opcoes = @tipos,
+                valor = @tipo,
+              )
               Filtro(
                 :rotulo = t("ui.filtrar_por"),
                 campo = recorte,
@@ -139,7 +179,9 @@ app(
           row(class = nav_icones) {
             if @painel == "" && @aba != "biblioteca" {
               textinput(
-                class = busca_nav, :placeholder = t("ui.procurar"), if = @busca_aberta,
+                class = busca_nav,
+                :placeholder = t("ui.procurar"),
+                if = @busca_aberta,
                 ::value = @query, on_change = set_busca(),
               )
               Icone(
@@ -149,10 +191,17 @@ app(
                 if = @busca_aberta,
                 acao = fechar_busca(),
               )
-              Icone(nome = busca, :dica = t("ui.procurar"), else, acao = abrir_busca())
+              Icone(
+                nome = busca,
+                :dica = t("ui.procurar"),
+                else,
+                acao = abrir_busca(),
+              )
             }
             Icone(
-              nome = colecao, :dica = t("ui.colecao_de_torrent"), if = @cfg_colecao,
+              nome = colecao,
+              :dica = t("ui.colecao_de_torrent"),
+              if = @cfg_colecao,
               :ligado = @painel == "colecao", acao = abrir_painel("colecao"),
             )
             Icone(
@@ -165,7 +214,11 @@ app(
               if = @cfg_botao_cache,
               acao = abrir_pasta("cache"),
             )
-            Icone(nome = ajustes, :dica = t("ui.configuracoes"), acao = abrir_painel("ajustes"))
+            Icone(
+              nome = ajustes,
+              :dica = t("ui.configuracoes"),
+              acao = abrir_painel("ajustes"),
+            )
           }
         }
 
@@ -194,7 +247,12 @@ app(
         row(class = tocando, if = @tocando) {
           text(@tocando_titulo, class = tocando_titulo)
           text(@tocando_tempo, class = tocando_tempo)
-          progressbar(:value = @barra_tocando, max = 100, height = 4, width = 220)
+          progressbar(
+            :value = @barra_tocando,
+            max = 100,
+            height = 4,
+            width = 220,
+          )
           if @tocando_controles {
             Icone(
               nome = voltar_10,
@@ -209,7 +267,13 @@ app(
               if = @tocando_pausado,
               acao = pausar_player(),
             )
-            Icone(nome = pausar, lado = 16, :dica = t("ui.pausar"), else, acao = pausar_player())
+            Icone(
+              nome = pausar,
+              lado = 16,
+              :dica = t("ui.pausar"),
+              else,
+              acao = pausar_player(),
+            )
             Icone(
               nome = avancar_10,
               lado = 16,
@@ -217,7 +281,12 @@ app(
               acao = avancar_player(10),
             )
           }
-          Icone(nome = parar, lado = 16, :dica = t("ui.parar"), acao = parar_player())
+          Icone(
+            nome = parar,
+            lado = 16,
+            :dica = t("ui.parar"),
+            acao = parar_player(),
+          )
         }
       }
 
@@ -226,10 +295,26 @@ app(
         container(class = rz_h, anchor = bottom, on_press = window.resize("s"))
         container(class = rz_v, anchor = left, on_press = window.resize("w"))
         container(class = rz_v, anchor = right, on_press = window.resize("e"))
-        container(class = rz_nw, anchor = top-left, on_press = window.resize("nw"))
-        container(class = rz_ne, anchor = top-right, on_press = window.resize("ne"))
-        container(class = rz_sw, anchor = bottom-left, on_press = window.resize("sw"))
-        container(class = rz_se, anchor = bottom-right, on_press = window.resize("se"))
+        container(
+          class = rz_nw,
+          anchor = top-left,
+          on_press = window.resize("nw"),
+        )
+        container(
+          class = rz_ne,
+          anchor = top-right,
+          on_press = window.resize("ne"),
+        )
+        container(
+          class = rz_sw,
+          anchor = bottom-left,
+          on_press = window.resize("sw"),
+        )
+        container(
+          class = rz_se,
+          anchor = bottom-right,
+          on_press = window.resize("se"),
+        )
       }
     }
   }

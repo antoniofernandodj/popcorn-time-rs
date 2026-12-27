@@ -14,9 +14,19 @@ component {
       text(t("ui.assistir_agora"), class = botao_rotulo)
     }
     container(class = assistir_risco)
-    popover(::value = @menu_player_usar, placement = top, align = end, panel_width = 130) {
+    popover(
+      ::value = @menu_player_usar,
+      placement = top,
+      align = end,
+      panel_width = 130,
+    ) {
       row(class = assistir_menu, slot = anchor, tooltip = @player) {
-        svg(source = "views/assets/icones/cone.svg", width = 17, height = 17, class = botao_svg)
+        svg(
+          source = "views/assets/icones/cone.svg",
+          width = 17,
+          height = 17,
+          class = botao_svg,
+        )
         svg(
           source = "views/assets/icones/seta_cima.svg",
           width = 10,

@@ -64,7 +64,13 @@ function Popcorn.id(d: any, aba: string): string
 end
 
 --- A página da grade, com busca, gênero e ordem nos parâmetros do servidor.
-function Popcorn.caminho_pagina(aba: string, pagina: number, busca: string, genero: string, ordem: string): string
+function Popcorn.caminho_pagina(
+    aba: string,
+    pagina: number,
+    busca: string,
+    genero: string,
+    ordem: string
+): string
     local rota = ROTAS[aba] or "movies"
     local params: { string } = {}
     if busca ~= "" then
@@ -87,12 +93,18 @@ function Popcorn.caminho_stat(aba: string): string
 end
 
 function Popcorn.caminho_ficha(aba: string, id: string): string
-    local rota = if aba == "filmes" then "movie" elseif aba == "series" then "show" else "anime"
+    local rota = if aba == "filmes"
+        then "movie"
+        elseif aba == "series" then "show"
+        else "anime"
     return `/{rota}/{Item.codificar(id)}`
 end
 
 --- A lista de uma página; o total não vem na resposta, então é zero.
-function Popcorn.ler_pagina(corpo: string, aba: string): ({ Item.Item }?, number)
+function Popcorn.ler_pagina(
+    corpo: string,
+    aba: string
+): ({ Item.Item }?, number)
     local ok, dados = pcall(json.decode, corpo)
     if not ok or type(dados) ~= "table" then
         return nil, 0
@@ -136,8 +148,13 @@ function Popcorn.ler_generos(corpo: string): { any }
     if ok and type(dados) == "table" then
         for genero, info in dados do
             if genero ~= "all" then
-                local titulo = if type(info) == "table" then texto(info.title) else texto(info)
-                table.insert(saida, { label = i18n.tr(titulo), value = tostring(genero) })
+                local titulo = if type(info) == "table"
+                    then texto(info.title)
+                    else texto(info)
+                table.insert(
+                    saida,
+                    { label = i18n.tr(titulo), value = tostring(genero) }
+                )
             end
         end
     end
@@ -160,7 +177,9 @@ local function versoes_de(torrents: any): { Ficha.Versao }
             table.insert(achados, {
                 url = string.gsub(no.url, "&amp;", "&"),
                 idioma = idioma,
-                qualidade = if qualidade ~= "" then qualidade else texto(no.quality),
+                qualidade = if qualidade ~= ""
+                    then qualidade
+                    else texto(no.quality),
                 arquivo = texto(no.file),
                 size = tonumber(no.size) or 0,
             })
@@ -169,7 +188,8 @@ local function versoes_de(torrents: any): { Ficha.Versao }
         for chave, filho in no do
             local nome = tostring(chave)
             if nome == "0" then
-                -- "A melhor", repetida de uma das outras: a qualidade dela está no campo.
+                -- "A melhor", repetida de uma das outras: a qualidade dela está
+                -- no campo.
                 visitar(filho, idioma, "")
             elseif string.match(nome, "^%d+p$") then
                 visitar(filho, idioma, nome)
@@ -182,7 +202,9 @@ local function versoes_de(torrents: any): { Ficha.Versao }
     end
     visitar(torrents, "", "")
     table.sort(achados, function(a: any, b: any): boolean
-        local qa, qb = tonumber(string.match(a.qualidade, "^(%d+)p") or ""), tonumber(string.match(b.qualidade, "^(%d+)p") or "")
+        local qa, qb =
+            tonumber(string.match(a.qualidade, "^(%d+)p") or ""),
+            tonumber(string.match(b.qualidade, "^(%d+)p") or "")
         return (qa or 0) > (qb or 0)
     end)
     local saida: { Ficha.Versao } = {}
@@ -195,7 +217,9 @@ local function versoes_de(torrents: any): { Ficha.Versao }
         local qualidade = if a.qualidade ~= "" then a.qualidade else "video"
         table.insert(saida, {
             id = `{qualidade}:{i}`,
-            label = if a.idioma ~= "" then `{qualidade} · {a.idioma}` else qualidade,
+            label = if a.idioma ~= ""
+                then `{qualidade} · {a.idioma}`
+                else qualidade,
             fonte = a.url,
             download = a.url,
             arquivo = qualidade,
@@ -232,7 +256,9 @@ local function alvos_de_episodios(episodios: any, id: string): { Ficha.Alvo }
                     numero = numero,
                     temporada = temporada,
                     data = data_de(e.first_aired),
-                    title = if texto(e.title) ~= "" then texto(e.title) else `Episódio {numero}`,
+                    title = if texto(e.title) ~= ""
+                        then texto(e.title)
+                        else `Episódio {numero}`,
                     overview = texto(e.overview),
                     posicao = 0,
                     duracao = 0,
@@ -272,15 +298,25 @@ function Popcorn.ler_ficha(corpo: string, aba: string): Ficha.Ficha?
     end
     local fundo = imagem(dados, "images", "fanart")
     local runtime = tonumber(texto(dados.runtime)) or 0
-    local generos = if type(dados.genres) == "table" then table.concat(dados.genres, ", ") else texto(dados.genres)
+    local generos = if type(dados.genres) == "table"
+        then table.concat(dados.genres, ", ")
+        else texto(dados.genres)
     local alvos: { Ficha.Alvo } = {}
     if aba == "filmes" then
         local versoes = versoes_de(dados.torrents)
         if #versoes > 0 then
             table.insert(alvos, {
-                id = "movie", key = `api:{id}:movie`, numero = "", temporada = "", data = "",
-                title = titulo, overview = "", posicao = 0, duracao = runtime * 60,
-                assistido = false, versoes = versoes,
+                id = "movie",
+                key = `api:{id}:movie`,
+                numero = "",
+                temporada = "",
+                data = "",
+                title = titulo,
+                overview = "",
+                posicao = 0,
+                duracao = runtime * 60,
+                assistido = false,
+                versoes = versoes,
             })
         end
     else

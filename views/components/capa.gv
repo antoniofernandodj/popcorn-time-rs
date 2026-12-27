@@ -12,11 +12,32 @@ component {
   resources {
     style(scoped = true) {
       .capa         { spacing: 4; cursor: pointer; }
-      .capa_quadro  { background: var(--cartao); border_radius: 3; align_x: center; align_y: center; }
-      .capa_nada    { size: 12; color: var(--fraco); text_align: center; padding: 8; }
-      .capa_veu     { width: fill; height: fill; border_radius: 3; border_width: 2; border_color: #00000000; background: #00000000; padding: 6 8 4 8; }
+      .capa_quadro {
+        background: var(--cartao);
+        border_radius: 3;
+        align_x: center;
+        align_y: center;
+      }
+      .capa_nada {
+        size: 12;
+        color: var(--fraco);
+        text_align: center;
+        padding: 8;
+      }
+      .capa_veu {
+        width: fill;
+        height: fill;
+        border_radius: 3;
+        border_width: 2;
+        border_color: #00000000;
+        background: #00000000;
+        padding: 6 8 4 8;
+      }
       .capa_veu--escuro { background: #000000A6; }
-      .capa:hover .capa_veu { border_color: var(--realce); background: #000000A6; }
+      .capa:hover .capa_veu {
+        border_color: var(--realce);
+        background: #000000A6;
+      }
       .capa_topo    { width: fill; height: 24; }
       .capa_icone   { display: none; color: #8E9093; }
       .capa:hover .capa_icone { display: flex; }
@@ -30,7 +51,12 @@ component {
       .capa_vazias  { color: #7C7E81; }
       .capa_cheias  { color: var(--estrela); }
       .capa_nota    { size: 12; font_weight: 600; color: #FFFFFF; }
-      .capa_titulo  { height: 18; size: 13; font_weight: 600; color: var(--titulo); }
+      .capa_titulo {
+        height: 18;
+        size: 13;
+        font_weight: 600;
+        color: var(--titulo);
+      }
       .capa_linha   { width: fill; height: 14; }
       .capa_ano     { size: 11; color: var(--fraco); }
     }
@@ -39,14 +65,21 @@ component {
   column(class = capa, width = @largura, on_press = abrir(@item.uid)) {
     stack(width = @largura, height = @altura) {
       container(class = capa_quadro, width = @largura, height = @altura) {
-        image(source = @item.poster, width = @largura, height = @altura, if = @item.poster != "")
+        image(
+          source = @item.poster,
+          width = @largura,
+          height = @altura,
+          if = @item.poster != "",
+        )
         text(@item.title, class = capa_nada, else)
       }
 
       column(class = capa_veu, :class.capa_veu--escuro = @item.escuro) {
         row(class = capa_topo) {
           container(
-            class = capa_acao, tooltip = @item.dica_assistido, tooltip_position = bottom,
+            class = capa_acao,
+            tooltip = @item.dica_assistido,
+            tooltip_position = bottom,
             on_press = alternar_assistido(@item.uid),
           ) {
             svg(
@@ -56,11 +89,15 @@ component {
           }
           space
           container(
-            class = capa_acao, tooltip = @item.dica_favorito, tooltip_position = bottom,
+            class = capa_acao,
+            tooltip = @item.dica_favorito,
+            tooltip_position = bottom,
             on_press = alternar_favorito(@item.uid),
           ) {
             svg(
-              source = "views/assets/icones/coracao.svg", width = 19, height = 19,
+              source = "views/assets/icones/coracao.svg",
+              width = 19,
+              height = 19,
               class = capa_icone, :class.capa_icone--on = @item.favorito,
               :class.capa_icone--fixo = @item.favorito && @coracao,
             )
@@ -85,7 +122,12 @@ component {
           space
           text(@item.nota, class = capa_nota)
         }
-        progressbar(:value = "{item.barra}", max = 100, height = 3, if = @item.barra != "")
+        progressbar(
+          :value = "{item.barra}",
+          max = 100,
+          height = 3,
+          if = @item.barra != "",
+        )
       }
     }
 

@@ -11,13 +11,23 @@ component {
     link(rel = import, href = opcoes.gv, as = Opcoes)
   }
 
-  popover(:value = "menu_{campo}", placement = top, align = end, panel_width = 280) {
+  popover(
+    :value = "menu_{campo}",
+    placement = top,
+    align = end,
+    panel_width = 280,
+  ) {
     row(class = faixa, slot = anchor) {
       text(@rotulo, class = faixa_texto)
       each @opcoes as o {
         text(@o.curto, class = retomar, if = @o.value == @valor)
       }
-      svg(source = "views/assets/icones/seta_cima.svg", width = 10, height = 10, class = marca_svg)
+      svg(
+        source = "views/assets/icones/seta_cima.svg",
+        width = 10,
+        height = 10,
+        class = marca_svg,
+      )
     }
     Opcoes(campo = @campo, opcoes = @opcoes, valor = @valor)
   }

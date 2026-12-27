@@ -8,7 +8,12 @@ component {
     prop(name = acao, type = action)
   }
 
-  container(class = icone_acao, on_press = @acao, tooltip = @dica, tooltip_position = bottom) {
+  container(
+    class = icone_acao,
+    on_press = @acao,
+    tooltip = @dica,
+    tooltip_position = bottom,
+  ) {
     svg(
       source = "views/assets/icones/{nome}.svg", width = @lado, height = @lado,
       class = icone, :class.icone--on = @ligado,

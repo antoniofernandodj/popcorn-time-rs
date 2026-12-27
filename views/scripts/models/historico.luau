@@ -5,7 +5,8 @@
 local Item = require("item")
 
 export type Entrada = {
-    -- Identidade da mídia: o caminho, a URL, `jf:<id>` ou `torrent:<hash>:<arquivo>`.
+    -- Identidade da mídia: o caminho, a URL, `jf:<id>` ou
+    -- `torrent:<hash>:<arquivo>`.
     key: string,
     title: string,
     -- De onde tocar: caminho, URL ou `jellyfin:<caminho>`.
@@ -32,13 +33,20 @@ function Historico.ler(): { Entrada }
     end
     for _, e in salvo do
         if type(e) == "table" and type(e.key) == "string" then
-            local item = if type(e.item) == "table" and type(e.item.uid) == "string" then Item.novo(e.item) else nil
+            local item = if type(e.item) == "table"
+                    and type(e.item.uid) == "string"
+                then Item.novo(e.item)
+                else nil
             -- Gravado antes de haver mais de uma fonte: só o id do Archive.
             local antigo = e.catalog_id
             if not item and type(antigo) == "string" and antigo ~= "" then
                 item = Item.novo({
-                    uid = `ia:{antigo}`, id = antigo, fonte = "ia", title = e.title,
-                    capa_url = `https://archive.org/services/img/{Item.codificar(antigo)}`,
+                    uid = `ia:{antigo}`,
+                    id = antigo,
+                    fonte = "ia",
+                    title = e.title,
+                    capa_url = "https://archive.org/services/img/"
+                        .. Item.codificar(antigo),
                 })
             end
             table.insert(saida, {
@@ -93,16 +101,26 @@ function Historico.porcento(entrada: Entrada?): number
     if not entrada or entrada.duration <= 0 then
         return 0
     end
-    return math.clamp(math.floor(entrada.position / entrada.duration * 100), 0, 100)
+    return math.clamp(
+        math.floor(entrada.position / entrada.duration * 100),
+        0,
+        100
+    )
 end
 
 function Historico.assistido(entrada: Entrada?): boolean
-    return entrada ~= nil and entrada.duration > 0 and entrada.position / entrada.duration >= FIM
+    return entrada ~= nil
+        and entrada.duration > 0
+        and entrada.position / entrada.duration >= FIM
 end
 
 --- De onde retomar: do começo se mal começou ou se já terminou.
 function Historico.inicio(entrada: Entrada?): number
-    if not entrada or Historico.assistido(entrada) or entrada.position < MINIMO then
+    if
+        not entrada
+        or Historico.assistido(entrada)
+        or entrada.position < MINIMO
+    then
         return 0
     end
     return entrada.position

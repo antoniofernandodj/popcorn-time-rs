@@ -24,15 +24,22 @@ component {
               text(@item.state, class = linha_estado)
               row(class = linha_acoes) {
                 Icone(
-                  nome = tocar, lado = 16, :dica = t("ui.assistir"), if = @item.finished && @item.path != "",
+                  nome = tocar,
+                  lado = 16,
+                  :dica = t("ui.assistir"),
+                  if = @item.finished && @item.path != "",
                   acao = assistir_arquivo(@item.path, @item.name),
                 )
                 Icone(
                   nome = pausar, lado = 16, :dica = t("ui.pausar"),
-                  if = !@item.pending && !@item.paused && @item.path == "", acao = pausar_torrent(@item.id),
+                  if = !@item.pending && !@item.paused && @item.path == "",
+                  acao = pausar_torrent(@item.id),
                 )
                 Icone(
-                  nome = tocar, lado = 16, :dica = t("ui.retomar"), if = @item.paused,
+                  nome = tocar,
+                  lado = 16,
+                  :dica = t("ui.retomar"),
+                  if = @item.paused,
                   acao = retomar_torrent(@item.id),
                 )
                 Icone(
@@ -51,12 +58,15 @@ component {
               text("{item.progress}%  •  {item.detail}", class = linha_info)
             }
 
-            each @item.videos as video {
+            each @item.videos as v {
               row(class = painel_topo) {
-                text("{video.name}  •  {video.size}  •  {video.progress}%", class = linha_info)
+                text(
+                  "{v.name}  •  {v.size}  •  {v.progress}%",
+                  class = linha_info,
+                )
                 button(
                   t("ui.assistir"), class = botao,
-                  on_click = assistir_torrent(@item.id, @video.index, @video.name),
+                  on_click = assistir_torrent(@item.id, @v.index, @v.name),
                 )
               }
             }

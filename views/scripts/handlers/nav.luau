@@ -8,11 +8,16 @@ local FichaUI = require("ficha")
 
 local M = {}
 
-local ABAS = { "filmes", "series", "anime", "favoritos", "assistidos", "biblioteca" }
+local ABAS =
+    { "filmes", "series", "anime", "favoritos", "assistidos", "biblioteca" }
 
 local NOMES: { [string]: string } = {
-    filmes = "Filmes", series = "Séries", anime = "Anime",
-    favoritos = "Favoritos", assistidos = "Assistidos", biblioteca = "Biblioteca",
+    filmes = "Filmes",
+    series = "Séries",
+    anime = "Anime",
+    favoritos = "Favoritos",
+    assistidos = "Assistidos",
+    biblioteca = "Biblioteca",
 }
 
 function M.montar_abas(): ()
@@ -31,7 +36,10 @@ function M.semear(): ()
     M.montar_abas()
     ctx.painel = ""
     -- A tela inicial pode ter sido escondida depois de escolhida.
-    ctx.aba = if table.find(ABAS, a.tela_inicial) and a[`aba_{a.tela_inicial}`] then a.tela_inicial else "filmes"
+    ctx.aba = if table.find(ABAS, a.tela_inicial)
+            and a[`aba_{a.tela_inicial}`]
+        then a.tela_inicial
+        else "filmes"
 end
 
 function ir_aba(aba: string): ()
@@ -62,12 +70,24 @@ function voltar(): ()
 end
 
 local REMOTO: { [string]: () -> () } = {
-    movieslist = function(): () ir_aba("filmes") end,
-    showslist = function(): () ir_aba("series") end,
-    animelist = function(): () ir_aba("anime") end,
-    showfavourites = function(): () ir_aba("favoritos") end,
-    showwatched = function(): () ir_aba("assistidos") end,
-    showsettings = function(): () ctx.painel = "ajustes" end,
+    movieslist = function(): ()
+        ir_aba("filmes")
+    end,
+    showslist = function(): ()
+        ir_aba("series")
+    end,
+    animelist = function(): ()
+        ir_aba("anime")
+    end,
+    showfavourites = function(): ()
+        ir_aba("favoritos")
+    end,
+    showwatched = function(): ()
+        ir_aba("assistidos")
+    end,
+    showsettings = function(): ()
+        ctx.painel = "ajustes"
+    end,
     back = voltar,
     togglefavourite = function(): ()
         if ctx.show_ficha then

@@ -7,7 +7,8 @@ local Jellyfin = require("../models/jellyfin")
 local Listas = require("../models/listas")
 
 local listas: { [string]: { Item.Item } } = { favorito = {}, assistido = {} }
-local NOMES: { [string]: string } = { favorito = "favoritos", assistido = "assistidos" }
+local NOMES: { [string]: string } =
+    { favorito = "favoritos", assistido = "assistidos" }
 
 local M = {}
 
@@ -37,10 +38,19 @@ function M.definir(item: Item.Item, campo: string, valor: boolean): ()
     M.ao_mudar(item.uid, campo, valor)
     if item.fonte == "jf" and Conta.conectado() then
         after(0, function(): ()
-            local caminho = Jellyfin.caminho_marca(Conta.usuario(), campo, item.id)
-            local res = Conta.pedir(caminho, { method = if valor then "POST" else "DELETE", body = "" })
+            local caminho =
+                Jellyfin.caminho_marca(Conta.usuario(), campo, item.id)
+            local res = Conta.pedir(
+                caminho,
+                { method = if valor then "POST" else "DELETE", body = "" }
+            )
             if not res.ok then
-                toast({ message = i18n.tr("A marca ficou só neste app: o Jellyfin não a aceitou."), kind = "warning" })
+                toast({
+                    message = i18n.tr(
+                        "A marca ficou só neste app: o Jellyfin não a aceitou."
+                    ),
+                    kind = "warning",
+                })
             end
         end)
     end
@@ -52,15 +62,20 @@ function M.limpar(campo: string): ()
     M.ao_mudar("", campo, false)
 end
 
---- Traz as marcas do servidor; as do Internet Archive ficam como estão. Suspende.
+--- Traz as marcas do servidor; as do Internet Archive ficam como estão.
+--- Suspende.
 function M.sincronizar(): boolean
     if not Conta.conectado() then
         return false
     end
-    local FILTROS: { [string]: string } = { favorito = "IsFavorite", assistido = "IsPlayed" }
+    local FILTROS: { [string]: string } =
+        { favorito = "IsFavorite", assistido = "IsPlayed" }
     for campo, filtro in FILTROS do
-        local res = Conta.pedir(Jellyfin.caminho_marcados(Conta.usuario(), filtro))
-        local vindos = if res.ok then (Jellyfin.ler_busca(res.body, Conta.base())) else nil
+        local res =
+            Conta.pedir(Jellyfin.caminho_marcados(Conta.usuario(), filtro))
+        local vindos = if res.ok
+            then (Jellyfin.ler_busca(res.body, Conta.base()))
+            else nil
         if not vindos then
             return false
         end
