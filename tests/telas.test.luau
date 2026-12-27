@@ -435,6 +435,43 @@ function test_ficha__pacote_com_um_dos_pedidos_fica()
     assert_eq(tela:toasts()[1].message, "Este torrent não tem o episódio pedido.")
 end
 
+--- O download do Jellyfin é HTTP, a partir do endereço da conta.
+function test_ficha__baixar_do_jellyfin_usa_o_endereco_da_conta()
+    local tela = com_serie()
+    tela:eval([[
+        require("handlers/conta").base = function() return "http://jelly" end
+        downloads = { add = function(url) ctx.pedidos ..= url return { ok = true } end }
+        require("handlers/ficha").baixar(
+            { fonte = "jf", title = "Filme", alvos = {} }, { download = "Items/1/Download", arquivo = "f.mkv" })
+    ]])
+    assert_eq(tela:get("pedidos"), "http://jelly/Items/1/Download")
+end
+
+--- O olho de um episódio do Jellyfin marca lá, e desmarca no segundo clique.
+function test_ficha__olho_do_episodio_marca_no_jellyfin()
+    local tela = com_serie()
+    tela:eval([[
+        local Conta, Popcorn = require("handlers/conta"), require("models/popcorn")
+        Conta.usuario = function() return "u1" end
+        Conta.pedir = function(caminho, opts)
+            ctx.pedidos ..= `{opts.method} {caminho};`
+            return { ok = true, status = 200, body = "", error = "" }
+        end
+        local ler = Popcorn.ler_ficha
+        Popcorn.ler_ficha = function(...)
+            local f = ler(...)
+            for _, a in f.alvos do a.key = "jf:" .. a.id end
+            return f
+        end
+        require("handlers/ficha").abrir(require("models/item").novo({
+            uid = "api:series:tt1", id = "tt1", fonte = "api", categoria = "series", tipo = "series", title = "Série",
+        }))
+    ]])
+    tela:call("episodio_assistido", "1x2")
+    tela:call("episodio_assistido", "1x2")
+    assert_eq(tela:get("pedidos"), "POST /UserPlayedItems/1x2?userId=u1;DELETE /UserPlayedItems/1x2?userId=u1;")
+end
+
 function test_ficha__troca_de_temporada()
     local tela = com_serie()
     assert_has_text(tela, "T1 E2")

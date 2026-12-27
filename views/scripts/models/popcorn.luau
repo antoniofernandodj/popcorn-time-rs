@@ -110,7 +110,7 @@ function Popcorn.ler_pagina(corpo: string, aba: string): ({ Item.Item }?, number
                     capa = imagem(d, "images", "fanart")
                 end
                 local titulo = texto(d.title)
-                table.insert(itens, Item.novo({
+                local item = Item.novo({
                     uid = `api:{aba}:{id}`,
                     id = id,
                     fonte = "api",
@@ -121,7 +121,8 @@ function Popcorn.ler_pagina(corpo: string, aba: string): ({ Item.Item }?, number
                     rating = nota(d.rating),
                     capa_url = capa,
                     temporadas = tonumber(texto(d.num_seasons)) or 0,
-                }))
+                })
+                table.insert(itens, item)
             end
         end
     end
