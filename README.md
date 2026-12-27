@@ -8,12 +8,11 @@ Cliente desktop de mídia em Rust. A interface usa
 [glacier-ui](https://github.com/antoniofernandodj/glacier-ui): telas em `.gv`,
 estilo em `.gss` e comportamento em Luau.
 
-- **Catálogo**: Filmes, Séries e Anime, com gêneros, ordem e busca. A fonte é o
-  seu servidor [Jellyfin](https://jellyfin.org); sem ele, o que o Internet
-  Archive marca como domínio público.
-- **Assistir**: no VLC (ou no mpv), com legenda, faixa de áudio e retomada. No
-  Jellyfin, a posição e o "assistido" voltam para o servidor.
-- **Favoritos e Assistidos**: guardados aqui e, no que é do Jellyfin, também lá.
+- **Catálogo**: Filmes, Séries e Anime, com gêneros, ordem e busca. A fonte são
+  as mesmas API Servers do Popcorn Time: o app sorteia uma a cada pedido e, se
+  ela falhar, tenta a próxima. A lista se troca em Configurações.
+- **Assistir**: no VLC (ou no mpv), com legenda, faixa de áudio e retomada.
+- **Favoritos e Assistidos**: guardados neste computador.
 - **Seedbox**: torrents (`librqbit`) e downloads HTTP, com pausa e retomada; dá
   para assistir enquanto baixa.
 - **Coleção de torrents**: guarda magnets e `.torrent`, e procura no Internet
@@ -53,7 +52,7 @@ views/
 ├── scripts/
 │   ├── app.luau                `init`: semeia o ctx e liga o acompanhamento
 │   ├── handlers/               as ações de cada tela
-│   ├── models/                 puros: archive, jellyfin, ficha, ajustes…
+│   ├── models/                 puros: popcorn, api_servers, ficha…
 │   └── glacier.d.luau          tipos dos globais do motor e da ponte
 └── styles/                     app.gss (classes) e um .gss de cores por tema
 vendor/                         wgpu-hal com uma correção: ver vendor/README.md
