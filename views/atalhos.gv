@@ -1,0 +1,55 @@
+component {
+  stack(class = preenche) {
+    scrollable(class = preenche) {
+      column(class = pagina) {
+        text(t("ui.atalhos_de_teclado"), class = cfg_titulo)
+        row(class = atalho) {
+          container(class = atalho_tecla) {
+            text("Ctrl+F", class = atalho_texto)
+          }
+          text(t("ui.procurar"), class = atalho_texto)
+        }
+        row(class = atalho) {
+          container(class = atalho_tecla) {
+            text("Esc", class = atalho_texto)
+          }
+          text(t("ui.voltar_ou_fechar"), class = atalho_texto)
+        }
+        row(class = atalho) {
+          container(class = atalho_tecla) {
+            text("Ctrl+1 … Ctrl+6", class = atalho_texto)
+          }
+          text(t("ui.filmes_series_anime_favoritos_assistidos_e"), class = atalho_texto)
+        }
+        row(class = atalho) {
+          container(class = atalho_tecla) {
+            text("Ctrl+D", class = atalho_texto)
+          }
+          text(t("ui.abrir_o_seedbox"), class = atalho_texto)
+        }
+        row(class = atalho) {
+          container(class = atalho_tecla) {
+            text("Ctrl+T", class = atalho_texto)
+          }
+          text(t("ui.abrir_a_colecao_de_torrents"), class = atalho_texto)
+        }
+        row(class = atalho) {
+          container(class = atalho_tecla) {
+            text("Ctrl+,", class = atalho_texto)
+          }
+          text(t("ui.abrir_as_configuracoes"), class = atalho_texto)
+        }
+        row(class = atalho) {
+          container(class = atalho_tecla) {
+            text("Ctrl+P", class = atalho_texto)
+          }
+          text(t("ui.pausar_ou_continuar_o_video_no"), class = atalho_texto)
+        }
+      }
+    }
+
+    container(class = fechar, anchor = top-right, padding = "14 21 0 0", on_press = voltar()) {
+      svg(source = "views/assets/icones/fechar.svg", width = 18, height = 18, class = icone)
+    }
+  }
+}

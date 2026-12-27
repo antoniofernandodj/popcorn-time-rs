@@ -1,0 +1,28 @@
+// O seletor cinza das configurações.
+component {
+  props {
+    prop(name = campo)
+    prop(name = opcoes)
+    prop(name = valor)
+    prop(name = largura, default = 158)
+  }
+
+  resources {
+    link(rel = import, href = opcoes.gv, as = Opcoes)
+  }
+
+  popover(:value = "menu_{campo}", panel_width = anchor, offset = 0, width = @largura) {
+    row(class = escolha, slot = anchor, width = @largura) {
+      each @opcoes as o {
+        text(@o.label, class = escolha_valor, if = @o.value == @valor)
+      }
+      svg(
+        source = "views/assets/icones/seta_baixo.svg",
+        width = 12,
+        height = 12,
+        class = caixa_rotulo,
+      )
+    }
+    Opcoes(campo = @campo, opcoes = @opcoes, valor = @valor)
+  }
+}

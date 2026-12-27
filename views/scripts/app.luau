@@ -1,144 +1,113 @@
 --!strict
--- `init` e os handlers deste arquivo são chamados pelo MOTOR, pelo nome — o
--- luau-lsp não tem como ver essa chamada e os reporta como código morto. É o
--- único aviso falso que um projeto novo produz, e ele fica desligado aqui para
--- que a saída do `make luau` seja só o que importa.
+-- `init` é chamado pelo MOTOR, pelo nome — o luau-lsp não tem como ver essa
+-- chamada e o reporta como código morto.
 --!nolint FunctionUnused
 
-require("handlers/nav")
+local Ajustes = require("models/ajustes")
+local AjustesUI = require("handlers/ajustes")
+local CatalogoUI = require("handlers/catalogo")
+local Conta = require("handlers/conta")
+local FichaUI = require("handlers/ficha")
+local Marcas = require("handlers/marcas")
+local Nav = require("handlers/nav")
+local Reproducao = require("handlers/reproducao")
+local TorrentsUI = require("handlers/torrents")
 
-local Catalogo = require("models/catalogo")
-local Biblioteca = require("models/biblioteca")
-local Torrents = require("models/torrents")
-
-function init(): ()
-    ctx.view = "home"
-    ctx.query = ""
-    ctx.category = "all"
-    ctx.genre = "todos"
-    ctx.categories = Catalogo.categorias()
-    ctx.genres = Catalogo.generos()
-    ctx.detalhe = nil
-    ctx.show_detail = false
-    ctx.torrent_source = ""
-    ctx.torrent_status = "O motor torrent usa o binário rqbit nesta versão."
-    ctx.player_command = "mpv"
-    ctx.torrent_command = "rqbit"
-    ctx.library_path = "~/Videos"
-
-    publicar_catalogo()
-    ctx.library = Biblioteca.listar()
-    ctx.torrents = Torrents.listar()
+-- Quem mostra o quê quando algo muda em outro lugar.
+Marcas.ao_mudar = function(uid: string, campo: string, valor: boolean): ()
+    CatalogoUI.ao_marcar(uid, campo, valor)
+    FichaUI.ao_marcar(uid, campo, valor)
 end
-
-function publicar_catalogo(): ()
-    ctx.catalogo = Catalogo.filtrar(ctx.query, ctx.category, ctx.genre)
-    ctx.continuar = Catalogo.continuar()
-    ctx.catalogo_count = #ctx.catalogo
-end
-
-function set_busca(): ()
-    publicar_catalogo()
-end
-
-function set_category(): ()
-    publicar_catalogo()
-end
-
-function set_genre(): ()
-    publicar_catalogo()
-end
-
-function limpar_filtros(): ()
-    ctx.query = ""
-    ctx.category = "all"
-    ctx.genre = "todos"
-    publicar_catalogo()
-end
-
-function abrir(id: string): ()
-    local item = Catalogo.por_id(id)
-    if item == nil then
-        return
-    end
-    ctx.detalhe = item
-    ctx.show_detail = true
-end
-
-function fechar_detalhe(): ()
-    ctx.show_detail = false
-    ctx.detalhe = nil
-end
-
-function reproduzir(source: string): ()
-    local res = media.play(source)
-    if res.ok then
-        toast({ message = res.message, kind = "success" })
-    else
-        toast({ message = res.error, kind = "error" })
+Reproducao.ao_mudar = function(key: string): ()
+    FichaUI.ao_reproduzir(key)
+    if ctx.aba == "assistidos" then
+        CatalogoUI.recarregar(0)
     end
 end
-
-function reproduzir_detalhe(): ()
-    if ctx.detalhe ~= nil then
-        reproduzir(tostring(ctx.detalhe.source))
+FichaUI.ao_baixar = function(): ()
+    if Ajustes.ler().abrir_seedbox then
+        ctx.painel = "seedbox"
     end
+    TorrentsUI.sincronizar()
+end
+Conta.ao_mudar = function(): ()
+    CatalogoUI.escolher_fonte()
+    CatalogoUI.traduzir()
+    CatalogoUI.recarregar(0)
+    after(0, function(): ()
+        Marcas.sincronizar()
+    end)
 end
 
-function reproduzir_biblioteca(id: string): ()
-    for _, item in Biblioteca.listar() do
-        if item.id == id then
-            reproduzir(item.path)
+AjustesUI.ao_mudar_abas = Nav.montar_abas
+
+--- A escolha num menu suspenso: um filtro da tela ou uma configuração.
+function escolher(campo: string, valor: string): ()
+    ctx[`menu_{campo}`] = false
+    for _, tela in { CatalogoUI, FichaUI, TorrentsUI } :: { any } do
+        local filtro = tela.filtros[campo]
+        if filtro then
+            filtro(valor)
             return
         end
     end
+    AjustesUI.definir(campo, valor)
 end
 
-function adicionar_torrent(): ()
-    local source = (string.gsub(ctx.torrent_source or "", "^%s+", ""))
-    source = (string.gsub(source, "%s+$", ""))
-    if source == "" then
-        toast({ message = "Cole um magnet, URL ou caminho .torrent", kind = "error" })
-        return
+local function semear(): ()
+    AjustesUI.aplicar_idioma()
+    AjustesUI.semear()
+    Conta.semear()
+    Marcas.semear()
+    Nav.semear()
+    Reproducao.semear()
+    CatalogoUI.semear()
+    FichaUI.semear()
+    TorrentsUI.semear()
+end
+
+local function carregar(): ()
+    Reproducao.carregar_biblioteca()
+    CatalogoUI.recarregar(0)
+    AjustesUI.aplicar_remoto()
+    AjustesUI.aplicar_limites()
+    Marcas.sincronizar()
+end
+
+AjustesUI.ao_restaurar = function(): ()
+    semear()
+    ctx.painel = "ajustes"
+    after(0, carregar)
+end
+
+local limitado = false
+
+local function acompanhar(): ()
+    TorrentsUI.sincronizar()
+    Reproducao.acompanhar()
+    Nav.atender_remoto()
+    -- Os limites só pegam com o motor de pé, uns instantes depois de abrir.
+    if not limitado then
+        limitado = AjustesUI.aplicar_limites()
     end
-
-    local res = media.torrent_add(source)
-    if not res.ok then
-        local erro = tostring(res.error)
-        ctx.torrent_status = erro
-        toast({ message = erro, kind = "error" })
-        return
-    end
-
-    ctx.torrents = Torrents.adicionar("torrent externo", source)
-    ctx.torrent_source = ""
-    ctx.torrent_status = tostring(res.message)
-    toast({ message = "Torrent adicionado", kind = "success" })
 end
 
-function remover_torrent(id: string): ()
-    ctx.torrents = Torrents.remover(id)
-    toast({ message = "Entrada removida", kind = "info" })
-end
+function init(): ()
+    semear()
 
-function parar_torrents(): ()
-    local res = media.torrent_stop()
-    if res.ok then
-        local message = tostring(res.message)
-        ctx.torrent_status = message
-        toast({ message = message, kind = "success" })
-    else
-        local erro = tostring(res.error)
-        ctx.torrent_status = erro
-        toast({ message = erro, kind = "error" })
-    end
-end
-
-function abrir_downloads(): ()
-    toast({ message = "A pasta padrão é ~/Downloads/popcorn-time-rs", kind = "info" })
-end
-
-function recarregar_biblioteca(): ()
-    ctx.library = Biblioteca.listar()
-    toast({ message = "Biblioteca recarregada", kind = "success" })
+    -- Rede, disco e motor só depois de a janela abrir. Os testes não disparam
+    -- temporizadores, então nada disto roda neles.
+    after(0, function(): ()
+        local a = Ajustes.ler()
+        local res = torrents.start(a.downloads, {
+            port = Ajustes.inteiro(a.porta, 0, 65535, 0),
+            peers = Ajustes.inteiro(a.peers, 0, 1000, 55),
+            proxy = a.proxy,
+        })
+        if not res.ok then
+            toast({ message = tostring(res.error), kind = "error" })
+        end
+        every(1000, acompanhar)
+        carregar()
+    end)
 end

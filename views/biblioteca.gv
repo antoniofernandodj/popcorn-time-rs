@@ -1,39 +1,30 @@
 component {
-  column(class = conteudo) {
-    column(class = cabecalho) {
-      text(class = titulo, content = "Biblioteca")
-      text(class = subtitulo, content = "arquivos locais detectados ou adicionados")
+  resources {
+    link(rel = import, href = "components/icone.gv", as = Icone)
+  }
+
+  column(class = painel) {
+    row(class = painel_topo) {
+      text(t("ui.biblioteca"), class = painel_titulo)
+      Icone(nome = atualizar, :dica = t("ui.recarregar"), acao = recarregar_biblioteca())
     }
 
-    scrollable(width = fill, height = fill) {
-      column(class = library_list, width = fill, spacing = 8) {
-        each @library as item {
-          row(class = library_item) {
-            column(class = library_info) {
-              text(class = library_title, content = "{item.title}")
-              text(class = library_path, content = "{item.path}")
-              text(class = library_status, if = @item.watched, content = "assistido")
-              text(
-                class = library_status,
-                else,
-                content = "{item.position}% assistido",
-              )
+    scrollable(class = preenche) {
+      column(class = lista) {
+        each @library as item (key = id) {
+          row(class = linha) {
+            column(class = linha_corpo) {
+              text(@item.title, class = linha_nome)
+              text(@item.path, class = linha_info)
+              text("{item.size} • {item.status}", class = linha_info)
             }
-
-            space
-            button(
-              "Reproduzir",
-              class = btn_primario,
-              on_click = reproduzir_biblioteca(@item.id),
-            )
+            button(t("ui.assistir"), class = botao, on_click = reproduzir_biblioteca(@item.id))
           }
         }
 
-        container(class = empty, if = len(@library) == 0) {
-          column(class = empty_body) {
-            text(class = empty_title, content = "Biblioteca vazia")
-            text(class = subtitulo, content = "Adicione pastas locais nas configurações.")
-          }
+        column(class = mensagem, if = len(@library) == 0) {
+          text(t("ui.nenhum_video_encontrado"), class = mensagem_texto)
+          text(t("ui.escolha_a_pasta_dos_seus_videos"), class = mensagem_dica)
         }
       }
     }

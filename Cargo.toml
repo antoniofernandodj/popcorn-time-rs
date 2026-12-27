@@ -8,7 +8,27 @@ edition = "2024"
 # crate de UI que o projeto precisa declarar.
 # Dependência local durante o desenvolvimento. Se a UI ganhar uma feature de
 # vídeo nativa, a branch do glacier-ui fica editável sem publicar release.
-glacier-ui = { path = "/home/antonio/Development/rust/glacier-ui" }
+glacier-ui = { path = "/home/antonio/Development/rust/glacier-ui", features = ["tray"] }
+# Motor BitTorrent embutido. `rust-tls` dispensa o OpenSSL do sistema.
+librqbit = { version = "9.1.0", default-features = false, features = ["rust-tls"] }
+# O servidor em loopback que entrega ao player um arquivo ainda baixando.
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json", "original-uri"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "io-util", "fs"] }
+tokio-util = { version = "0.7", features = ["io"] }
+# Os downloads do catálogo. A mesma versão e o mesmo TLS do librqbit.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream"] }
+# Capas e fundos: recortar e desfocar. A mesma versão que o Glacier já traz.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+anyhow = "1"
+dirs = "6"
+serde_json = "1"
+urlencoding = "2"
+
+# Sem otimização, tratar uma capa leva ~10x mais e a grade abre aos poucos.
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.zune-jpeg]
+opt-level = 3
 
 # O app lê `views/` em runtime (é o que dá o hot-reload), então o .deb leva a
 # pasta junto. O binário instalado é chamado pelo wrapper que o

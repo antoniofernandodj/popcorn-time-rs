@@ -415,7 +415,7 @@ declare storage: {
     remove: (key: string) -> (),
 }
 
--- Global registrado pelo app em `src/services.rs`. Cada função devolve
+-- Globais registrados pelo app em `src/services.rs`. Um comando devolve
 -- `{ ok, message?, error? }` e não lança, para o handler decidir o toast.
 export type CommandResult = {
     ok: boolean,
@@ -423,10 +423,58 @@ export type CommandResult = {
     error: string?,
 }
 
-declare media: {
-    play: (source: string) -> CommandResult,
-    torrent_add: (source: string) -> CommandResult,
-    torrent_stop: () -> CommandResult,
+export type PlayOptions = {
+    key: string,
+    title: string,
+    subtitle: string?, -- URL ou caminho de um .srt
+    start: number?, -- segundos
+    command: string?, -- o executável, VLC ou mpv; padrão `vlc`
+    -- Faixas embutidas, a partir de 0.
+    audio_track: number?,
+    subtitle_track: number?,
+    fullscreen: boolean?,
+    passthrough: boolean?,
+}
+
+declare player: {
+    play: (source: string, opts: PlayOptions?) -> CommandResult,
+    stop: () -> (),
+    -- Só com o VLC (`controls` em `status`).
+    toggle_pause: () -> CommandResult,
+    seek: (seconds: number) -> CommandResult,
+    -- JSON: { active, paused, controls, session, key, title, position, duration, error }
+    status: () -> string,
+}
+
+declare torrents: {
+    start: (downloads: string, opts: { port: number?, peers: number?, proxy: string? }?) -> CommandResult,
+    -- Bytes por segundo e torrents simultâneos; zero é sem limite.
+    limits: (down: number, up: number, active: number) -> CommandResult,
+    add: (source: string) -> CommandResult,
+    -- JSON: { ready, error, down, up, items }; inclui os itens de `downloads`.
+    list: () -> string,
+    pause: (id: string) -> CommandResult,
+    resume: (id: string) -> CommandResult,
+    remove: (id: string, delete_files: boolean) -> CommandResult,
+    -- A URL vem em `message`.
+    stream_url: (id: string, file: number) -> CommandResult,
+}
+
+-- Downloads HTTP. Os ids começam por `http-`.
+declare downloads: {
+    add: (url: string, root: string, folder: string, file: string) -> CommandResult,
+    pause: (id: string) -> CommandResult,
+    resume: (id: string) -> CommandResult,
+    remove: (id: string, delete_files: boolean) -> CommandResult,
+}
+
+declare biblioteca: {
+    -- JSON: [{ id, title, path, size }]
+    scan: (folders: { string }) -> string,
+    folders: () -> { videos: string, downloads: string, cache: string },
+    open_folder: (path: string) -> CommandResult,
+    -- Só `http(s)`, no navegador do sistema.
+    open_url: (url: string) -> CommandResult,
 }
 
 -- ── ViewModel (`.vm.luau`) ───────────────────────────────────────────────────
@@ -502,6 +550,10 @@ export type TestComponent = {
     input: (self: TestComponent, action: string, value: string, kind: ("bool" | "number")?) -> (),
     data: (self: TestComponent) -> { [string]: string },
     toasts: (self: TestComponent) -> { { kind: string, message: string } },
+    -- Roda um trecho Luau na VM do componente (mesmo `ctx`, `storage` e módulos).
+    eval: (self: TestComponent, code: string) -> (),
+    -- Responde o diálogo em que o handler suspendeu.
+    answer: (self: TestComponent, value: any) -> (),
     -- Chaves que o markup LÊ e o ctx não tem (ordenadas). Ver `glacier docs testes`.
     missing: (self: TestComponent) -> { string },
     -- A árvore avaliada (ver `glacier docs testes`).
@@ -557,3 +609,26 @@ declare function fail(message: string?): ()
 declare function component(path: string, initial_ctx: { [string]: any }?): TestComponent
 -- Um `.vm.luau` testado sem tela, com as props dadas.
 declare function viewmodel_test(path: string, props: { [string]: any }?): TestViewModel
+
+-- Capas e fundos: baixa, recorta e guarda em cache. `mode`: `capa`,
+-- `cartaz`, `fundo` ou `fundo_aberto`.
+declare imagens: {
+    request: (key: string, url: string, path: string, mode: string) -> CommandResult,
+    -- JSON: [{ key, path }] desde a última chamada; `path` vazio é falha.
+    ready: () -> string,
+    clear: (cache: string) -> CommandResult,
+}
+
+declare jellyfin: {
+    -- O cabeçalho `Authorization` a usar com este servidor; vazio desconecta.
+    configure: (base: string, header: string) -> CommandResult,
+    -- `Videos/…` → a URL local que o player abre.
+    stream_url: (path: string) -> CommandResult,
+}
+
+declare remoto: {
+    start: (port: number, user: string, password: string) -> CommandResult,
+    stop: () -> (),
+    -- JSON: os comandos de tela recebidos desde a última chamada.
+    events: () -> string,
+}

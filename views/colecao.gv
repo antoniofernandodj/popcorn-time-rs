@@ -1,0 +1,79 @@
+component {
+  resources {
+    link(rel = import, href = "components/icone.gv", as = Icone)
+    link(rel = import, href = "components/escolha.gv", as = Escolha)
+  }
+
+  column(class = preenche) {
+    column(class = colecao_topo) {
+      column(class = colecao_caixa) {
+        row(class = colecao_busca) {
+          Escolha(campo = colecao_tipo, opcoes = @op_colecao, valor = @colecao_tipo, largura = 85)
+          textinput(
+            class = colecao_campo, :placeholder = t("ui.procurar_ou_colar_um_magnet"),
+            ::value = @torrent_source, on_submit = procurar_torrents(),
+          )
+          row(class = colecao_icones) {
+            Icone(nome = busca, lado = 18, :dica = t("ui.procurar"), acao = procurar_torrents())
+            Icone(
+              nome = guardar,
+              lado = 18,
+              :dica = t("ui.guardar_o_magnet_na_colecao"),
+              acao = guardar_torrent(),
+            )
+            Icone(
+              nome = arquivo,
+              lado = 18,
+              :dica = t("ui.abrir_um_torrent"),
+              acao = escolher_torrent(),
+            )
+          }
+        }
+        container(class = colecao_fontes) {
+          text("archive.org", class = colecao_fonte)
+        }
+      }
+    }
+
+    if @achados_buscando {
+      column(class = mensagem) {
+        spinner(size = 40)
+      }
+    } else if len(@achados) > 0 || len(@colecao) > 0 {
+      column(class = painel) {
+        scrollable(class = preenche) {
+          column(class = lista) {
+            each @achados as item (key = id) {
+              row(class = linha) {
+                column(class = linha_corpo) {
+                  text(@item.title, class = linha_nome)
+                  text(@item.info, class = linha_info)
+                }
+                Icone(nome = baixar, :dica = t("ui.baixar"), acao = abrir_guardado(@item.id))
+                Icone(
+                  nome = guardar,
+                  :dica = t("ui.guardar_na_colecao"),
+                  acao = guardar_achado(@item.id),
+                )
+              }
+            }
+
+            text(t("ui.torrents_guardados"), class = pagina_secao, if = len(@colecao) > 0)
+            each @colecao as item (key = id) {
+              row(class = linha) {
+                text(@item.nome, class = linha_nome)
+                Icone(nome = baixar, :dica = t("ui.baixar"), acao = abrir_guardado(@item.id))
+                Icone(nome = lapis, :dica = t("ui.renomear"), acao = renomear_guardado(@item.id))
+                Icone(nome = lixeira, :dica = t("ui.remover"), acao = remover_guardado(@item.id))
+              }
+            }
+          }
+        }
+      }
+    } else {
+      column(class = mensagem) {
+        text(@achados_aviso, class = mensagem_texto)
+      }
+    }
+  }
+}

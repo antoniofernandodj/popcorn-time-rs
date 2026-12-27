@@ -1,0 +1,21 @@
+// A caixa de marcar das configurações.
+component {
+  props {
+    prop(name = campo)
+    prop(name = rotulo)
+    prop(name = ligada)
+  }
+
+  row(class = caixa, on_press = alternar(@campo)) {
+    container(class = caixa_quadro) {
+      svg(
+        source = "views/assets/icones/certo.svg",
+        width = 14,
+        height = 14,
+        class = caixa_certo,
+        if = @ligada,
+      )
+    }
+    text(@rotulo, class = caixa_rotulo)
+  }
+}

@@ -1,0 +1,27 @@
+// "Gênero  Todos ▾" da barra de abas.
+component {
+  props {
+    prop(name = rotulo)
+    prop(name = campo)
+    prop(name = opcoes)
+    prop(name = valor)
+    prop(name = extra, default = "")
+  }
+
+  resources {
+    link(rel = import, href = opcoes.gv, as = Opcoes)
+  }
+
+  row(class = filtro) {
+    text(@rotulo, class = filtro_rotulo)
+    popover(:value = "menu_{campo}", panel_width = 200, offset = 6) {
+      row(class = filtro_ancora, slot = anchor) {
+        each @opcoes as o {
+          text("{o.label}{extra}", class = filtro_valor, if = @o.value == @valor)
+        }
+        svg(source = "views/assets/icones/seta_baixo.svg", width = 11, height = 11, class = icone)
+      }
+      Opcoes(campo = @campo, opcoes = @opcoes, valor = @valor)
+    }
+  }
+}

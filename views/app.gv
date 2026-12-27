@@ -1,132 +1,235 @@
 app(
   busy_buttons = true,
-  id = "popcorn-time-rs", remember_geometry = true,
-  size = [980, 640], min_size = [560, 420], decorations = false,
+  id = "popcorn-time-rs", remember_geometry = true, font = "Open Sans",
+  size = [1280, 800], min_size = [900, 560],
 ) {
   // O que é do APLICATIVO: o id dá nome ao diretório de dados (onde a
-  // geometria e o `storage` do Luau gravam), e a janela principal é do app.
+  // geometria e o `storage` do Luau gravam). A moldura é decidida em `main.rs`.
   resources {
-    link(rel = theme, href = "views/styles/theme.json")
+    font(src = "views/assets/fonts/OpenSans-Regular.ttf", family = "Open Sans")
+    font(src = "views/assets/fonts/OpenSans-SemiBold.ttf", family = "Open Sans")
+    link(rel = style, as = escuro, href = "views/styles/escuro.gss")
+    link(rel = style, as = claro, href = "views/styles/claro.gss")
+    link(rel = style, as = amarelo, href = "views/styles/amarelo.gss")
+    link(rel = style, as = flat, href = "views/styles/flat.gss")
     link(rel = stylesheet, href = "views/styles/app.gss")
-    link(rel = import, href = home.gv, as = Home)
     link(rel = import, href = catalogo.gv, as = Catalogo)
     link(rel = import, href = biblioteca.gv, as = Biblioteca)
-    link(rel = import, href = torrents.gv, as = Torrents)
-    link(rel = import, href = config.gv, as = Config)
+    link(rel = import, href = seedbox.gv, as = Seedbox)
+    link(rel = import, href = colecao.gv, as = Colecao)
+    link(rel = import, href = ficha.gv, as = Ficha)
+    link(rel = import, href = ajustes.gv, as = Ajustes)
+    link(rel = import, href = atalhos.gv, as = Atalhos)
     link(rel = import, href = sobre.gv, as = Sobre)
-    link(rel = import, href = "components/nav_item.gv", as = NavItem)
+    link(rel = import, href = "components/icone.gv", as = Icone)
+    link(rel = import, href = "components/filtro.gv", as = Filtro)
   }
 
   screen(name = app, initial = true, title = "Popcorn Time Rs") {
     resources {
       script(src = "scripts/app.luau")
 
-      style(scoped = true) {
-        .titlebar       { width: fill; height: 34; background: var(--surface); align_y: center; }
-        .titlebar_drag  { width: fill; height: fill; align_y: center; padding: 0 0 0 14; spacing: 9; }
-        .titlebar_ponto { size: 10; color: var(--accent); }
-        .titlebar_nome  { size: 12; bold: true; color: var(--muted); }
-        .win_btn { width: 46; padding: 5 0; background: var(--surface); color: var(--muted); text_align: center; }
-        .win_btn:hover { background: var(--border); color: var(--text); }
-        .win_fechar { width: 46; padding: 5 0; background: var(--surface); color: var(--muted); text_align: center; }
-        .win_fechar:hover { background: var(--danger); color: var(--text); }
 
-        .rz_topo   { width: fill; height: 5; }
-        .rz_baixo  { width: fill; height: 5; }
-        .rz_meio   { width: fill; height: fill; }
-        .rz_corpo  { width: fill; height: fill; }
-        .rz_canto  { width: 5; height: fill; }
-        .rz_h      { width: fill; height: fill; cursor: resize-v; }
-        .rz_v      { width: 5; height: fill; cursor: resize-h; }
-        .rz_nw     { cursor: resize-nw; }
-        .rz_ne     { cursor: resize-ne; }
-        .rz_sw     { cursor: resize-sw; }
-        .rz_se     { cursor: resize-se; }
+      dialog(name = remover, title = "Remover do Seedbox?", icon = question) {
+        text(t("ui.apagar_tambem_os_arquivos_baixados"), class = dialogo_texto)
+        actions {
+          button(t("ui.cancelar"))
+          choice(t("ui.so_tirar_da_lista"), value = lista, role = neutral)
+          choice(t("ui.apagar_os_arquivos"), value = apagar)
+        }
+      }
+
+      style(scoped = true) {
+        .rz_h  { width: fill; height: 4; cursor: resize-v; }
+        .rz_v  { width: 4; height: fill; cursor: resize-h; }
+        .rz_nw { width: 10; height: 10; cursor: resize-nw; }
+        .rz_ne { width: 10; height: 10; cursor: resize-ne; }
+        .rz_sw { width: 10; height: 10; cursor: resize-sw; }
+        .rz_se { width: 10; height: 10; cursor: resize-se; }
       }
     }
 
-    column(class = janela) {
-      row(class = rz_topo) {
-        column(class = [rz_canto, rz_nw], on_press = window.resize("nw"))
-        column(class = rz_h, on_press = window.resize("n"))
-        column(class = [rz_canto, rz_ne], on_press = window.resize("ne"))
-      }
+    stack(class = janela) {
+      shortcut(key = ctrl+f, on_press = abrir_busca())
+      shortcut(key = escape, on_press = voltar())
+      shortcut(key = ctrl+1, on_press = ir_aba("filmes"))
+      shortcut(key = ctrl+2, on_press = ir_aba("series"))
+      shortcut(key = ctrl+3, on_press = ir_aba("anime"))
+      shortcut(key = ctrl+4, on_press = ir_aba("favoritos"))
+      shortcut(key = ctrl+5, on_press = ir_aba("assistidos"))
+      shortcut(key = ctrl+6, on_press = ir_aba("biblioteca"))
+      shortcut(key = ctrl+d, on_press = abrir_painel("seedbox"))
+      shortcut(key = ctrl+t, on_press = abrir_painel("colecao"))
+      shortcut(key = "ctrl+,", on_press = abrir_painel("ajustes"))
+      shortcut(key = ctrl+p, on_press = pausar_player())
 
-      row(class = rz_meio) {
-        column(class = rz_v, on_press = window.resize("w"))
-
-        column(class = rz_corpo) {
-          row(class = titlebar) {
-            row(
-              class = titlebar_drag, on_press = window.drag(),
-              on_double_click = window.maximize(),
-            ) {
-              text(class = titlebar_ponto, content = "*")
-              text(class = titlebar_nome, content = "Popcorn Time Rs")
-            }
-
-            button("—", class = win_btn, on_click = window.minimize())
-            button("▢", class = win_btn, on_click = window.maximize())
-            button("✕", class = win_fechar, on_click = window.close())
+      column(class = janela) {
+        row(class = titulo_barra, if = !@moldura) {
+          container(padding = "7 0 0 6") {
+            Icone(nome = expandir, lado = 18, :dica = t("ui.maximizar"), acao = window.maximize())
           }
-
-          row(class = corpo) {
-            column(class = sidebar) {
-              text(class = marca, content = "Popcorn Time Rs")
-              NavItem(
-                rotulo = Início,
-                rota = home,
-                acao = ir_home(),
-                ativo = @view
-              )
-              NavItem(
-                rotulo = Catálogo,
-                rota = catalogo,
-                acao = ir_catalogo(),
-                ativo = @view,
-              )
-              NavItem(
-                rotulo = Biblioteca,
-                rota = biblioteca,
-                acao = ir_biblioteca(),
-                ativo = @view,
-              )
-              NavItem(
-                rotulo = Torrents,
-                rota = torrents,
-                acao = ir_torrents(),
-                ativo = @view,
-              )
-              NavItem(
-                rotulo = Ajustes,
-                rota = config,
-                acao = ir_config(),
-                ativo = @view,
-              )
-              NavItem(
-                rotulo = Sobre,
-                rota = sobre,
-                acao = ir_sobre(),
-                ativo = @view,
-              )
-            }
-
-            Home(if = @view == "home")
-            Catalogo(if = @view == "catalogo")
-            Biblioteca(if = @view == "biblioteca")
-            Torrents(if = @view == "torrents")
-            Config(if = @view == "config")
-            Sobre(if = @view == "sobre")
+          row(
+            class = titulo_arraste, on_press = window.drag(),
+            on_double_click = window.maximize(),
+          ) {
+            space
+            text("Popcorn Time Rs", class = titulo_nome)
+            svg(source = "views/assets/icones/gorro.svg", width = 24, height = 24, if = @festa)
+            svg(source = "views/assets/icones/pipoca.svg", width = 20, height = 20, else)
+            space
+          }
+          row(class = titulo_botoes) {
+            Icone(nome = minimizar, lado = 12, acao = window.minimize())
+            Icone(nome = maximizar, lado = 12, acao = window.maximize())
+            Icone(nome = fechar_janela, lado = 12, acao = window.close())
           }
         }
 
-        column(class = rz_v, on_press = window.resize("e"))
+        row(class = nav, if = @painel == "" || @painel == "seedbox" || @painel == "colecao") {
+          each @abas as a (key = id) {
+            stack(class = aba, on_press = ir_aba(@a.id)) {
+              container(class = aba_caixa) {
+                text(
+                  @a.label, class = aba_texto,
+                  :class.aba_texto--on = @a.id == @aba && @painel == "",
+                )
+              }
+              column(class = preenche, if = @a.id == @aba && @painel == "") {
+                space
+                container(class = aba_risco)
+              }
+            }
+          }
+
+          row(class = nav_filtros, :class.nav_filtros--busca = @busca_aberta, if = @painel == "") {
+            if @aba == "filmes" || @aba == "series" || @aba == "anime" {
+              Filtro(
+                :rotulo = t("ui.genero"), campo = genero, opcoes = @generos, valor = @genero,
+                extra = @grade_contagem, if = @aba != "anime",
+              )
+              Filtro(:rotulo = t("ui.filtrar_por"), campo = ordem, opcoes = @ordens, valor = @ordem)
+              Filtro(
+                :rotulo = t("ui.fonte"),
+                campo = fonte,
+                opcoes = @fontes,
+                valor = @fonte,
+                if = @jf_conectado,
+              )
+            } else if @aba == "favoritos" {
+              Filtro(:rotulo = t("ui.tipo"), campo = tipo, opcoes = @tipos, valor = @tipo)
+              Filtro(
+                :rotulo = t("ui.filtrar_por"),
+                campo = ordem_local,
+                opcoes = @ordens_locais,
+                valor = @ordem_local,
+              )
+            } else if @aba == "assistidos" {
+              Filtro(:rotulo = t("ui.tipo"), campo = tipo, opcoes = @tipos, valor = @tipo)
+              Filtro(
+                :rotulo = t("ui.filtrar_por"),
+                campo = recorte,
+                opcoes = @recortes,
+                valor = @recorte,
+              )
+            }
+          }
+
+          space
+
+          row(class = nav_icones) {
+            if @painel == "" && @aba != "biblioteca" {
+              textinput(
+                class = busca_nav, :placeholder = t("ui.procurar"), if = @busca_aberta,
+                ::value = @query, on_change = set_busca(),
+              )
+              Icone(
+                nome = fechar,
+                lado = 14,
+                :dica = t("ui.fechar_a_busca"),
+                if = @busca_aberta,
+                acao = fechar_busca(),
+              )
+              Icone(nome = busca, :dica = t("ui.procurar"), else, acao = abrir_busca())
+            }
+            Icone(
+              nome = colecao, :dica = t("ui.colecao_de_torrent"), if = @cfg_colecao,
+              :ligado = @painel == "colecao", acao = abrir_painel("colecao"),
+            )
+            Icone(
+              nome = seedbox, dica = "Seedbox", if = @cfg_seedbox,
+              :ligado = @painel == "seedbox", acao = abrir_painel("seedbox"),
+            )
+            Icone(
+              nome = cache,
+              :dica = t("ui.pasta_de_cache"),
+              if = @cfg_botao_cache,
+              acao = abrir_pasta("cache"),
+            )
+            Icone(nome = ajustes, :dica = t("ui.configuracoes"), acao = abrir_painel("ajustes"))
+          }
+        }
+
+        stack(class = preenche) {
+          column(class = preenche) {
+            if @painel == "seedbox" {
+              Seedbox
+            } else if @painel == "colecao" {
+              Colecao
+            } else if @painel == "ajustes" {
+              Ajustes
+            } else if @painel == "atalhos" {
+              Atalhos
+            } else if @painel == "sobre" {
+              Sobre
+            } else if @aba == "biblioteca" {
+              Biblioteca
+            } else {
+              Catalogo
+            }
+          }
+
+          Ficha(if = @show_ficha && @painel == "")
+        }
+
+        row(class = tocando, if = @tocando) {
+          text(@tocando_titulo, class = tocando_titulo)
+          text(@tocando_tempo, class = tocando_tempo)
+          progressbar(:value = @barra_tocando, max = 100, height = 4, width = 220)
+          if @tocando_controles {
+            Icone(
+              nome = voltar_10,
+              lado = 16,
+              :dica = t("ui.voltar_10_segundos"),
+              acao = avancar_player(-10),
+            )
+            Icone(
+              nome = tocar,
+              lado = 16,
+              :dica = t("ui.continuar"),
+              if = @tocando_pausado,
+              acao = pausar_player(),
+            )
+            Icone(nome = pausar, lado = 16, :dica = t("ui.pausar"), else, acao = pausar_player())
+            Icone(
+              nome = avancar_10,
+              lado = 16,
+              :dica = t("ui.avancar_10_segundos"),
+              acao = avancar_player(10),
+            )
+          }
+          Icone(nome = parar, lado = 16, :dica = t("ui.parar"), acao = parar_player())
+        }
       }
 
-      row(class = rz_baixo) {
-        column(class = [rz_canto, rz_sw], on_press = window.resize("sw"))
-        column(class = rz_h, on_press = window.resize("s"))
-        column(class = [rz_canto, rz_se], on_press = window.resize("se"))
+      if !@moldura {
+        container(class = rz_h, anchor = top, on_press = window.resize("n"))
+        container(class = rz_h, anchor = bottom, on_press = window.resize("s"))
+        container(class = rz_v, anchor = left, on_press = window.resize("w"))
+        container(class = rz_v, anchor = right, on_press = window.resize("e"))
+        container(class = rz_nw, anchor = top-left, on_press = window.resize("nw"))
+        container(class = rz_ne, anchor = top-right, on_press = window.resize("ne"))
+        container(class = rz_sw, anchor = bottom-left, on_press = window.resize("sw"))
+        container(class = rz_se, anchor = bottom-right, on_press = window.resize("se"))
       }
     }
   }

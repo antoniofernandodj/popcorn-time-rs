@@ -1,66 +1,33 @@
 component {
-  resources {
-    style(scoped = true) {
-      .linha_doc { spacing: 10; align_y: center; }
-      .chave { width: 150; size: 12; bold: true; color: var(--muted); }
-      .valor { size: 12; color: var(--text-2); }
-    }
-  }
-
-  column(class = conteudo) {
-    column(class = cabecalho) {
-      text(class = titulo, content = "Sobre")
-      text(class = subtitulo, content = "o mapa deste projeto")
-    }
-
-    column(class = painel) {
-      row(class = linha_doc) {
-        text(class = chave, content = "src/main.rs")
+  stack(class = preenche) {
+    scrollable(class = preenche) {
+      column(class = pagina) {
+        text(t("ui.sobre"), class = cfg_titulo)
+        text(t("ui.popcorn_time_rs"), class = pagina_secao)
         text(
-          class = valor,
-          content = "a casca: runner, cromo da janela, storage",
+          t("ui.um_cliente_de_midia_em_rust"),
+          class = pagina_texto,
         )
-      }
-
-      row(class = linha_doc) {
-        text(class = chave, content = "views/app.gv")
+        text(t("ui.catalogo"), class = pagina_secao)
         text(
-          class = valor,
-          content = "a janela: titlebar própria, sidebar e roteador",
+          t("ui.o_seu_servidor_jellyfin_e_os"),
+          class = pagina_texto,
         )
-      }
-
-      row(class = linha_doc) {
-        text(class = chave, content = "views/components/")
+        text(t("ui.torrents"), class = pagina_secao)
         text(
-          class = valor,
-          content = "pedaços reutilizáveis, com contrato em props",
+          t("ui.o_motor_e_o_librqbit_embutido"),
+          class = pagina_texto,
         )
-      }
-
-      row(class = linha_doc) {
-        text(class = chave, content = "views/scripts/")
-
+        text(t("ui.reproducao"), class = pagina_secao)
         text(
-          class = valor,
-          content = "o app (navegação) e os Models (dados), em Luau",
-        )
-      }
-
-      row(class = linha_doc) {
-        text(class = chave, content = "views/styles/")
-        text(
-          class = valor,
-          content = "theme.json (tema do iced) e app.gss (classes)",
+          t("ui.o_video_abre_no_vlc_ou"),
+          class = pagina_texto,
         )
       }
     }
 
-    text(
-      """
-        salve qualquer .gv ou .gss com o app aberto: o hot-reload aplica na hora
-      """,
-      class = apagado,
-    )
+    container(class = fechar, anchor = top-right, padding = "14 21 0 0", on_press = voltar()) {
+      svg(source = "views/assets/icones/fechar.svg", width = 18, height = 18, class = icone)
+    }
   }
 }

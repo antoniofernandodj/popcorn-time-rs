@@ -1,0 +1,29 @@
+/* Os quatro temas declaram os mesmos tokens. */
+:root {
+  --background: #2C3E50;
+  --text: #ECF0F1;
+  --primary: #1ABC9C;
+  --success: #28C346;
+  --danger: #D8453B;
+  --warning: #E8A33D;
+  --barra: #233140;
+  --titulo: #FFFFFF;
+  --texto: #D5DBDF;
+  --apagado: #95A5A6;
+  --fraco: #7F8C8D;
+  --campo: #3E5368;
+  --linha: #43586D;
+  --botao: #16A085;
+  --botao_hover: #1ABC9C;
+  --botao_texto: #FFFFFF;
+  --marcado: #1F5F63;
+  --icone: #BDC3C7;
+  --realce: #1ABC9C;
+  --pilula: #16A085;
+  --menu: #34495E;
+  --menu_item: #1ABC9C;
+  --menu_texto: #FFFFFF;
+  --sombra: #00000080;
+  --cartao: #34495E;
+  --estrela: #F5C518;
+}

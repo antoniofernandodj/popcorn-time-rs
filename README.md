@@ -2,19 +2,22 @@
 
 Cliente desktop de mídia em Rust. A interface usa
 [glacier-ui](https://github.com/antoniofernandodj/glacier-ui): telas em `.gv`,
-estilo em `.gss` e comportamento em Luau. O app é **genérico**: ele não embute
-provedores de conteúdo nem busca catálogos automaticamente.
+estilo em `.gss` e comportamento em Luau.
 
-## Status do MVP
+- **Catálogo**: Filmes, Séries e Anime, com gêneros, ordem e busca. A fonte é o seu
+  servidor [Jellyfin](https://jellyfin.org); sem ele, o que o Internet Archive marca
+  como domínio público.
+- **Assistir**: no VLC (ou no mpv), com legenda, faixa de áudio e retomada. No
+  Jellyfin, a posição e o "assistido" voltam para o servidor.
+- **Favoritos e Assistidos**: guardados aqui e, no que é do Jellyfin, também lá.
+- **Seedbox**: torrents (`librqbit`) e downloads HTTP, com pausa e retomada; dá para
+  assistir enquanto baixa.
+- **Coleção de torrents**: guarda magnets e `.torrent`, e procura no Internet Archive.
+- **Biblioteca**: os vídeos da sua pasta e o que foi baixado.
+- **Configurações**: temas, idioma, abas, legendas, conexão, pastas, backup e
+  controle remoto por JSON-RPC.
 
-- Catálogo local com busca, filtros de tipo/gênero e detalhes.
-- Biblioteca local com reprodução via `mpv`.
-- Torrents via `rqbit` externo: adicionar magnet/URL/arquivo, parar e listar
-  entradas persistidas.
-- Ajustes, tema escuro e janela sem moldura.
-
-Requisitos opcionais no `PATH`: `mpv` para reprodução e `rqbit` para torrents.
-Sem eles a interface funciona e os erros aparecem como toast.
+Requisito: `vlc` no `PATH`. O player se troca em Configurações ou na própria ficha.
 
 ```
 cargo run
@@ -23,26 +26,38 @@ cargo run
 ## O mapa
 
 ```
-src/main.rs                     runner e pontes Rust→Luau
+src/
+├── main.rs                     sobe o runner, a bandeja e instala a ponte
+├── services.rs                 a ponte Rust→Luau, um global por domínio
+├── player.rs                   VLC ou mpv: posição, pausa, faixas
+├── torrents.rs                 o motor BitTorrent
+├── stream.rs                   HTTP em 127.0.0.1: torrent ou Jellyfin → player
+├── jellyfin.rs                 a credencial, que só vai ao servidor dela
+├── downloads.rs                downloads HTTP retomáveis
+├── imagens.rs                  capas e fundos: baixa, recorta, desfoca, guarda
+├── remoto.rs                   o controle remoto (JSON-RPC com senha)
+└── biblioteca.rs               varredura dos vídeos locais
 views/
-├── app.gv                      janela, titlebar própria, sidebar e roteador
-├── home.gv                     hero, destaque e navegação rápida
-├── catalogo.gv                 busca, filtros e detalhe
-├── biblioteca.gv               arquivos locais
-├── torrents.gv                 adicionar/acompanhar fontes torrent
-├── config.gv                   player, motor e biblioteca
-├── sobre.gv                    mapa do projeto
-├── components/
-│   ├── nav_item.gv             item de sidebar, com contrato em props
-│   └── media_card.gv           cartão de título/pôster
+├── app.gv                      janela, titlebar, abas, atalhos, barra do player
+├── catalogo.gv ficha.gv        a grade e a ficha (filme e série)
+├── biblioteca.gv seedbox.gv colecao.gv ajustes.gv atalhos.gv sobre.gv
+├── components/                 icone, capa, filtro, escolha, caixa, faixa…
+├── assets/                     ícones (SVG) e fontes
+├── locales/                    pt-BR.json e en.json
 ├── scripts/
-│   ├── app.luau                estado global, filtros, player e torrents
-│   ├── handlers/nav.luau       navegação
-│   ├── models/                  Model puro: catálogo, biblioteca, torrents
-│   └── glacier.d.luau          tipos dos globais do motor (só para o luau-lsp)
-└── styles/
-    ├── theme.json              tema do iced (cores base dos widgets)
-    └── app.gss                 tokens :root + as classes compartilhadas
+│   ├── app.luau                `init`: semeia o ctx e liga o acompanhamento
+│   ├── handlers/               as ações de cada tela
+│   ├── models/                 puros: archive, jellyfin, ficha, histórico, ajustes…
+│   └── glacier.d.luau          tipos dos globais do motor e da ponte
+└── styles/                     app.gss (classes) e um .gss de cores por tema
+```
+
+## Testes
+
+```
+cargo test          # motor, stream, downloads e player, sem rede
+glacier test        # models, handlers e telas
+PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 ```
 
 ## Como as peças se ligam
@@ -51,8 +66,19 @@ views/
   entram por `link(rel = import)` e são carregados em cascata.
 - **Model/View/Handler.** Os dados ficam em `scripts/models/*.luau`; as telas
   em `views/*.gv`; as ações e o estado global em `scripts/app.luau`.
-- **Pontes específicas em Rust.** `src/services.rs` expõe o global Luau `media`
-  para `mpv` e `rqbit`. Não há shell genérico exposto ao script.
+- **Pontes específicas em Rust.** Cada global cobre um domínio; não há shell
+  genérico exposto ao script. Nada ali espera a rede: o script pede, e um
+  `every(1000, …)` lê o estado de volta.
+- **O Internet Archive vai por HTTP.** Os torrents dele dependem de webseed, que o
+  `librqbit` não tem, e costumam ficar sem peers. Baixar um pela Coleção busca o
+  mesmo vídeo direto do site.
+- **O token do Jellyfin não sai do app.** O player abre um endereço local, e o
+  `stream.rs` põe a credencial no pedido ao servidor.
+- **Argumento de ação vai entre aspas**: `abrir_painel("ajustes")`. Sem elas o Glacier
+  procura a chave `ajustes` no contexto e o handler recebe `nil`.
+- **Uma cor nova entra em todos os temas.** Cada `.gss` de tema declara os mesmos
+  tokens; o `app.gss` só usa `var(--…)`.
+- **Não chame um global de `media`.** Esse nome é do Glacier (viewport).
 - **Onde fica cada estilo.** Classe usada por mais de um template vai no
   `app.gss`; classe de um template só vai no `style(scoped = true)` dele.
 
@@ -60,7 +86,7 @@ views/
 
 | Onde | Relativo a |
 |---|---|
-| `link(rel = theme)`, `link(rel = stylesheet)` | o diretório de onde o app roda (a raiz do projeto) |
+| `link(rel = style)`, `link(rel = stylesheet)` | o diretório de onde o app roda (a raiz do projeto) |
 | `link(rel = import)` | o próprio `.gv` que importa |
 | `script(src = "…")` | o próprio `.gv` |
 | `require("…")` no Luau | o arquivo `.luau` que chama |
@@ -71,16 +97,16 @@ views/
 é o `app(...)`. O que descreve a janela e o aplicativo mora nele:
 
 ```
-app(id = …, remember_geometry = true, size = "980 640", min_size = "560 420",
-    decorations = false) {
+app(id = …, remember_geometry = true, size = [1280, 800], min_size = [900, 560]) {
   resources { … }          // tema, folhas .gss, componentes globais
   screen(name = app, initial = true, title = "…") { … }
 }
 ```
 
-- **`size`, `min_size`, `decorations`** são da janela principal, e ficam no `app`.
+- **`size` e `min_size`** são da janela principal, e ficam no `app`.
   O **`title`** é da `screen` e acompanha a navegação (recarrega a quente).
-- **`decorations = false`** troca a titlebar do SO pela que o template desenha.
+- **A moldura** é decidida em `main.rs`, que lê "Moldura nativa" das configurações
+  antes de abrir a janela; sem ela, o template desenha a titlebar.
   As ações `window:*` do `app.gv` são built-in do motor: não há handler para
   elas no Luau.
 - **`id`** dá nome ao diretório de dados (`~/.local/share/<id>`,
@@ -94,9 +120,8 @@ app(id = …, remember_geometry = true, size = "980 640", min_size = "560 420",
 
 ## A janela sem decoração
 
-O motor não empilha camadas, então a moldura de 5px que dá as alças de
-redimensionar é montada como **linha de cima / faixa do meio / linha de baixo**.
-Cada alça declara o próprio `cursor` e a direção (`window:resize:nw`, `:n`, …).
+As alças de redimensionar são faixas finas ancoradas nas bordas, por cima da tela.
+Cada uma declara o próprio `cursor` e a direção (`window.resize("nw")`, `"n"`, …).
 
 ## Templates: `app`, `screen` e `component`
 
@@ -115,13 +140,9 @@ e o resto é o layout.
 
 ## `props`: o contrato de um componente
 
-`components/nav_item.gv` e `components/stat_card.gv` declaram as props que
+Os arquivos de `components/` declaram as props que
 aceitam, com default para as opcionais. Uma prop ausente e sem default vale
-string vazia — por isso `destaque` (default `""`) nunca casa com `"1"` quando
-não é passada.
-
-O `nav_item` recebe a rota atual de fora (`ativo="{view}"`) em vez de ler o
-contexto global por conta própria: ele só compara o que recebeu.
+string vazia.
 
 ## Controle de fluxo
 
@@ -176,10 +197,8 @@ filho direto), `.lista text` (descendente), `*`. Um composto fica logo acima do
 seu tier na escada (`row.x` vence `.x`), e `+`, `~` e `[attr]` são erro de
 parse. `glacier docs sintaxe` tem a gramática inteira.
 
-Os tokens em `:root` são a fonte única da paleta, e `var()` atravessa
-stylesheets — os mesmos nomes resolvem dentro dos `style(scoped)` dos
-templates. O `theme.json` é outra coisa: é o tema do iced, as cores base dos
-widgets.
+Os tokens em `:root` do tema ativo são a fonte única da paleta, e `var()`
+atravessa stylesheets. `set_style("claro")` troca o tema com o app aberto.
 
 Num `button`, `background` é o **fundo** e `color` é o texto, como no resto.
 

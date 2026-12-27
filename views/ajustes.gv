@@ -1,0 +1,755 @@
+component {
+  resources {
+    link(rel = import, href = "components/escolha.gv", as = Escolha)
+    link(rel = import, href = "components/caixa.gv", as = Caixa)
+    link(rel = import, href = "components/icone.gv", as = Icone)
+  }
+
+  stack(class = preenche) {
+    scrollable(class = preenche) {
+      column(class = vao) {
+        row(class = cfg_secao, height = 54) {
+          column(class = cfg_lado, padding = "12 0 0 64") {
+            text(t("ui.configuracoes"), class = cfg_titulo)
+          }
+          container(class = cfg_risco_v)
+          row(class = cfg_grupo, spacing = 26, padding = "10 0 0 38") {
+            Icone(
+              nome = teclado,
+              lado = 24,
+              :dica = t("ui.atalhos_de_teclado"),
+              acao = abrir_painel("atalhos"),
+            )
+            Icone(nome = info, lado = 22, :dica = t("ui.sobre"), acao = abrir_painel("sobre"))
+          }
+        }
+        row(class = cfg_secao) {
+          column(class = cfg_lado, padding = "24 8 0 64") {
+            text(t("ui.interface_do_usuario"), class = cfg_nome)
+          }
+          container(class = cfg_risco_v)
+          column(class = cfg_corpo) {
+            column(class = cfg_campos) {
+              row(class = cfg_linha) {
+                text(t("ui.tema"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(campo = tema, opcoes = @op_tema, valor = @cfg_tema, largura = 158)
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.tela_inicial"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(
+                    campo = tela_inicial,
+                    opcoes = @op_tela,
+                    valor = @cfg_tela_inicial,
+                    largura = 158,
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.abas"), class = cfg_rotulo)
+                row(class = cfg_grupo, spacing = 26) {
+                  Caixa(campo = aba_filmes, :rotulo = t("ui.filmes"), ligada = @cfg_aba_filmes)
+                  Caixa(campo = aba_series, :rotulo = t("ui.series"), ligada = @cfg_aba_series)
+                  Caixa(campo = aba_anime, :rotulo = t("ui.anime"), ligada = @cfg_aba_anime)
+                  Caixa(
+                    campo = aba_favoritos,
+                    :rotulo = t("ui.favoritos"),
+                    ligada = @cfg_aba_favoritos,
+                  )
+                  Caixa(
+                    campo = aba_assistidos,
+                    :rotulo = t("ui.assistidos"),
+                    ligada = @cfg_aba_assistidos,
+                  )
+                  Caixa(
+                    campo = aba_biblioteca,
+                    :rotulo = t("ui.biblioteca"),
+                    ligada = @cfg_aba_biblioteca,
+                  )
+                }
+              }
+              Caixa(
+                campo = mostrar_nota,
+                :rotulo = t("ui.mostrar_avaliacao_nas_capas"),
+                ligada = @cfg_mostrar_nota,
+              )
+              Caixa(
+                campo = favorito_sempre,
+                :rotulo = t("ui.mostrar_sempre_o_favorito_sobre_as"),
+                ligada = @cfg_favorito_sempre,
+              )
+              Caixa(
+                campo = abrir_seedbox,
+                :rotulo = t("ui.abrir_o_seedbox_quando_um_download"),
+                ligada = @cfg_abrir_seedbox,
+              )
+              Caixa(
+                campo = busca_aberta,
+                :rotulo = t("ui.campo_de_busca_sempre_expandido"),
+                ligada = @cfg_busca_aberta,
+              )
+              row(class = cfg_linha) {
+                text(t("ui.filtros_padrao"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(
+                    campo = lembrar_filtros,
+                    opcoes = @op_filtros,
+                    valor = @cfg_lembrar_filtros,
+                    largura = 158,
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.itens_assistidos"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(
+                    campo = assistidos_modo,
+                    opcoes = @op_assistidos,
+                    valor = @cfg_assistidos_modo,
+                    largura = 158,
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.a_serie_abre_em"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(
+                    campo = serie_abre,
+                    opcoes = @op_serie,
+                    valor = @cfg_serie_abre,
+                    largura = 158,
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.tamanho_do_poster"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(
+                    campo = capa_tamanho,
+                    opcoes = @op_capa,
+                    valor = @cfg_capa_tamanho,
+                    largura = 72,
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.transparencia"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(
+                    campo = transparencia,
+                    opcoes = @op_transparencia,
+                    valor = @cfg_transparencia,
+                    largura = 100,
+                  )
+                }
+              }
+              Caixa(
+                campo = moldura_nativa,
+                :rotulo = t("ui.moldura_nativa_da_janela"),
+                ligada = @cfg_moldura_nativa,
+              )
+              Caixa(
+                campo = sempre_visivel,
+                :rotulo = t("ui.sempre_visivel"),
+                ligada = @cfg_sempre_visivel,
+              )
+              Caixa(
+                campo = bandeja,
+                :rotulo = t("ui.minimizar_para_a_bandeja"),
+                ligada = @cfg_bandeja,
+              )
+              Caixa(
+                campo = festejar,
+                :rotulo = t("ui.festejar_varios_eventos"),
+                ligada = @cfg_festejar,
+              )
+              text(
+                t("ui.moldura_sempre_visivel_e_bandeja_valem"),
+                class = cfg_dica,
+              )
+            }
+          }
+        }
+
+        row(class = cfg_secao) {
+          column(class = cfg_lado, padding = "24 8 0 64") {
+            text(t("ui.idioma"), class = cfg_nome)
+          }
+          container(class = cfg_risco_v)
+          column(class = cfg_corpo) {
+            container(class = cfg_risco)
+            column(class = cfg_campos) {
+              row(class = cfg_linha) {
+                text(t("ui.idioma_padrao"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(campo = idioma, opcoes = @op_idioma, valor = @cfg_idioma, largura = 158)
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.traducao_do_titulo"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(
+                    campo = titulos,
+                    opcoes = @op_titulos,
+                    valor = @cfg_titulos,
+                    largura = 178,
+                  )
+                }
+              }
+              text(
+                t("ui.sinopses_posteres_e_nomes_de_episodios"),
+                class = cfg_dica,
+              )
+            }
+          }
+        }
+
+        row(class = cfg_secao) {
+          column(class = cfg_lado, padding = "24 8 0 64") {
+            text(t("ui.legendas"), class = cfg_nome)
+          }
+          container(class = cfg_risco_v)
+          column(class = cfg_corpo) {
+            container(class = cfg_risco)
+            column(class = cfg_campos) {
+              row(class = cfg_linha) {
+                text(t("ui.idioma_da_legenda"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(
+                    campo = legenda_idioma,
+                    opcoes = @op_faixa,
+                    valor = @cfg_legenda_idioma,
+                    largura = 158,
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.chave_da_api"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 427,
+                    ::value = @cfg_os_chave,
+                    secure = true,
+                    on_change = digitar("os_chave"),
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.nome_de_usuario"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 427,
+                    ::value = @cfg_os_usuario,
+                    on_change = digitar("os_usuario"),
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.senha"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 427,
+                    ::value = @cfg_os_senha,
+                    secure = true,
+                    on_change = digitar("os_senha"),
+                  )
+                }
+              }
+              row(class = cfg_grupo) {
+                text(
+                  t("ui.conecte_ao_opensubtitles_com_para_procurar"),
+                  class = cfg_dica,
+                )
+                container(
+                  class = cfg_ligacao,
+                  on_press = abrir_site("https://www.opensubtitles.com/consumers"),
+                ) {
+                  text(t("ui.criar_uma_chave"), class = cfg_link)
+                }
+              }
+            }
+          }
+        }
+
+        row(class = cfg_secao) {
+          column(class = cfg_lado, padding = "24 8 0 64") {
+            text(t("ui.reproducao"), class = cfg_nome)
+          }
+          container(class = cfg_risco_v)
+          column(class = cfg_corpo) {
+            container(class = cfg_risco)
+            column(class = cfg_campos) {
+              row(class = cfg_linha) {
+                text(t("ui.player"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(campo = player, opcoes = @op_player, valor = @cfg_player, largura = 158)
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.idioma_do_audio"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(
+                    campo = audio_idioma,
+                    opcoes = @op_faixa,
+                    valor = @cfg_audio_idioma,
+                    largura = 158,
+                  )
+                }
+              }
+              Caixa(
+                campo = tela_cheia,
+                :rotulo = t("ui.sempre_comece_a_reproduzir_em_tela"),
+                ligada = @cfg_tela_cheia,
+              )
+              Caixa(
+                campo = proximo_auto,
+                :rotulo = t("ui.reproduzir_o_proximo_episodio_automaticamente"),
+                ligada = @cfg_proximo_auto,
+              )
+              Caixa(
+                campo = passthrough,
+                :rotulo = t("ui.permitir_passthrough_de_audio"),
+                ligada = @cfg_passthrough,
+              )
+            }
+          }
+        }
+
+        row(class = cfg_secao) {
+          column(class = cfg_lado, padding = "24 8 0 64") {
+            text(t("ui.recursos"), class = cfg_nome)
+          }
+          container(class = cfg_risco_v)
+          column(class = cfg_corpo) {
+            container(class = cfg_risco)
+            column(class = cfg_campos) {
+              Caixa(campo = colecao, :rotulo = t("ui.colecao_de_torrent"), ligada = @cfg_colecao)
+              Caixa(campo = seedbox, :rotulo = t("ui.seedbox"), ligada = @cfg_seedbox)
+              Caixa(
+                campo = botao_cache,
+                :rotulo = t("ui.botao_da_pasta_de_cache"),
+                ligada = @cfg_botao_cache,
+              )
+            }
+          }
+        }
+
+        row(class = cfg_secao) {
+          column(class = cfg_lado, padding = "24 8 0 64") {
+            text(t("ui.controle_remoto"), class = cfg_nome)
+          }
+          container(class = cfg_risco_v)
+          column(class = cfg_corpo) {
+            container(class = cfg_risco)
+            column(class = cfg_campos) {
+              Caixa(
+                campo = remoto,
+                :rotulo = t("ui.ativar_o_controle_remoto"),
+                ligada = @cfg_remoto,
+              )
+              if @cfg_remoto {
+                row(class = cfg_linha) {
+                  text(t("ui.porta"), class = cfg_rotulo)
+                  row(class = cfg_grupo) {
+                    textinput(
+                      class = cfg_campo,
+                      width = 187,
+                      ::value = @cfg_remoto_porta,
+                      on_change = digitar("remoto_porta"),
+                    )
+                  }
+                }
+                row(class = cfg_linha) {
+                  text(t("ui.nome_de_usuario"), class = cfg_rotulo)
+                  row(class = cfg_grupo) {
+                    textinput(
+                      class = cfg_campo,
+                      width = 427,
+                      ::value = @cfg_remoto_usuario,
+                      on_change = digitar("remoto_usuario"),
+                    )
+                  }
+                }
+                row(class = cfg_linha) {
+                  text(t("ui.senha"), class = cfg_rotulo)
+                  row(class = cfg_grupo) {
+                    textinput(
+                      class = cfg_campo,
+                      width = 427,
+                      ::value = @cfg_remoto_senha,
+                      secure = true,
+                      on_change = digitar("remoto_senha"),
+                    )
+                  }
+                }
+                text(@remoto_status, class = cfg_dica)
+              }
+            }
+          }
+        }
+
+        row(class = cfg_secao) {
+          column(class = cfg_lado, padding = "24 8 0 64") {
+            text(t("ui.servidores"), class = cfg_nome)
+          }
+          container(class = cfg_risco_v)
+          column(class = cfg_corpo) {
+            container(class = cfg_risco)
+            column(class = cfg_campos) {
+              row(class = cfg_linha) {
+                text(t("ui.fonte"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(campo = fonte, opcoes = @op_fonte, valor = @cfg_fonte, largura = 200)
+                }
+              }
+              if @jf_conectado {
+                row(class = cfg_linha) {
+                  text(t("ui.jellyfin"), class = cfg_rotulo)
+                  row(class = cfg_grupo) {
+                    text(@jf_status, class = caixa_rotulo)
+                    button(t("ui.sair"), class = botao, on_click = jf_sair())
+                  }
+                }
+              } else {
+                row(class = cfg_linha) {
+                  text(t("ui.jellyfin"), class = cfg_rotulo)
+                  row(class = cfg_grupo) {
+                    textinput(
+                      class = cfg_campo,
+                      width = 515,
+                      ::value = @cfg_jf_url,
+                      placeholder = "http://192.168.0.10:8096",
+                      on_change = digitar("jf_url"),
+                    )
+                  }
+                }
+                row(class = cfg_linha) {
+                  text(t("ui.nome_de_usuario"), class = cfg_rotulo)
+                  row(class = cfg_grupo) {
+                    textinput(
+                      class = cfg_campo,
+                      width = 427,
+                      ::value = @cfg_jf_usuario,
+                      on_change = digitar("jf_usuario"),
+                    )
+                  }
+                }
+                row(class = cfg_linha) {
+                  text(t("ui.senha"), class = cfg_rotulo)
+                  row(class = cfg_grupo) {
+                    textinput(
+                      class = cfg_campo,
+                      width = 427,
+                      ::value = @jf_senha,
+                      secure = true,
+                      on_submit = jf_entrar(),
+                    )
+                    button(t("ui.entrar"), class = botao, on_click = jf_entrar())
+                  }
+                }
+                text(@jf_erro, class = cfg_erro, if = @jf_erro != "")
+              }
+              text(
+                t("ui.o_jellyfin_e_o_seu_servidor"),
+                class = cfg_dica,
+              )
+            }
+          }
+        }
+
+        row(class = cfg_secao) {
+          column(class = cfg_lado, padding = "24 8 0 64") {
+            text(t("ui.conexao"), class = cfg_nome)
+          }
+          container(class = cfg_risco_v)
+          column(class = cfg_corpo) {
+            container(class = cfg_risco)
+            column(class = cfg_campos) {
+              row(class = cfg_linha) {
+                text(t("ui.torrents_ativos"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 187,
+                    ::value = @cfg_torrents_ativos,
+                    on_change = digitar("torrents_ativos"),
+                  )
+                  text(t("ui.0_sem_limite"), class = cfg_dica)
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.limite_de_conexao"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 187,
+                    ::value = @cfg_peers,
+                    on_change = digitar("peers"),
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.velocidade_max"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 83,
+                    ::value = @cfg_baixar_max,
+                    :placeholder = t("ui.baixar"),
+                    on_change = digitar("baixar_max"),
+                  )
+                  textinput(
+                    class = cfg_campo,
+                    width = 83,
+                    ::value = @cfg_enviar_max,
+                    :placeholder = t("ui.enviar"),
+                    on_change = digitar("enviar_max"),
+                  )
+                  Escolha(campo = unidade, opcoes = @op_unidade, valor = @cfg_unidade, largura = 72)
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.taxa_geral"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  text(@taxa, class = caixa_rotulo)
+                  text(@trafego, class = cfg_dica)
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.porta_para_transmissao"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 187,
+                    ::value = @cfg_porta,
+                    on_change = digitar("porta"),
+                  )
+                  text(t("ui.0_aleatorio"), class = cfg_dica)
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.servidor_proxy"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 427,
+                    ::value = @cfg_proxy,
+                    :placeholder = t("ui.socks5_host_porta_127_0_0"),
+                    on_change = digitar("proxy"),
+                  )
+                }
+              }
+              text(
+                t("ui.limite_de_conexao_porta_e_proxy"),
+                class = cfg_dica,
+              )
+            }
+          }
+        }
+
+        row(class = cfg_secao) {
+          column(class = cfg_lado, padding = "24 8 0 64") {
+            text(t("ui.cache"), class = cfg_nome)
+          }
+          container(class = cfg_risco_v)
+          column(class = cfg_corpo) {
+            container(class = cfg_risco)
+            column(class = cfg_campos) {
+              row(class = cfg_linha) {
+                text(t("ui.diretorio_do_cache"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 515,
+                    ::value = @cfg_cache,
+                    on_change = digitar("cache"),
+                  )
+                  Icone(
+                    nome = arquivo,
+                    lado = 17,
+                    :dica = t("ui.escolher_a_pasta"),
+                    acao = escolher_pasta("cache"),
+                  )
+                  Icone(
+                    nome = cache,
+                    lado = 17,
+                    :dica = t("ui.abrir_a_pasta"),
+                    acao = abrir_pasta("cache"),
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text("", class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  button(t("ui.limpar_agora"), class = botao, on_click = limpar_cache_agora())
+                }
+              }
+              Caixa(
+                campo = limpar_cache,
+                :rotulo = t("ui.limpar_o_cache_ao_fechar_o"),
+                ligada = @cfg_limpar_cache,
+              )
+              row(class = cfg_linha) {
+                text(t("ui.ao_remover_do_seedbox"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  Escolha(
+                    campo = apagar_ao_remover,
+                    opcoes = @op_apagar,
+                    valor = @cfg_apagar_ao_remover,
+                    largura = 158,
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.pasta_de_downloads"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 515,
+                    ::value = @cfg_downloads,
+                    on_change = digitar("downloads"),
+                  )
+                  Icone(
+                    nome = arquivo,
+                    lado = 17,
+                    :dica = t("ui.escolher_a_pasta"),
+                    acao = escolher_pasta("downloads"),
+                  )
+                  Icone(
+                    nome = cache,
+                    lado = 17,
+                    :dica = t("ui.abrir_a_pasta"),
+                    acao = abrir_pasta("downloads"),
+                  )
+                }
+              }
+              row(class = cfg_linha) {
+                text(t("ui.pasta_de_videos"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 515,
+                    ::value = @cfg_videos,
+                    on_change = digitar("videos"),
+                  )
+                  Icone(
+                    nome = arquivo,
+                    lado = 17,
+                    :dica = t("ui.escolher_a_pasta"),
+                    acao = escolher_pasta("videos"),
+                  )
+                  Icone(
+                    nome = cache,
+                    lado = 17,
+                    :dica = t("ui.abrir_a_pasta"),
+                    acao = abrir_pasta("videos"),
+                  )
+                }
+              }
+            }
+          }
+        }
+
+        row(class = cfg_secao) {
+          column(class = cfg_lado, padding = "24 8 0 64") {
+            text(t("ui.banco_de_dados"), class = cfg_nome)
+          }
+          container(class = cfg_risco_v)
+          column(class = cfg_corpo) {
+            container(class = cfg_risco)
+            column(class = cfg_campos) {
+              row(class = cfg_linha) {
+                text(t("ui.diretorio"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  text(@banco, class = caixa_rotulo)
+                  Icone(
+                    nome = importar,
+                    lado = 17,
+                    :dica = t("ui.importar"),
+                    acao = importar_dados(),
+                  )
+                  Icone(
+                    nome = exportar,
+                    lado = 17,
+                    :dica = t("ui.exportar"),
+                    acao = exportar_dados(),
+                  )
+                  Icone(
+                    nome = banco,
+                    lado = 17,
+                    :dica = t("ui.abrir_a_pasta"),
+                    acao = abrir_pasta("banco"),
+                  )
+                }
+              }
+            }
+          }
+        }
+
+        column(class = cfg_rodape) {
+          flow(class = cfg_botoes, row_spacing = 10) {
+            row(class = botao_icone, on_press = reconstruir_favoritos()) {
+              svg(
+                source = "views/assets/icones/ferramenta.svg",
+                width = 12,
+                height = 12,
+                class = botao_svg,
+              )
+              text(t("ui.reconstruir_os_favoritos"), class = botao_rotulo)
+            }
+            row(class = botao_icone, on_press = limpar_favoritos()) {
+              svg(
+                source = "views/assets/icones/lixeira.svg",
+                width = 12,
+                height = 12,
+                class = botao_svg,
+              )
+              text(t("ui.limpar_os_favoritos"), class = botao_rotulo)
+            }
+            row(class = botao_icone, on_press = limpar_assistidos()) {
+              svg(
+                source = "views/assets/icones/lixeira.svg",
+                width = 12,
+                height = 12,
+                class = botao_svg,
+              )
+              text(t("ui.limpar_os_assistidos"), class = botao_rotulo)
+            }
+            row(class = botao_icone, on_press = restaurar_ajustes()) {
+              svg(
+                source = "views/assets/icones/atualizar.svg",
+                width = 12,
+                height = 12,
+                class = botao_svg,
+              )
+              text(t("ui.voltar_as_configuracoes_iniciais"), class = botao_rotulo)
+            }
+            row(class = botao_icone, on_press = redefinir_tudo()) {
+              svg(
+                source = "views/assets/icones/atualizar.svg",
+                width = 12,
+                height = 12,
+                class = botao_svg,
+              )
+              text(t("ui.redefinir_tudo"), class = botao_rotulo)
+            }
+          }
+        }
+      }
+    }
+
+    container(
+      class = fechar,
+      anchor = top-right,
+      padding = "14 21 0 0",
+      on_press = fechar_painel(),
+    ) {
+      svg(source = "views/assets/icones/fechar.svg", width = 18, height = 18, class = icone)
+    }
+  }
+}

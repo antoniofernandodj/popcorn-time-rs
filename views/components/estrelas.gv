@@ -1,0 +1,21 @@
+component {
+  props {
+    prop(name = meias)
+    prop(name = dica)
+  }
+
+  stack(width = 91, height = 16, tooltip = @dica, if = @meias > 0) {
+    svg(
+      source = "views/assets/icones/estrelas_10.svg",
+      width = 91,
+      height = 16,
+      class = estrela_vazia,
+    )
+    svg(
+      source = "views/assets/icones/estrelas_{meias}.svg",
+      width = 91,
+      height = 16,
+      class = estrela_cheia,
+    )
+  }
+}

@@ -1,103 +1,41 @@
 component {
   resources {
-    link(rel = import, href = "components/media_card.gv", as = MediaCard)
+    link(rel = import, href = "components/capa.gv", as = Capa)
   }
 
-  stack(width = fill, height = fill) {
-    column(class = conteudo) {
-      column(class = cabecalho) {
-        text(class = titulo, content = "Catálogo")
-        text(
-          class = subtitulo,
-          content = "biblioteca local e fontes declaradas manualmente",
-        )
-      }
-
-      row(class = toolbar) {
-        textinput(
-          class = busca,
-          placeholder = "Buscar por título, gênero ou ano…",
-          ::value = @query,
-          on_change = set_busca(),
-        )
-
-        select(
-          class = filtro,
-          ::options = @categories,
-          ::value = @category,
-          on_change = set_category(),
-        )
-
-        select(
-          class = filtro,
-          ::options = @genres,
-          ::value = @genre,
-          on_change = set_genre(),
-        )
-      }
-
-      row(class = result_bar) {
-        text(class = apagado, content = "{catalogo_count} títulos")
-        space
-        button("Limpar filtros", class = btn_ghost, on_click = limpar_filtros())
-      }
-
-      scrollable(width = fill, height = fill) {
-        column(width = fill, spacing = 16) {
-          flow(class = catalog_flow) {
-            each @catalogo as item {
-              MediaCard(
-                item = @item,
-                :ativo = @show_detail && @detalhe.id == @item.id,
-                acao = abrir(@item.id),
-              )
-            }
-          }
-
-          container(class = empty, if = @catalogo_count == 0) {
-            column(class = empty_body) {
-              text(class = empty_title, content = "Nenhum título encontrado")
-              text(
-                class = subtitulo,
-                content = "Ajuste a busca ou adicione fontes locais nas configurações.",
-              )
-            }
-          }
+  scrollable(class = grade_rolagem) {
+    column(class = grade) {
+      flow(class = capas, row_spacing = 19, if = len(@grade) > 0) {
+        each @grade as item (key = uid) {
+          Capa(
+            item = @item, largura = @capa_l, altura = @capa_a, nota = @cfg_mostrar_nota,
+            coracao = @cfg_favorito_sempre,
+          )
         }
       }
-    }
 
-    container(class = detail_overlay, if = @show_detail) {
-      column(class = detail) {
-        row(class = detail_top) {
-          container(class = detail_poster, :background = @detalhe.color) {
-            text(class = detail_poster_text, content = "{detalhe.title}")
-          }
-
-          column(class = detail_info) {
-            text(class = detail_title, content = "{detalhe.title}")
-            text(
-              class = detail_meta,
-              content = "{detalhe.year} • {detalhe.kind} • {detalhe.duration} • nota {detalhe.rating}",
-            )
-            text(class = detail_desc, content = "{detalhe.description}")
-            row(class = actions) {
-              button(
-                "Reproduzir",
-                class = btn_primario,
-                if = @detalhe.source != "",
-                on_click = reproduzir_detalhe(),
-              )
-              button(
-                "Sem fonte local",
-                class = btn_ghost,
-                if = @detalhe.source == "",
-                on_click = fechar_detalhe(),
-              )
-              button("Fechar", class = btn_ghost, on_click = fechar_detalhe())
-            }
-          }
+      if @grade_erro != "" {
+        column(class = mensagem) {
+          text(@grade_erro, class = mensagem_dica)
+          button(t("ui.tentar_de_novo"), class = botao, on_click = tentar_de_novo())
         }
+      } else if @grade_carregando {
+        column(class = mensagem, if = len(@grade) == 0) {
+          spinner(size = 40)
+        }
+      } else if len(@grade) == 0 {
+        column(class = mensagem) {
+          text(t("ui.nada_por_aqui"), class = mensagem_texto)
+        }
+      }
+
+      row(class = mais, if = @grade_mais && len(@grade) > 0) {
+        button(
+          t("ui.carregar_mais"),
+          class = botao,
+          disabled = @grade_carregando,
+          on_click = carregar_mais(),
+        )
       }
     }
   }
