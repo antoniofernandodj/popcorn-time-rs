@@ -1,47 +1,58 @@
 component {
   resources {
     link(rel = import, href = "components/capa.gv", as = Capa)
+    link(rel = import, href = "components/capa_esqueleto.gv", as = CapaEsqueleto)
   }
 
-  scrollable(class = grade_rolagem) {
-    column(class = grade) {
-      flow(
-        class = capas,
-        row_spacing = 19,
-        virtualize = @capa_cartao,
-        item_width = @capa_l,
-        if = len(@grade) > 0,
-      ) {
-        each @grade as item (key = uid) {
-          Capa(
-            item = @item, largura = @capa_l, altura = @capa_a, nota = @cfg_mostrar_nota,
-            coracao = @cfg_favorito_sempre,
-          )
+  // A primeira página não rola: sem o `scrollable`, a lista nova sempre abre no topo.
+  if @grade_carregando && len(@grade) == 0 {
+    container(class = grade_rolagem) {
+      column(class = grade) {
+        flow(
+          class = capas, row_spacing = 19, virtualize = @capa_cartao, item_width = @capa_l,
+        ) {
+          each @esqueletos as e (key = id) {
+            CapaEsqueleto(largura = @capa_l, altura = @capa_a)
+          }
         }
       }
+    }
+  } else {
+    scrollable(
+      class = grade_rolagem,
+      on_end = carregar_mais(),
+      :has_more = @grade_mais && !@grade_carregando && @grade_erro == "",
+    ) {
+      column(class = grade) {
+        // Os esqueletos têm o tamanho das capas, que entram no lugar deles.
+        flow(
+          class = capas,
+          row_spacing = 19,
+          virtualize = @capa_cartao,
+          item_width = @capa_l,
+          if = len(@grade) > 0,
+        ) {
+          each @grade as item (key = uid) {
+            Capa(
+              item = @item, largura = @capa_l, altura = @capa_a, nota = @cfg_mostrar_nota,
+              coracao = @cfg_favorito_sempre,
+            )
+          }
+          each @esqueletos as e (key = id) {
+            CapaEsqueleto(largura = @capa_l, altura = @capa_a)
+          }
+        }
 
-      if @grade_erro != "" {
-        column(class = mensagem) {
-          text(@grade_erro, class = mensagem_dica)
-          button(t("ui.tentar_de_novo"), class = botao, on_click = tentar_de_novo())
+        if @grade_erro != "" {
+          column(class = mensagem, :class.mensagem--rodape = len(@grade) > 0) {
+            text(@grade_erro, class = mensagem_dica)
+            button(t("ui.tentar_de_novo"), class = botao, on_click = tentar_de_novo())
+          }
+        } else if len(@grade) == 0 {
+          column(class = mensagem) {
+            text(t("ui.nada_por_aqui"), class = mensagem_texto)
+          }
         }
-      } else if @grade_carregando {
-        column(class = mensagem, if = len(@grade) == 0) {
-          spinner(size = 40)
-        }
-      } else if len(@grade) == 0 {
-        column(class = mensagem) {
-          text(t("ui.nada_por_aqui"), class = mensagem_texto)
-        }
-      }
-
-      row(class = mais, if = @grade_mais && len(@grade) > 0) {
-        button(
-          t("ui.carregar_mais"),
-          class = botao,
-          disabled = @grade_carregando,
-          on_click = carregar_mais(),
-        )
       }
     }
   }

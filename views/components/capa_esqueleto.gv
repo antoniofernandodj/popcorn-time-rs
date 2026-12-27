@@ -1,0 +1,25 @@
+// O lugar de uma capa que ainda não chegou: as mesmas medidas de `capa.gv`.
+component {
+  props {
+    prop(name = largura)
+    prop(name = altura)
+  }
+
+  resources {
+    style(scoped = true) {
+      .esqueleto        { spacing: 4; }
+      .esqueleto_titulo { width: fill; height: 18; padding: 3 30 3 0; }
+      .esqueleto_linha  { width: fill; height: 14; padding: 2 0; }
+    }
+  }
+
+  column(class = esqueleto, width = @largura) {
+    skeleton(width = @largura, height = @altura, radius = 3)
+    container(class = esqueleto_titulo) {
+      skeleton(height = 12)
+    }
+    container(class = esqueleto_linha) {
+      skeleton(width = 32, height = 10)
+    }
+  }
+}

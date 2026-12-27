@@ -39,6 +39,15 @@ A segunda e a quarta linhas são de uma versão do motor anterior à decodifica�
 O que ainda se vê: numa rolagem muito rápida os cartões passam com a capa vazia, e ela aparece logo
 depois de parar. As capas decodificadas ocupam até 128 MB de memória.
 
+## Carregar mais
+
+A 600 px do fim, a grade pede a página seguinte (`on_end` do `scrollable`, glacier-ui 0.197). Até ela
+chegar, cinquenta esqueletos do tamanho das capas ocupam o lugar, e a rolagem não pula.
+
+O `has_more` da `views/catalogo.gv` é a trava: carregando, com erro ou no fim da lista, nada é pedido.
+Sem o erro ali, um servidor fora do ar viraria um pedido atrás do outro. Uma página só de títulos
+repetidos também encerra a lista (`handlers/catalogo.luau`).
+
 ## Se voltar a travar
 
 Veja se o app abriu a placa. Sem nenhuma linha, ele está desenhando na CPU:

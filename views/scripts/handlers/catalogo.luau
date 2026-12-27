@@ -19,6 +19,17 @@ local rodada = 0
 local pagina = 1
 local itens: { Item.Item } = {}
 
+-- Uma página inteira deles: a que chega ocupa o mesmo espaço, e a rolagem não pula.
+local ESQUELETOS: { any } = {}
+for i = 1, Popcorn.por_pagina do
+    ESQUELETOS[i] = { id = `esqueleto:{i}` }
+end
+
+local function carregando(sim: boolean): ()
+    ctx.grade_carregando = sim
+    ctx.esqueletos = json.array(if sim then ESQUELETOS else {})
+end
+
 local LOCAIS: { [string]: boolean } = { favoritos = true, assistidos = true }
 
 local function da_rede(): boolean
@@ -92,7 +103,7 @@ local function mostrar_local(): ()
             itens = Listas.ordenar(itens, ctx.ordem_local)
         end
     end
-    ctx.grade_carregando = false
+    carregando(false)
     ctx.grade_erro = ""
     ctx.grade_mais = false
     ctx.grade_total = #itens
@@ -110,12 +121,29 @@ local function pedir_pagina(alvo: number): ({ Item.Item }?, number, string)
     return novos, 0, i18n.tr("O servidor devolveu uma resposta inesperada.")
 end
 
+--- Os que a grade ainda não tem. Cada página sai de um servidor sorteado, e a
+--- ordem deles anda entre um pedido e outro: o mesmo título volta.
+function M.ineditos(atuais: { Item.Item }, novos: { Item.Item }): { Item.Item }
+    local vistos: { [string]: boolean } = {}
+    for _, item in atuais do
+        vistos[item.uid] = true
+    end
+    local saida: { Item.Item } = {}
+    for _, item in novos do
+        if not vistos[item.uid] then
+            vistos[item.uid] = true
+            table.insert(saida, item)
+        end
+    end
+    return saida
+end
+
 local function buscar(minha: number, alvo: number): ()
     local novos, total, erro = pedir_pagina(alvo)
     if minha ~= rodada then
         return
     end
-    ctx.grade_carregando = false
+    carregando(false)
     if not novos then
         ctx.grade_erro = erro
         return
@@ -125,12 +153,16 @@ local function buscar(minha: number, alvo: number): ()
         ctx.grade_total = 0
     end
     pagina = alvo
-    for _, item in novos do
+    local ineditos = M.ineditos(itens, novos)
+    for _, item in ineditos do
         table.insert(itens, item)
     end
-    ctx.grade_total += #novos
-    ctx.grade_mais = if total > 0 then alvo * Popcorn.por_pagina < total else #novos >= Popcorn.por_pagina
-    pedir_capas(novos)
+    ctx.grade_total += #ineditos
+    -- Uma página só de repetidos é o fim: a grade pede a próxima sozinha, e um
+    -- servidor que devolve sempre a última não pode prendê-la nisso.
+    ctx.grade_mais = #ineditos > 0
+        and (if total > 0 then alvo * Popcorn.por_pagina < total else #novos >= Popcorn.por_pagina)
+    pedir_capas(ineditos)
     publicar()
 end
 
@@ -147,8 +179,13 @@ function M.recarregar(espera: number): ()
         mostrar_local()
         return
     end
-    ctx.grade_carregando = true
+    -- A lista de antes responde a outro filtro: os esqueletos entram no lugar.
+    itens = {}
+    ctx.grade_total = 0
+    ctx.grade_mais = false
     ctx.grade_erro = ""
+    carregando(true)
+    publicar()
     after(espera, function(): ()
         if minha == rodada then
             buscar(minha, 1)
@@ -228,7 +265,7 @@ function M.semear(): ()
     ctx.grade = json.array({})
     ctx.grade_total = 0
     ctx.grade_mais = false
-    ctx.grade_carregando = false
+    carregando(false)
     ctx.grade_erro = ""
     ctx.busca_aberta = a.busca_aberta
     M.dimensionar()
@@ -313,17 +350,29 @@ M.filtros = {
     end,
 }
 
-function tentar_de_novo(): ()
-    M.recarregar(0)
-end
-
+--- A rolagem chegou perto do fim. A busca sai num temporizador, como em
+--- `recarregar`: presa no pedido, esta ação seria descartada na lista seguinte.
 function carregar_mais(): ()
-    if ctx.grade_carregando then
+    if ctx.grade_carregando or not da_rede() then
         return
     end
-    ctx.grade_carregando = true
     ctx.grade_erro = ""
-    buscar(rodada, pagina + 1)
+    carregando(true)
+    local minha = rodada
+    after(0, function(): ()
+        if minha == rodada then
+            buscar(minha, pagina + 1)
+        end
+    end)
+end
+
+--- Só a página que falhou; o que já está na grade fica.
+function tentar_de_novo(): ()
+    if #itens > 0 then
+        carregar_mais()
+    else
+        M.recarregar(0)
+    end
 end
 
 function alternar_favorito(uid: string): ()

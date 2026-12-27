@@ -48,9 +48,9 @@
 .grade     { width: fill; padding: 8 10 24 10; spacing: 16; }
 .capas     { width: fill; spacing: 25; }
 .mensagem  { width: fill; padding: 175 40 0 40; spacing: 16; align_x: center; }
+.mensagem--rodape { padding: 16 40; }
 .mensagem_texto { size: 24; font_weight: 600; color: var(--fraco); text_align: center; }
 .mensagem_dica  { size: 13; color: var(--apagado); text_align: center; }
-.mais      { width: fill; align_x: center; }
 
 /* Botões */
 .botao { background: var(--botao); color: var(--botao_texto); size: 13; font_weight: 600; padding: 9 15; border_radius: 2; border_width: 0; }
