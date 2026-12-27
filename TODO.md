@@ -30,6 +30,24 @@ fora.
 - [ ] Importar um arquivo que não é do app avisa e não muda nada.
 - [ ] Cancelar o diálogo ou a confirmação não muda nada.
 
+## Telas pequenas e Android
+
+As faixas estão no `@breakpoints` de `views/styles/app.gss`: `celular` (até
+740 px), `compacto` (até 1100, que inclui o celular) e `desktop`. Conferido em
+imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
+
+- [ ] Estreitar a janela no desktop: barra, grade, ficha e Configurações.
+- [ ] Girar o aparelho refaz o tamanho das capas em até um segundo.
+- [ ] As barras do sistema e o teclado não cobrem nada (`safearea`).
+- [ ] O toque não deixa o `:hover` preso nas capas.
+- [ ] O botão Voltar do Android fecha painel e ficha: o motor (0.197) ainda não
+      o entrega ao app.
+- [ ] Reproduzir sem o VLC como processo (`src/player.rs`), e abrir pastas e
+      sites sem o `xdg-open` (`src/services.rs`).
+- [ ] Esconder no Android o que é só do desktop: moldura, sempre visível,
+      bandeja, atalhos de teclado e os botões de pasta.
+- [ ] Decidir onde os dados ficam (`storage`, sessão, cache e downloads).
+
 ## Atalhos de teclado
 
 Declarados em `views/app.gv` e listados em `views/atalhos.gv`.

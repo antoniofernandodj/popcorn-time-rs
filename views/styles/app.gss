@@ -1,5 +1,12 @@
 /* As cores são dos temas (`escuro.gss`, `claro.gss`…): aqui só `var(--…)`. */
 
+/* `celular` é um caso de `compacto`: as duas regras valem juntas nele. */
+@breakpoints {
+  celular: 0 740;
+  compacto: 0 1100;
+  desktop: 1100;
+}
+
 .janela { width: fill; height: fill; }
 .preenche { width: fill; height: fill; }
 .vao { width: fill; }
@@ -29,6 +36,7 @@
 .aba_texto--on { color: var(--titulo); }
 .aba_risco { width: fill; height: 4; background: var(--realce); }
 .nav_filtros { height: 27; spacing: 18; padding: 0 0 0 28; align_y: center; }
+.busca, .paineis { spacing: 8; align_y: center; }
 .nav_icones { height: 31; spacing: 8; padding: 0 9 0 0; align_y: center; }
 .filtro        { spacing: 13; align_y: center; }
 .filtro_rotulo { size: 13; font_weight: 600; color: var(--texto); }
@@ -161,6 +169,9 @@
   color: var(--titulo);
 }
 .tocando_tempo  { size: 12; color: var(--apagado); }
+.tocando_texto  { width: fill; spacing: 14; align_y: center; }
+.tocando_barra  { width: 220; }
+.tocando_botoes { spacing: 14; align_y: center; }
 
 /* Ficha */
 .ficha          { width: fill; height: fill; background: #000000; }
@@ -169,7 +180,8 @@
 .veu--media     { background: #00000059; }
 .veu--baixa     { background: #000000B8; }
 .fechar_svg     { color: #D3D4D5; }
-.fechar         { cursor: pointer; }
+.fechar         { cursor: pointer; padding: 14 21 0 0; }
+.ficha .fechar  { padding: 11 21 0 0; }
 .fechar:hover .fechar_svg { color: #FFFFFF; }
 .filme {
   width: fill;
@@ -206,7 +218,8 @@
   color: #F2F2F2;
 }
 .sinopse_caixa  { width: fill; padding: 0 14 0 0; }
-.ficha_marcas   { spacing: 22; align_y: center; }
+.ficha_marcas, .legendas { spacing: 22; align_y: center; }
+.filme .legendas { spacing: 15; }
 .marca          { spacing: 7; align_y: center; cursor: pointer; }
 .marca_texto    { size: 12; font_weight: 600; color: #FFFFFF; }
 .marca_svg      { color: #FFFFFF; }
@@ -312,17 +325,22 @@
 .alvo_acoes     { width: fill; spacing: 12; align_y: center; }
 
 /* Configurações */
-.cfg_lado       { width: 224; padding: 0 0 0 64; }
+.cfg_lado       { width: 224; padding: 24 8 0 64; }
+.cfg_lado--topo { padding: 12 0 0 64; }
 .cfg_titulo     { size: 22; color: var(--titulo); }
 .cfg_secao      { width: fill; }
+.cfg_secao--topo { height: 54; }
 .cfg_nome       { size: 17; color: var(--realce); line_height: 1.1; }
 .cfg_risco_v    { width: 1; height: fill; background: var(--linha); }
 .cfg_risco      { width: fill; height: 1; background: var(--linha); }
 .cfg_corpo      { width: fill; padding: 0 74 0 30; }
 .cfg_campos     { width: fill; padding: 21 0 20 10; spacing: 10; }
 .cfg_linha      { width: fill; height: 30; align_y: center; }
+.cfg_linha--livre { height: shrink; }
+.cfg_abas       { width: fill; spacing: 26; }
 .cfg_rotulo     { width: 168; size: 13; color: var(--texto); }
 .cfg_grupo      { spacing: 10; align_y: center; }
+.cfg_grupo--topo { spacing: 26; padding: 10 0 0 38; }
 .cfg_dica       { size: 12; color: var(--apagado); }
 .cfg_link       { size: 12; color: var(--realce); }
 .cfg_ligacao    { cursor: pointer; }
@@ -335,6 +353,10 @@
   border_radius: 0;
   border_width: 0;
 }
+.cfg_campo--longo { width: 515; }
+.cfg_campo--medio { width: 427; }
+.cfg_campo--curto { width: 187; }
+.cfg_campo--mini  { width: 83; }
 .cfg_rodape     { width: fill; padding: 22 62 24 40; align_x: end; }
 .cfg_botoes     { spacing: 20; }
 .escolha {
@@ -379,3 +401,137 @@
 /* Diálogo */
 .dialogo_texto  { width: fill; size: 13; color: var(--texto); }
 .rotulo_cap     { size: 10; bold: true; color: var(--fraco); }
+
+/* Ficha compacta (`ficha_compacta.gv`) */
+.compacta        { width: fill; height: fill; }
+.compacta_topo   {
+  width: fill;
+  padding: 6 4 6 16;
+  spacing: 8;
+  align_y: center;
+  background: #000000B8;
+}
+.compacta_topo .icone { color: #D3D4D5; }
+.compacta_titulo {
+  width: fill;
+  size: 19;
+  font_weight: 600;
+  color: #FFFFFF;
+  line_height: 1.2;
+}
+.compacta_corpo  { width: fill; padding: 14 16 20 16; spacing: 16; }
+.compacta_resumo { width: fill; spacing: 14; }
+.compacta_dados  { width: fill; spacing: 16; }
+.compacta_dados .ficha_marcas { direction: column; spacing: 4; }
+.compacta_temporadas { width: fill; }
+.compacta_fila   { spacing: 6; padding: 0 0 16 0; }
+.compacta_temporada {
+  padding: 12 16;
+  background: #FFFFFF14;
+  border_radius: 8;
+  cursor: pointer;
+}
+.compacta_temporada.temporada--on { background: var(--marcado); }
+.compacta_episodio { width: fill; padding: 10 14 14 14; background: #FFFFFF0D; }
+.compacta_base   {
+  width: fill;
+  padding: 12 16;
+  spacing: 10;
+  background: #121316F2;
+}
+.compacta_alvo   { width: fill; spacing: 12; }
+.compacta_acoes  { width: fill; spacing: 10; }
+.compacta .marca { padding: 8 0; }
+
+/* Janela estreita ou celular deitado: a barra em duas linhas, e o que se toca
+   com pelo menos 40 px. */
+@media (breakpoint: compacto) {
+  .nav        { height: shrink; }
+  .nav_linha  { width: fill; align_y: center; }
+  .nav_aba    { padding: 0 15; align_y: center; }
+  .nav_aba .filtro_valor { size: 17; color: var(--titulo); }
+  .aba        { height: 44; }
+  .aba_caixa  { height: 44; padding: 11 15 0 15; }
+  .nav_icones { height: 44; spacing: 0; padding: 0 4 0 0; }
+  .busca, .paineis { spacing: 0; }
+  .nav_filtros { width: fill; height: 40; spacing: 24; padding: 0 15; }
+  .filtro_ancora { height: 40; }
+  .busca      { width: fill; padding: 0 4 0 15; }
+  .nav_icones .busca { width: shrink; padding: 0; }
+  .busca_nav  { width: fill; height: 40; padding: 10 10; }
+  .icone_acao { padding: 12; }
+  .titulo_barra .icone_acao { padding: 2; }
+  .menu_opcao { padding: 11 12; }
+
+  .painel     { padding: 12; }
+  .lista      { padding: 0 0 20 0; }
+  .linha_acoes { spacing: 0; }
+  .colecao_topo { padding: 12 12 0 12; }
+  .colecao_caixa { width: fill; max_width: 610; }
+  .colecao_fontes { width: fill; }
+  .colecao_icones { spacing: 0; padding: 0; }
+  .colecao_campo { height: 40; padding: 10 10; }
+  .mensagem   { padding: 90 24 0 24; }
+  .mensagem--rodape { padding: 16 24; }
+
+  .botao      { padding: 13 15; }
+  .botao_icone { height: 44; }
+  .assistir, .assistir_botao, .assistir_risco, .assistir_menu { height: 44; }
+  .assistir_menu { padding: 0 14; }
+  .pilula     { padding: 12 12; border_radius: 20; }
+  .faixa      { height: 40; }
+  .episodio   { height: 44; padding: 0; }
+  .episodio_marca { padding: 12 14; }
+  .fechar, .ficha .fechar { padding: 14 16; }
+
+  .cfg_secao  { direction: column; }
+  .cfg_secao--topo { direction: row; }
+  .cfg_lado   { width: fill; padding: 20 16 0 16; }
+  .cfg_lado--topo { width: shrink; padding: 14 0 0 16; }
+  .cfg_grupo--topo { spacing: 0; padding: 4 0 0 12; }
+  .cfg_risco, .cfg_risco_v { display: none; }
+  .cfg_corpo  { padding: 0 16; }
+  .cfg_campos { padding: 12 0 12 0; }
+  .cfg_linha  { height: shrink; }
+  .cfg_grupo  { width: fill; }
+  .cfg_grupo--topo { width: shrink; }
+  .cfg_grupo--nota { direction: column; }
+  .cfg_campo, .escolha { height: 40; }
+  .cfg_campo  { padding: 10 10; }
+  .cfg_campo--longo, .cfg_campo--medio { width: fill; }
+  .caixa      { height: shrink; padding: 6 0; }
+  .cfg_rodape { padding: 16 16 24 16; align_x: start; }
+  .cfg_botoes { spacing: 10; }
+  .pagina     { padding: 20 16; }
+}
+
+@media (breakpoint: celular) {
+  /* O rótulo, o campo embaixo dele. */
+  .cfg_linha  { direction: column; spacing: 4; }
+  .cfg_rotulo { width: fill; }
+  .cfg_campos { spacing: 14; }
+  .cfg_abas   { spacing: 20; }
+
+  .filtro_rotulo { display: none; }
+
+
+  .grade      { padding: 8 10 16 10; }
+  /* O vão entra na conta da largura da capa: `VAO` em `catalogo.luau`. */
+  .capas      { spacing: 8; }
+
+  /* Os painéis descem para o pé da tela. */
+  .janela > .paineis {
+    width: fill;
+    height: 48;
+    align_y: center;
+    background: var(--barra);
+  }
+  .janela > .paineis > .icone_acao { width: fill; align_x: center; }
+  .tocando {
+    direction: column;
+    height: shrink;
+    padding: 10 12 4 12;
+    spacing: 6;
+  }
+  .tocando_barra { width: fill; }
+}

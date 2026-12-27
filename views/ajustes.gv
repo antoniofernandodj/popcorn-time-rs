@@ -8,12 +8,12 @@ component {
   stack(class = preenche) {
     scrollable(class = preenche) {
       column(class = vao) {
-        row(class = cfg_secao, height = 54) {
-          column(class = cfg_lado, padding = "12 0 0 64") {
+        row(class = [cfg_secao, cfg_secao--topo]) {
+          column(class = [cfg_lado, cfg_lado--topo]) {
             text(t("ui.configuracoes"), class = cfg_titulo)
           }
           container(class = cfg_risco_v)
-          row(class = cfg_grupo, spacing = 26, padding = "10 0 0 38") {
+          row(class = [cfg_grupo, cfg_grupo--topo]) {
             Icone(
               nome = teclado,
               lado = 24,
@@ -29,7 +29,7 @@ component {
           }
         }
         row(class = cfg_secao) {
-          column(class = cfg_lado, padding = "24 8 0 64") {
+          column(class = cfg_lado) {
             text(t("ui.interface_do_usuario"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
@@ -57,9 +57,9 @@ component {
                   )
                 }
               }
-              row(class = cfg_linha) {
+              row(class = [cfg_linha, cfg_linha--livre]) {
                 text(t("ui.abas"), class = cfg_rotulo)
-                row(class = cfg_grupo, spacing = 26) {
+                flow(class = cfg_abas) {
                   Caixa(
                     campo = aba_filmes,
                     :rotulo = t("ui.filmes"),
@@ -196,7 +196,7 @@ component {
         }
 
         row(class = cfg_secao) {
-          column(class = cfg_lado, padding = "24 8 0 64") {
+          column(class = cfg_lado) {
             text(t("ui.idioma"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
@@ -234,7 +234,7 @@ component {
         }
 
         row(class = cfg_secao) {
-          column(class = cfg_lado, padding = "24 8 0 64") {
+          column(class = cfg_lado) {
             text(t("ui.legendas"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
@@ -256,9 +256,8 @@ component {
                 text(t("ui.chave_da_api"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
+                    class = [cfg_campo, cfg_campo--medio],
                     :aria_label = t("ui.chave_da_api"),
-                    width = 427,
                     ::value = @cfg_os_chave,
                     secure = true,
                     on_change = digitar("os_chave"),
@@ -269,9 +268,8 @@ component {
                 text(t("ui.nome_de_usuario"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
+                    class = [cfg_campo, cfg_campo--medio],
                     :aria_label = t("ui.nome_de_usuario"),
-                    width = 427,
                     ::value = @cfg_os_usuario,
                     on_change = digitar("os_usuario"),
                   )
@@ -281,16 +279,15 @@ component {
                 text(t("ui.senha"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
+                    class = [cfg_campo, cfg_campo--medio],
                     :aria_label = t("ui.senha"),
-                    width = 427,
                     ::value = @cfg_os_senha,
                     secure = true,
                     on_change = digitar("os_senha"),
                   )
                 }
               }
-              row(class = cfg_grupo) {
+              row(class = [cfg_grupo, cfg_grupo--nota]) {
                 text(
                   t("ui.conecte_ao_opensubtitles_com_para_procurar"),
                   class = cfg_dica,
@@ -308,7 +305,7 @@ component {
         }
 
         row(class = cfg_secao) {
-          column(class = cfg_lado, padding = "24 8 0 64") {
+          column(class = cfg_lado) {
             text(t("ui.reproducao"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
@@ -357,7 +354,7 @@ component {
         }
 
         row(class = cfg_secao) {
-          column(class = cfg_lado, padding = "24 8 0 64") {
+          column(class = cfg_lado) {
             text(t("ui.recursos"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
@@ -384,7 +381,7 @@ component {
         }
 
         row(class = cfg_secao) {
-          column(class = cfg_lado, padding = "24 8 0 64") {
+          column(class = cfg_lado) {
             text(t("ui.controle_remoto"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
@@ -401,9 +398,8 @@ component {
                   text(t("ui.porta"), class = cfg_rotulo)
                   row(class = cfg_grupo) {
                     textinput(
-                      class = cfg_campo,
+                      class = [cfg_campo, cfg_campo--curto],
                       :aria_label = t("ui.porta"),
-                      width = 187,
                       ::value = @cfg_remoto_porta,
                       on_change = digitar("remoto_porta"),
                     )
@@ -413,9 +409,8 @@ component {
                   text(t("ui.nome_de_usuario"), class = cfg_rotulo)
                   row(class = cfg_grupo) {
                     textinput(
-                      class = cfg_campo,
+                      class = [cfg_campo, cfg_campo--medio],
                       :aria_label = t("ui.nome_de_usuario"),
-                      width = 427,
                       ::value = @cfg_remoto_usuario,
                       on_change = digitar("remoto_usuario"),
                     )
@@ -425,9 +420,8 @@ component {
                   text(t("ui.senha"), class = cfg_rotulo)
                   row(class = cfg_grupo) {
                     textinput(
-                      class = cfg_campo,
+                      class = [cfg_campo, cfg_campo--medio],
                       :aria_label = t("ui.senha"),
-                      width = 427,
                       ::value = @cfg_remoto_senha,
                       secure = true,
                       on_change = digitar("remoto_senha"),
@@ -441,7 +435,7 @@ component {
         }
 
         row(class = cfg_secao) {
-          column(class = cfg_lado, padding = "24 8 0 64") {
+          column(class = cfg_lado) {
             text(t("ui.api_servers"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
@@ -452,8 +446,7 @@ component {
                 text(t("ui.movies_api_servers"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
-                    width = 515,
+                    class = [cfg_campo, cfg_campo--longo],
                     ::value = @cfg_api_filmes,
                     placeholder = "https://fusme.link/,https://jfper.link/",
                     on_change = digitar("api_filmes"),
@@ -464,8 +457,7 @@ component {
                 text(t("ui.series_api_servers"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
-                    width = 515,
+                    class = [cfg_campo, cfg_campo--longo],
                     ::value = @cfg_api_series,
                     placeholder = "https://fusme.link/,https://jfper.link/",
                     on_change = digitar("api_series"),
@@ -476,8 +468,7 @@ component {
                 text(t("ui.anime_api_servers"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
-                    width = 515,
+                    class = [cfg_campo, cfg_campo--longo],
                     ::value = @cfg_api_anime,
                     placeholder = "https://fusme.link/,https://jfper.link/",
                     on_change = digitar("api_anime"),
@@ -495,7 +486,7 @@ component {
         }
 
         row(class = cfg_secao) {
-          column(class = cfg_lado, padding = "24 8 0 64") {
+          column(class = cfg_lado) {
             text(t("ui.conexao"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
@@ -506,9 +497,8 @@ component {
                 text(t("ui.torrents_ativos"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
+                    class = [cfg_campo, cfg_campo--curto],
                     :aria_label = t("ui.torrents_ativos"),
-                    width = 187,
                     ::value = @cfg_torrents_ativos,
                     on_change = digitar("torrents_ativos"),
                   )
@@ -519,9 +509,8 @@ component {
                 text(t("ui.limite_de_conexao"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
+                    class = [cfg_campo, cfg_campo--curto],
                     :aria_label = t("ui.limite_de_conexao"),
-                    width = 187,
                     ::value = @cfg_peers,
                     on_change = digitar("peers"),
                   )
@@ -531,15 +520,13 @@ component {
                 text(t("ui.velocidade_max"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
-                    width = 83,
+                    class = [cfg_campo, cfg_campo--mini],
                     ::value = @cfg_baixar_max,
                     :placeholder = t("ui.baixar"),
                     on_change = digitar("baixar_max"),
                   )
                   textinput(
-                    class = cfg_campo,
-                    width = 83,
+                    class = [cfg_campo, cfg_campo--mini],
                     ::value = @cfg_enviar_max,
                     :placeholder = t("ui.enviar"),
                     on_change = digitar("enviar_max"),
@@ -563,9 +550,8 @@ component {
                 text(t("ui.porta_para_transmissao"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
+                    class = [cfg_campo, cfg_campo--curto],
                     :aria_label = t("ui.porta_para_transmissao"),
-                    width = 187,
                     ::value = @cfg_porta,
                     on_change = digitar("porta"),
                   )
@@ -576,8 +562,7 @@ component {
                 text(t("ui.servidor_proxy"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
-                    width = 427,
+                    class = [cfg_campo, cfg_campo--medio],
                     ::value = @cfg_proxy,
                     :placeholder = t("ui.socks5_host_porta_127_0_0"),
                     on_change = digitar("proxy"),
@@ -593,7 +578,7 @@ component {
         }
 
         row(class = cfg_secao) {
-          column(class = cfg_lado, padding = "24 8 0 64") {
+          column(class = cfg_lado) {
             text(t("ui.cache"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
@@ -604,9 +589,8 @@ component {
                 text(t("ui.diretorio_do_cache"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
+                    class = [cfg_campo, cfg_campo--longo],
                     :aria_label = t("ui.diretorio_do_cache"),
-                    width = 515,
                     ::value = @cfg_cache,
                     on_change = digitar("cache"),
                   )
@@ -654,9 +638,8 @@ component {
                 text(t("ui.pasta_de_downloads"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
+                    class = [cfg_campo, cfg_campo--longo],
                     :aria_label = t("ui.pasta_de_downloads"),
-                    width = 515,
                     ::value = @cfg_downloads,
                     on_change = digitar("downloads"),
                   )
@@ -678,9 +661,8 @@ component {
                 text(t("ui.pasta_de_videos"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
                   textinput(
-                    class = cfg_campo,
+                    class = [cfg_campo, cfg_campo--longo],
                     :aria_label = t("ui.pasta_de_videos"),
-                    width = 515,
                     ::value = @cfg_videos,
                     on_change = digitar("videos"),
                   )
@@ -703,7 +685,7 @@ component {
         }
 
         row(class = cfg_secao) {
-          column(class = cfg_lado, padding = "24 8 0 64") {
+          column(class = cfg_lado) {
             text(t("ui.banco_de_dados"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
@@ -796,7 +778,6 @@ component {
     container(
       class = fechar,
       anchor = top-right,
-      padding = "14 21 0 0",
       on_press = fechar_painel(),
     ) {
       svg(

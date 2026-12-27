@@ -25,7 +25,11 @@ function M.montar_abas(): ()
     local saida: { any } = {}
     for _, aba in ABAS do
         if a[`aba_{aba}`] then
-            table.insert(saida, { id = aba, label = i18n.tr(NOMES[aba]) })
+            -- `value` é para o menu do celular.
+            table.insert(
+                saida,
+                { id = aba, value = aba, label = i18n.tr(NOMES[aba]) }
+            )
         end
     end
     ctx.abas = json.array(saida)
@@ -47,6 +51,8 @@ function ir_aba(aba: string): ()
     FichaUI.fechar()
     CatalogoUI.trocar_aba(aba)
 end
+
+M.filtros = { aba = ir_aba }
 
 function abrir_painel(nome: string): ()
     ctx.painel = if ctx.painel == nome then "" else nome

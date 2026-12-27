@@ -1,0 +1,50 @@
+// Favorito e assistido, na ficha. Na de série, o olho vale para todos os
+// episódios.
+component {
+  props {
+    prop(name = serie, type = bool, default = false)
+  }
+
+  row(class = ficha_marcas) {
+    row(class = marca, on_press = ficha_favorito()) {
+      svg(
+        source = "views/assets/icones/coracao.svg",
+        width = 20,
+        height = 20,
+        class = marca_svg, :class.marca_svg--on = @ficha.favorito,
+      )
+      text(
+        t("ui.remover_dos_favoritos"),
+        class = marca_texto,
+        if = @ficha.favorito,
+      )
+      text(t("ui.adicionar_aos_favoritos"), class = marca_texto, else)
+    }
+    row(class = marca, on_press = ficha_assistido()) {
+      svg(
+        source = "views/assets/icones/olho.svg",
+        width = 22,
+        height = 22,
+        class = [marca_svg, marca_svg--on],
+        if = @ficha.assistido,
+      )
+      svg(
+        source = "views/assets/icones/olho_riscado.svg",
+        width = 22,
+        height = 22,
+        class = marca_svg,
+        else,
+      )
+      text(
+        @serie ? t("ui.marcar_como_nao_visto") : t("ui.assistido"),
+        class = marca_texto,
+        if = @ficha.assistido,
+      )
+      text(
+        @serie ? t("ui.marcar_como_visto") : t("ui.nao_assistido"),
+        class = marca_texto,
+        else,
+      )
+    }
+  }
+}

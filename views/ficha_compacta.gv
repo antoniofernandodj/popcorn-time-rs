@@ -1,0 +1,135 @@
+// A ficha numa coluna só: tudo rola, menos o que toca o título, que fica
+// embaixo, ao alcance do polegar.
+component {
+  resources {
+    link(rel = import, href = "components/assistir.gv", as = Assistir)
+    link(rel = import, href = "components/faixa.gv", as = Faixa)
+    link(rel = import, href = "components/icone.gv", as = Icone)
+    link(rel = import, href = "components/meta.gv", as = Meta)
+    link(rel = import, href = "components/marcas.gv", as = Marcas)
+    link(rel = import, href = "components/legendas.gv", as = Legendas)
+    link(rel = import, href = "components/versoes.gv", as = Versoes)
+  }
+
+  column(class = compacta) {
+    row(class = compacta_topo) {
+      text(@ficha.title, class = compacta_titulo)
+      Icone(nome = fechar, lado = 18, acao = fechar_ficha())
+    }
+
+    scrollable(class = preenche) {
+      column(class = compacta_corpo) {
+        row(class = compacta_resumo) {
+          image(
+            source = @ficha.poster,
+            width = 100,
+            height = 147,
+            if = @ficha.poster != "",
+          )
+          column(class = compacta_dados) {
+            Meta
+            Marcas(:serie = @ficha.serie)
+          }
+        }
+
+        text(@ficha.overview, class = sinopse, if = @ficha.overview != "")
+        spinner(size = 28, if = @ficha_carregando)
+        text(@ficha_erro, class = ficha_erro, if = @ficha_erro != "")
+
+        if @ficha.serie {
+          scrollable(
+            class = compacta_temporadas,
+            direction = horizontal,
+            if = len(@temporadas) > 0,
+          ) {
+            row(class = compacta_fila) {
+              each @temporadas as v (key = id) {
+                container(
+                  class = compacta_temporada,
+                  :class.temporada--on = @v.id == @temporada,
+                  on_press = set_temporada(@v.id),
+                ) {
+                  text(@v.label, class = temporada_texto)
+                }
+              }
+            }
+          }
+
+          column(class = vao) {
+            each @episodios as e (key = id) {
+              row(
+                class = episodio,
+                on_press = set_episodio(@e.id),
+                :class.episodio--par = @e.par,
+                :class.episodio--on = @e.ativo,
+              ) {
+                text(
+                  @e.numero,
+                  class = episodio_num,
+                  :class.episodio_texto--on = @e.ativo,
+                )
+                text(
+                  @e.title,
+                  class = episodio_nome,
+                  :class.episodio_texto--on = @e.ativo,
+                )
+                container(
+                  class = episodio_marca,
+                  on_press = episodio_assistido(@e.id),
+                ) {
+                  svg(
+                    source = "views/assets/icones/olho.svg",
+                    width = 19,
+                    height = 19,
+                    class = episodio_olho,
+                    :class.episodio_olho--on = @e.assistido,
+                  )
+                }
+              }
+              container(
+                class = compacta_episodio,
+                if = @e.ativo && @alvo.overview != "",
+              ) {
+                text(@alvo.overview, class = sinopse)
+              }
+            }
+          }
+        }
+      }
+    }
+
+    column(class = compacta_base, if = @alvo.tem || @ficha.trailer != "") {
+      flow(class = compacta_alvo, row_spacing = 2, if = @alvo.tem) {
+        text(@alvo.title, class = meta_texto, if = @ficha.serie)
+        text(@alvo.info, class = alvo_info, if = @alvo.info != "")
+        text(@alvo.retomar, class = retomar, if = @alvo.retomar != "")
+      }
+      flow(class = ficha_marcas, row_spacing = 10, if = @alvo.tem) {
+        Versoes
+        Faixa(
+          :rotulo = t("ui.audio"),
+          campo = audio,
+          opcoes = @audios,
+          valor = @audio,
+          if = len(@audios) > 0,
+        )
+        Legendas
+      }
+      flow(class = compacta_acoes, row_spacing = 10) {
+        Assistir(players = @players, player = @player_usar, if = @alvo.tem)
+        button(
+          t("ui.baixar"),
+          class = botao,
+          if = @alvo.tem,
+          on_click = baixar(),
+        )
+        button(
+          t("ui.assistir_trailer"),
+          class = botao,
+          if = @ficha.trailer != "",
+          on_click = abrir_site(@ficha.trailer),
+        )
+      }
+    }
+  }
+}

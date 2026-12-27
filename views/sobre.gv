@@ -29,7 +29,6 @@ component {
     container(
       class = fechar,
       anchor = top-right,
-      padding = "14 21 0 0",
       on_press = voltar(),
     ) {
       svg(

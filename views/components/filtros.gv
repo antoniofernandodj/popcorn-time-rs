@@ -1,0 +1,61 @@
+// Os filtros da aba aberta.
+component {
+  resources {
+    link(rel = import, href = filtro.gv, as = Filtro)
+  }
+
+  row(
+    class = nav_filtros,
+    :class.nav_filtros--busca = @busca_aberta,
+    if = @painel == "" && @aba != "biblioteca",
+  ) {
+    if @aba == "filmes" || @aba == "series" || @aba == "anime" {
+      Filtro(
+        :rotulo = t("ui.genero"),
+        campo = genero,
+        opcoes = @generos,
+        valor = @genero,
+        extra = @grade_contagem, if = @aba != "anime",
+      )
+      Filtro(
+        :rotulo = t("ui.filtrar_por"),
+        campo = ordem,
+        opcoes = @ordens,
+        valor = @ordem,
+      )
+      Filtro(
+        :rotulo = t("ui.fonte"),
+        campo = fonte,
+        opcoes = @fontes,
+        valor = @fonte,
+        if = @jf_conectado,
+      )
+    } else if @aba == "favoritos" {
+      Filtro(
+        :rotulo = t("ui.tipo"),
+        campo = tipo,
+        opcoes = @tipos,
+        valor = @tipo,
+      )
+      Filtro(
+        :rotulo = t("ui.filtrar_por"),
+        campo = ordem_local,
+        opcoes = @ordens_locais,
+        valor = @ordem_local,
+      )
+    } else if @aba == "assistidos" {
+      Filtro(
+        :rotulo = t("ui.tipo"),
+        campo = tipo,
+        opcoes = @tipos,
+        valor = @tipo,
+      )
+      Filtro(
+        :rotulo = t("ui.filtrar_por"),
+        campo = recorte,
+        opcoes = @recortes,
+        valor = @recorte,
+      )
+    }
+  }
+}

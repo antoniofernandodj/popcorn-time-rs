@@ -2,7 +2,11 @@ component {
   resources {
     link(rel = import, href = "components/assistir.gv", as = Assistir)
     link(rel = import, href = "components/faixa.gv", as = Faixa)
-    link(rel = import, href = "components/estrelas.gv", as = Estrelas)
+    link(rel = import, href = "components/meta.gv", as = Meta)
+    link(rel = import, href = "components/marcas.gv", as = Marcas)
+    link(rel = import, href = "components/legendas.gv", as = Legendas)
+    link(rel = import, href = "components/versoes.gv", as = Versoes)
+    link(rel = import, href = ficha_compacta.gv, as = FichaCompacta)
   }
 
   // Sem `on_press`, o clique passaria para a grade que está por baixo.
@@ -17,361 +21,193 @@ component {
     }
     container(class = "ficha_veu veu--{cfg_transparencia}")
 
-    row(class = filme, if = !@ficha.serie) {
-      image(source = @ficha.cartaz, height = fill, if = @ficha.cartaz != "")
+    // Estreita, em pé ou com pouca altura: as colunas não cabem lado a lado.
+    if @media.is("compacto") || @media.portrait || @media.height < 500 {
+      FichaCompacta
+    } else {
+      row(class = filme, if = !@ficha.serie) {
+        image(source = @ficha.cartaz, height = fill, if = @ficha.cartaz != "")
 
-      column(class = filme_dir) {
-        text(@ficha.title, class = filme_titulo)
-        flow(class = meta, row_spacing = 6) {
-          each @ficha.meta as parte {
-            text(@parte, class = meta_texto)
-          }
-          container(
-            class = imdb,
-            if = @ficha.imdb != "",
-            :tooltip = t("ui.abrir_no_imdb"),
-            on_press = abrir_site(@ficha.imdb),
-          ) {
-            text("IMDb", class = imdb_texto)
-          }
-          Estrelas(meias = @ficha.meias, dica = @ficha.nota)
-        }
+        column(class = filme_dir) {
+          text(@ficha.title, class = filme_titulo)
+          Meta
 
-        scrollable(class = preenche) {
-          column(class = sinopse_caixa) {
-            text(@ficha.overview, class = sinopse)
-          }
-        }
-
-        spinner(size = 28, if = @ficha_carregando)
-        text(@ficha_erro, class = ficha_erro, if = @ficha_erro != "")
-        text(@alvo.retomar, class = retomar, if = @alvo.retomar != "")
-
-        row(class = acoes) {
-          row(class = ficha_marcas) {
-            row(class = marca, on_press = ficha_favorito()) {
-              svg(
-                source = "views/assets/icones/coracao.svg",
-                width = 20,
-                height = 20,
-                class = marca_svg, :class.marca_svg--on = @ficha.favorito,
-              )
-              text(
-                t("ui.remover_dos_favoritos"),
-                class = marca_texto,
-                if = @ficha.favorito,
-              )
-              text(t("ui.adicionar_aos_favoritos"), class = marca_texto, else)
-            }
-            row(class = marca, on_press = ficha_assistido()) {
-              svg(
-                source = "views/assets/icones/olho.svg",
-                width = 22,
-                height = 22,
-                class = [marca_svg, marca_svg--on],
-                if = @ficha.assistido,
-              )
-              svg(
-                source = "views/assets/icones/olho_riscado.svg",
-                width = 22,
-                height = 22,
-                class = marca_svg,
-                else,
-              )
-              text(
-                t("ui.assistido"),
-                class = marca_texto,
-                if = @ficha.assistido,
-              )
-              text(t("ui.nao_assistido"), class = marca_texto, else)
-            }
-          }
-          space
-          Faixa(
-            :rotulo = t("ui.audio"),
-            campo = audio,
-            opcoes = @audios,
-            valor = @audio,
-            if = len(@audios) > 0,
-          )
-          Faixa(
-            :rotulo = t("ui.legenda"),
-            campo = legenda,
-            opcoes = @legendas,
-            valor = @legenda,
-            if = @alvo.tem,
-          )
-          row(
-            class = marca,
-            on_press = buscar_legendas(),
-            if = @alvo.tem && @cfg_os_chave != "",
-            :tooltip = t("ui.procurar_no_opensubtitles"),
-          ) {
-            svg(
-              source = "views/assets/icones/busca.svg",
-              width = 14,
-              height = 14,
-              class = marca_svg,
-            )
-          }
-        }
-
-        row(class = acoes) {
-          Assistir(players = @players, player = @player_usar, if = @alvo.tem)
-          button(
-            t("ui.assistir_trailer"),
-            class = botao,
-            if = @ficha.trailer != "",
-            on_click = abrir_site(@ficha.trailer),
-          )
-          button(
-            t("ui.baixar"),
-            class = botao,
-            if = @alvo.tem,
-            on_click = baixar(),
-          )
-          row(class = pilulas) {
-            each @versoes as v (key = id) {
-              container(
-                class = pilula,
-                :class.pilula--on = @v.ativa,
-                :tooltip = @v.dica, on_press = set_versao(@v.id),
-              ) {
-                text(
-                  @v.label,
-                  class = pilula_texto,
-                  :class.pilula_texto--on = @v.ativa,
-                )
-              }
-            }
-          }
-        }
-      }
-    }
-
-    column(class = serie, else) {
-      row(class = serie_topo) {
-        image(
-          source = @ficha.poster,
-          width = 134,
-          height = 197,
-          if = @ficha.poster != "",
-        )
-        column(class = serie_dir) {
-          text(@ficha.title, class = serie_titulo)
-          flow(class = meta, row_spacing = 6) {
-            each @ficha.meta as parte {
-              text(@parte, class = meta_texto)
-            }
-            container(
-              class = imdb,
-              if = @ficha.imdb != "",
-              :tooltip = t("ui.abrir_no_imdb"),
-              on_press = abrir_site(@ficha.imdb),
-            ) {
-              text("IMDb", class = imdb_texto)
-            }
-            Estrelas(meias = @ficha.meias, dica = @ficha.nota)
-          }
           scrollable(class = preenche) {
             column(class = sinopse_caixa) {
               text(@ficha.overview, class = sinopse)
             }
           }
-          row(class = serie_rodape) {
-            row(class = ficha_marcas) {
-              row(class = marca, on_press = ficha_favorito()) {
-                svg(
-                  source = "views/assets/icones/coracao.svg",
-                  width = 20,
-                  height = 20,
-                  class = marca_svg, :class.marca_svg--on = @ficha.favorito,
-                )
-                text(
-                  t("ui.remover_dos_favoritos"),
-                  class = marca_texto,
-                  if = @ficha.favorito)
-                text(
-                  t("ui.adicionar_aos_favoritos"),
-                  class = marca_texto,
-                  else)
-              }
-              row(class = marca, on_press = ficha_assistido()) {
-                svg(
-                  source = "views/assets/icones/olho.svg",
-                  width = 22,
-                  height = 22,
-                  class = [marca_svg, marca_svg--on],
-                  if = @ficha.assistido,
-                )
-                svg(
-                  source = "views/assets/icones/olho_riscado.svg",
-                  width = 22,
-                  height = 22,
-                  class = marca_svg,
-                  else,
-                )
-                text(
-                  t("ui.marcar_como_nao_visto"),
-                  class = marca_texto,
-                  if = @ficha.assistido
-                )
-                text(
-                  t("ui.marcar_como_visto"),
-                  class = marca_texto,
-                  else
-                )
-              }
-            }
+
+          spinner(size = 28, if = @ficha_carregando)
+          text(@ficha_erro, class = ficha_erro, if = @ficha_erro != "")
+          text(@alvo.retomar, class = retomar, if = @alvo.retomar != "")
+
+          row(class = acoes) {
+            Marcas
             space
-            row(class = ficha_marcas) {
-              Faixa(
-                :rotulo = t("ui.legenda"),
-                campo = legenda,
-                opcoes = @legendas,
-                valor = @legenda,
-                if = @alvo.tem,
-              )
-              row(
-                class = marca,
-                on_press = buscar_legendas(),
-                if = @alvo.tem && @cfg_os_chave != "",
-                :tooltip = t("ui.procurar_no_opensubtitles"),
-              ) {
-                svg(
-                  source = "views/assets/icones/busca.svg",
-                  width = 14,
-                  height = 14,
-                  class = marca_svg,
-                )
-              }
-              Faixa(
-                :rotulo = t("ui.audio"),
-                campo = audio,
-                opcoes = @audios,
-                valor = @audio,
-                if = len(@audios) > 0,
-              )
-            }
+            Faixa(
+              :rotulo = t("ui.audio"),
+              campo = audio,
+              opcoes = @audios,
+              valor = @audio,
+              if = len(@audios) > 0,
+            )
+            Legendas
+          }
+
+          row(class = acoes) {
+            Assistir(players = @players, player = @player_usar, if = @alvo.tem)
+            button(
+              t("ui.assistir_trailer"),
+              class = botao,
+              if = @ficha.trailer != "",
+              on_click = abrir_site(@ficha.trailer),
+            )
+            button(
+              t("ui.baixar"),
+              class = botao,
+              if = @alvo.tem,
+              on_click = baixar(),
+            )
+            Versoes
           }
         }
       }
 
-      row(class = serie_corpo) {
-        column(class = temporadas, if = len(@temporadas) > 0) {
-          text(t("ui.temporadas"), class = coluna_titulo)
-          scrollable(class = preenche) {
-            column(class = vao) {
-              each @temporadas as v (key = id) {
-                row(
-                  class = temporada,
-                  :class.temporada--on = @v.id == @temporada,
-                  on_press = set_temporada(@v.id),
-                ) {
-                  text(@v.label, class = temporada_texto)
-                }
+      column(class = serie, else) {
+        row(class = serie_topo) {
+          image(
+            source = @ficha.poster,
+            width = 134,
+            height = 197,
+            if = @ficha.poster != "",
+          )
+          column(class = serie_dir) {
+            text(@ficha.title, class = serie_titulo)
+            Meta
+            scrollable(class = preenche) {
+              column(class = sinopse_caixa) {
+                text(@ficha.overview, class = sinopse)
+              }
+            }
+            row(class = serie_rodape) {
+              Marcas(serie = true)
+              space
+              row(class = ficha_marcas) {
+                Legendas
+                Faixa(
+                  :rotulo = t("ui.audio"),
+                  campo = audio,
+                  opcoes = @audios,
+                  valor = @audio,
+                  if = len(@audios) > 0,
+                )
               }
             }
           }
         }
 
-        column(class = episodios) {
-          text(t("ui.episodios"), class = coluna_titulo)
-          spinner(size = 28, if = @ficha_carregando)
-          text(@ficha_erro, class = ficha_erro, if = @ficha_erro != "")
-          scrollable(class = preenche) {
-            column(class = vao) {
-              each @episodios as e (key = id) {
-                row(
-                  class = episodio,
-                  on_press = set_episodio(@e.id),
-                  on_double_click = assistir(),
-                  :class.episodio--par = @e.par,
-                  :class.episodio--on = @e.ativo,
-                ) {
-                  text(
-                    @e.numero,
-                    class = episodio_num,
-                    :class.episodio_texto--on = @e.ativo
-                  )
-                  text(
-                    @e.title,
-                    class = episodio_nome,
-                    :class.episodio_texto--on = @e.ativo
-                  )
-                  container(on_press = episodio_assistido(@e.id)) {
-                    svg(
-                      source = "views/assets/icones/olho.svg",
-                      width = 19,
-                      height = 19,
-                      class = episodio_olho,
-                      :class.episodio_olho--on = @e.assistido,
-                    )
+        row(class = serie_corpo) {
+          column(class = temporadas, if = len(@temporadas) > 0) {
+            text(t("ui.temporadas"), class = coluna_titulo)
+            scrollable(class = preenche) {
+              column(class = vao) {
+                each @temporadas as v (key = id) {
+                  row(
+                    class = temporada,
+                    :class.temporada--on = @v.id == @temporada,
+                    on_press = set_temporada(@v.id),
+                  ) {
+                    text(@v.label, class = temporada_texto)
                   }
                 }
               }
             }
           }
-        }
 
-        column(class = alvo) {
-          text(@alvo.title, class = coluna_titulo)
-          text(@alvo.onde, class = alvo_info, if = @alvo.onde != "")
-          text(@alvo.data, class = alvo_info, if = @alvo.data != "")
-          text(@alvo.info, class = alvo_info, if = @alvo.info != "")
-          scrollable(class = preenche) {
-            column(class = sinopse_caixa) {
-              text(@alvo.overview, class = sinopse)
-            }
-          }
-          text(@alvo.retomar, class = retomar, if = @alvo.retomar != "")
-          row(class = alvo_acoes, if = @alvo.tem) {
-            row(class = pilulas) {
-              each @versoes as v (key = id) {
-                container(
-                  class = pilula,
-                  :class.pilula--on = @v.ativa,
-                  :tooltip = @v.dica, on_press = set_versao(@v.id),
-                ) {
-                  text(
-                    @v.label,
-                    class = pilula_texto,
-                    :class.pilula_texto--on = @v.ativa,
-                  )
+          column(class = episodios) {
+            text(t("ui.episodios"), class = coluna_titulo)
+            spinner(size = 28, if = @ficha_carregando)
+            text(@ficha_erro, class = ficha_erro, if = @ficha_erro != "")
+            scrollable(class = preenche) {
+              column(class = vao) {
+                each @episodios as e (key = id) {
+                  row(
+                    class = episodio,
+                    on_press = set_episodio(@e.id),
+                    on_double_click = assistir(),
+                    :class.episodio--par = @e.par,
+                    :class.episodio--on = @e.ativo,
+                  ) {
+                    text(
+                      @e.numero,
+                      class = episodio_num,
+                      :class.episodio_texto--on = @e.ativo
+                    )
+                    text(
+                      @e.title,
+                      class = episodio_nome,
+                      :class.episodio_texto--on = @e.ativo
+                    )
+                    container(on_press = episodio_assistido(@e.id)) {
+                      svg(
+                        source = "views/assets/icones/olho.svg",
+                        width = 19,
+                        height = 19,
+                        class = episodio_olho,
+                        :class.episodio_olho--on = @e.assistido,
+                      )
+                    }
+                  }
                 }
               }
             }
-            space
-            container(
-              class = botao_icone,
-              :tooltip = t("ui.baixar"),
-              on_press = baixar(),
-            ) {
-              svg(
-                source = "views/assets/icones/baixar.svg",
-                width = 15,
-                height = 15,
-                class = botao_svg,
-              )
+          }
+
+          column(class = alvo) {
+            text(@alvo.title, class = coluna_titulo)
+            text(@alvo.onde, class = alvo_info, if = @alvo.onde != "")
+            text(@alvo.data, class = alvo_info, if = @alvo.data != "")
+            text(@alvo.info, class = alvo_info, if = @alvo.info != "")
+            scrollable(class = preenche) {
+              column(class = sinopse_caixa) {
+                text(@alvo.overview, class = sinopse)
+              }
             }
-            Assistir(players = @players, player = @player_usar)
+            text(@alvo.retomar, class = retomar, if = @alvo.retomar != "")
+            row(class = alvo_acoes, if = @alvo.tem) {
+              Versoes
+              space
+              container(
+                class = botao_icone,
+                :tooltip = t("ui.baixar"),
+                on_press = baixar(),
+              ) {
+                svg(
+                  source = "views/assets/icones/baixar.svg",
+                  width = 15,
+                  height = 15,
+                  class = botao_svg,
+                )
+              }
+              Assistir(players = @players, player = @player_usar)
+            }
           }
         }
       }
-    }
 
-    container(
-      class = fechar,
-      anchor = top-right,
-      padding = "11 21 0 0",
-      on_press = fechar_ficha(),
-    ) {
-      svg(
-        source = "views/assets/icones/fechar.svg",
-        width = 18,
-        height = 18,
-        class = fechar_svg,
-      )
+      container(
+        class = fechar,
+        anchor = top-right,
+        on_press = fechar_ficha(),
+      ) {
+        svg(
+          source = "views/assets/icones/fechar.svg",
+          width = 18,
+          height = 18,
+          class = fechar_svg,
+        )
+      }
     }
   }
 }
