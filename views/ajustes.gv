@@ -401,71 +401,54 @@ component {
 
         row(class = cfg_secao) {
           column(class = cfg_lado, padding = "24 8 0 64") {
-            text(t("ui.servidores"), class = cfg_nome)
+            text(t("ui.api_servers"), class = cfg_nome)
           }
           container(class = cfg_risco_v)
           column(class = cfg_corpo) {
             container(class = cfg_risco)
             column(class = cfg_campos) {
               row(class = cfg_linha) {
-                text(t("ui.fonte"), class = cfg_rotulo)
+                text(t("ui.movies_api_servers"), class = cfg_rotulo)
                 row(class = cfg_grupo) {
-                  Escolha(campo = fonte, opcoes = @op_fonte, valor = @cfg_fonte, largura = 200)
+                  textinput(
+                    class = cfg_campo,
+                    width = 515,
+                    ::value = @cfg_api_filmes,
+                    placeholder = "https://fusme.link/,https://jfper.link/",
+                    on_change = digitar("api_filmes"),
+                  )
                 }
               }
-              if @jf_conectado {
-                row(class = cfg_linha) {
-                  text(t("ui.jellyfin"), class = cfg_rotulo)
-                  row(class = cfg_grupo) {
-                    text(@jf_status, class = caixa_rotulo)
-                    button(t("ui.sair"), class = botao, on_click = jf_sair())
-                  }
+              row(class = cfg_linha) {
+                text(t("ui.series_api_servers"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 515,
+                    ::value = @cfg_api_series,
+                    placeholder = "https://fusme.link/,https://jfper.link/",
+                    on_change = digitar("api_series"),
+                  )
                 }
-              } else {
-                row(class = cfg_linha) {
-                  text(t("ui.jellyfin"), class = cfg_rotulo)
-                  row(class = cfg_grupo) {
-                    textinput(
-                      class = cfg_campo,
-                      width = 515,
-                      ::value = @cfg_jf_url,
-                      placeholder = "http://192.168.0.10:8096",
-                      on_change = digitar("jf_url"),
-                    )
-                  }
-                }
-                row(class = cfg_linha) {
-                  text(t("ui.nome_de_usuario"), class = cfg_rotulo)
-                  row(class = cfg_grupo) {
-                    textinput(
-                      class = cfg_campo,
-                      :aria_label = t("ui.nome_de_usuario"),
-                      width = 427,
-                      ::value = @cfg_jf_usuario,
-                      on_change = digitar("jf_usuario"),
-                    )
-                  }
-                }
-                row(class = cfg_linha) {
-                  text(t("ui.senha"), class = cfg_rotulo)
-                  row(class = cfg_grupo) {
-                    textinput(
-                      class = cfg_campo,
-                      :aria_label = t("ui.senha"),
-                      width = 427,
-                      ::value = @jf_senha,
-                      secure = true,
-                      on_submit = jf_entrar(),
-                    )
-                    button(t("ui.entrar"), class = botao, on_click = jf_entrar())
-                  }
-                }
-                text(@jf_erro, class = cfg_erro, if = @jf_erro != "")
               }
-              text(
-                t("ui.o_jellyfin_e_o_seu_servidor"),
-                class = cfg_dica,
+              row(class = cfg_linha) {
+                text(t("ui.anime_api_servers"), class = cfg_rotulo)
+                row(class = cfg_grupo) {
+                  textinput(
+                    class = cfg_campo,
+                    width = 515,
+                    ::value = @cfg_api_anime,
+                    placeholder = "https://fusme.link/,https://jfper.link/",
+                    on_change = digitar("api_anime"),
+                  )
+                }
+              }
+              Caixa(
+                campo = api_auto_atualizar,
+                :rotulo = t("ui.auto_update_api_servers"),
+                ligada = @cfg_api_auto_atualizar,
               )
+              text(t("ui.api_servers_dica"), class = cfg_dica)
             }
           }
         }

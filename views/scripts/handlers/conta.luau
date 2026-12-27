@@ -1,8 +1,7 @@
 --!strict
 --!nolint FunctionUnused
--- A conta do Jellyfin: entrar, sair e pedir coisas ao servidor.
+-- A conta do Jellyfin salva: o token, o servidor e os pedidos.
 
-local Ajustes = require("../models/ajustes")
 local Jellyfin = require("../models/jellyfin")
 
 type Conta = { base: string, token: string, id: string, nome: string }
@@ -44,8 +43,6 @@ local function aplicar(nova: Conta?): ()
 end
 
 function M.semear(): ()
-    ctx.jf_erro = ""
-    ctx.jf_senha = ""
     local salvo = storage.get("jellyfin")
     local valida = type(salvo) == "table" and type(salvo.base) == "string" and type(salvo.token) == "string"
         and type(salvo.id) == "string"
@@ -96,60 +93,6 @@ function M.pedir(caminho: string, opts: { method: string?, body: string? }?): Fe
         M.ao_mudar()
     end
     return res
-end
-
-local function motivo(res: FetchResult): string
-    if res.status == 401 or res.status == 403 then
-        return i18n.tr("Usuário ou senha incorretos.")
-    elseif res.status > 0 then
-        return string.format(i18n.tr("O servidor respondeu com o erro %d. Confira o endereço."), res.status)
-    end
-    return `{i18n.tr("Não consegui falar com o servidor:")} {res.error}`
-end
-
-function jf_entrar(): ()
-    ctx.jf_erro = ""
-    local base = Jellyfin.normalizar(tostring(ctx.cfg_jf_url))
-    local usuario = tostring(ctx.cfg_jf_usuario)
-    if base == "" or usuario == "" then
-        ctx.jf_erro = i18n.tr("Preencha o endereço e o usuário.")
-        return
-    end
-    local res = fetch(`{base}/Users/AuthenticateByName`, {
-        method = "POST",
-        timeout = 20000,
-        headers = {
-            Authorization = Jellyfin.cabecalho(dispositivo()),
-            ["Content-Type"] = "application/json",
-            Accept = "application/json",
-        },
-        body = json.encode({ Username = usuario, Pw = tostring(ctx.jf_senha) }),
-    })
-    -- A senha só serve para obter o token; não fica guardada.
-    ctx.jf_senha = ""
-    local login = if res.ok then Jellyfin.ler_login(res.body) else nil
-    if not login then
-        ctx.jf_erro = if res.ok then i18n.tr("Este endereço não parece ser de um Jellyfin.") else motivo(res)
-        return
-    end
-    local nova: Conta = { base = base, token = login.token, id = login.id, nome = login.nome }
-    storage.set("jellyfin", nova)
-    Ajustes.gravar("jf_url", base)
-    Ajustes.gravar("jf_usuario", usuario)
-    ctx.cfg_jf_url = base
-    aplicar(nova)
-    toast({ message = i18n.tr("Jellyfin conectado"), kind = "success" })
-    M.ao_mudar()
-end
-
-function jf_sair(): ()
-    if conta then
-        -- Encerra o token no servidor também; sem resposta, sai do mesmo jeito.
-        M.pedir("/Sessions/Logout", { method = "POST", body = "" })
-    end
-    storage.remove("jellyfin")
-    aplicar(nil)
-    M.ao_mudar()
 end
 
 return M

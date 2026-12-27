@@ -1,3 +1,7 @@
+// O `;` sobrando está dentro da macro do `cfg_aliases` 0.2.1, não aqui. O cargo cala esse aviso nos
+// crates do registry, mas não num crate local como este.
+#![allow(semicolon_in_expressions_from_non_local_macros)]
+
 fn main() {
     cfg_aliases::cfg_aliases! {
         native: { not(target_arch = "wasm32") },

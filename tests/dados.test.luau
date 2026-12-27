@@ -3,6 +3,7 @@
 -- Models puros: sem janela e sem rede.
 
 local Ajustes = require("models/ajustes")
+local ApiServers = require("models/api_servers")
 local Archive = require("models/archive")
 local Biblioteca = require("models/biblioteca")
 local Colecao = require("models/colecao")
@@ -142,6 +143,42 @@ function test_jellyfin__normaliza_o_endereco()
     }, function(digitado: string, esperado: string)
         assert_eq(Jellyfin.normalizar(digitado), esperado)
     end)
+end
+
+--- Vírgula separa servidores; espaços, barra final e repetição não entram.
+function test_api_servers__normaliza_a_lista()
+    local lista = ApiServers.normalizar(" https://a.link/ , b.link, https://a.link/, ftp://x, ")
+    assert_eq(#lista, 2)
+    assert_eq(lista[1], "https://a.link")
+    assert_eq(lista[2], "https://b.link")
+end
+
+--- O primeiro servidor pode falhar: o segundo responde e o pedido continua.
+function test_api_servers__tenta_o_proximo_ate_responder()
+    local chamadas: { string } = {}
+    local function pedir(url: string): FetchResult
+        table.insert(chamadas, url)
+        if #chamadas == 1 then
+            return { ok = false, status = 503, body = "", error = "fora do ar" }
+        end
+        return { ok = true, status = 200, body = "[]", error = "" }
+    end
+    local res, base = ApiServers.pedir_de({ "https://a.link", "https://b.link" }, "/movies/1", pedir)
+    assert_true(res.ok)
+    assert(base)
+    assert_eq(#chamadas, 2)
+    assert_has(chamadas[1], "/movies/1")
+end
+
+--- Sem servidor que responda, o erro do último tenta é o que fica.
+function test_api_servers__quando_todos_falham()
+    local function pedir(_url: string): FetchResult
+        return { ok = false, status = 502, body = "", error = "bad gateway" }
+    end
+    local res, base = ApiServers.pedir_de({ "https://a.link", "https://b.link" }, "/status", pedir)
+    assert_false(res.ok)
+    assert_eq(res.error, "bad gateway")
+    assert_nil(base)
 end
 
 --- Aspas no token abririam outro campo no cabeçalho.

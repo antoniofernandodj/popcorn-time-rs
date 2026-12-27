@@ -109,5 +109,6 @@ function init(): ()
         end
         every(1000, acompanhar)
         carregar()
+        AjustesUI.aplicar_api_servers()
     end)
 end

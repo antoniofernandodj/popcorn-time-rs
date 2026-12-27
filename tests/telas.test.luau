@@ -95,6 +95,39 @@ function test_ajustes__caixa_e_menu_gravam()
     assert_eq(dentro(tela, 'storage.get("ajustes").tema'), "claro")
 end
 
+--- Os três campos de API Server e a atualização automática são configurações.
+function test_ajustes__api_servers()
+    local tela = nova()
+    tela:call("abrir_painel", "ajustes")
+    assert_has_text(tela, "API Server(s)")
+    assert_has_text(tela, "Movies API Server(s)")
+    assert_has_text(tela, "Series API Server(s)")
+    assert_has_text(tela, "Anime API Server(s)")
+    assert_eq(tela:get("cfg_api_auto_atualizar"), "false")
+    tela:call("alternar", "api_auto_atualizar")
+    assert_eq(tela:get("cfg_api_auto_atualizar"), "true")
+    assert_eq(dentro(tela, 'storage.get("ajustes").api_auto_atualizar'), "true")
+    assert_has(tela:get("cfg_api_filmes"), "fusme.link")
+end
+
+--- A atualização automática põe primeiro o servidor que respondeu.
+function test_ajustes__api_servers_atualizacao()
+    local tela = nova()
+    tela:eval('storage.set("ajustes", { api_filmes = "https://a.link,https://b.link" })')
+    tela:eval([[
+        ctx.lido = require("models/api_servers").atualizar("filmes", function(url)
+            return {
+                ok = string.find(url, "a.link", 1, true) ~= nil,
+                status = 200,
+                body = "",
+                error = "",
+            }
+        end)
+    ]])
+    assert_eq(tela:get("lido"), "1")
+    assert_eq(dentro(tela, 'storage.get("ajustes").api_filmes'), "https://a.link,https://b.link")
+end
+
 --- Desmarcar uma aba em Configurações a tira da barra na próxima abertura e já.
 function test_ajustes__esconde_a_aba()
     local tela = nova()

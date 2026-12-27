@@ -43,14 +43,15 @@ declare ctx: {
     destaque: boolean,
     -- lidas no markup, escritas por caminho nenhum que o scanner visse
     aba: any,
+    cfg_api_anime: any,
+    cfg_api_filmes: any,
+    cfg_api_series: any,
     cfg_baixar_max: any,
     cfg_botao_cache: any,
     cfg_cache: any,
     cfg_colecao: any,
     cfg_downloads: any,
     cfg_enviar_max: any,
-    cfg_jf_url: any,
-    cfg_jf_usuario: any,
     cfg_os_chave: any,
     cfg_os_senha: any,
     cfg_os_usuario: any,
@@ -70,7 +71,7 @@ declare ctx: {
     [string]: any,
 }
 
--- 56 chave(s) em 31 vista(s) pelo scanner da árvore.
+-- 57 chave(s) em 31 vista(s) pelo scanner da árvore.
 
 -- ── ViewModels ──────────────────────────────────────────────────────────────
 -- O `vm` de cada `.vm.luau`: anote o parâmetro (`function(vm: NomeVm)`). Campo

@@ -3,16 +3,15 @@
 -- A ficha de um filme ou série: carregar, escolher o que tocar, baixar e marcar.
 
 local Ajustes = require("../models/ajustes")
-local Archive = require("../models/archive")
+local ApiServers = require("../models/api_servers")
 local Capas = require("capas")
 local CatalogoUI = require("catalogo")
-local Conta = require("conta")
 local Ficha = require("../models/ficha")
 local Historico = require("../models/historico")
 local Item = require("../models/item")
-local Jellyfin = require("../models/jellyfin")
 local Legendas = require("../models/legendas")
 local Marcas = require("marcas")
+local Popcorn = require("../models/popcorn")
 local Reproducao = require("reproducao")
 
 local M = {}
@@ -22,6 +21,7 @@ local aberta = 0
 local item: Item.Item? = nil
 local ficha: Ficha.Ficha? = nil
 local alvos: { Ficha.Alvo } = {}
+local todos_alvos: { Ficha.Alvo } = {}
 local alvo: Ficha.Alvo? = nil
 local versao: Ficha.Versao? = nil
 -- As achadas no OpenSubtitles para o alvo atual.
@@ -192,57 +192,13 @@ local function erro_de_rede(res: FetchResult): string
         else `{i18n.tr("Não consegui carregar:")} {res.error}`
 end
 
-local function carregar_episodios(minha: number, serie: string, temporada: string, episodio: string?): ()
-    local res = Conta.pedir(Jellyfin.caminho_episodios(Conta.usuario(), serie, temporada))
-    if minha ~= aberta or ctx.temporada ~= temporada then
-        return
-    end
-    if not res.ok then
-        ctx.ficha_erro = erro_de_rede(res)
-        return
-    end
-    alvos = Jellyfin.ler_episodios(res.body)
-    local inicial = Ficha.inicial(alvos, Ajustes.ler().serie_abre)
-    for _, a in alvos do
-        if a.id == episodio then
-            inicial = a
-        end
-    end
-    escolher_alvo(inicial)
-end
-
-local function carregar_serie(minha: number, id: string): ()
-    local res = Conta.pedir(Jellyfin.caminho_temporadas(Conta.usuario(), id))
-    if minha ~= aberta then
-        return
-    end
-    local temporadas = if res.ok then Jellyfin.ler_temporadas(res.body) else {}
-    if #temporadas == 0 then
-        ctx.ficha_erro = if res.ok then i18n.tr("Esta série não tem episódios.") else erro_de_rede(res)
-        return
-    end
-    local temporada, episodio = "", ""
-    if Ajustes.ler().serie_abre == "proximo" then
-        local proximo = Conta.pedir(Jellyfin.caminho_proximo(Conta.usuario(), id))
-        if minha ~= aberta then
-            return
-        end
-        temporada, episodio = Jellyfin.ler_proximo(proximo.body)
-    end
-    ctx.temporadas = json.array(temporadas)
-    ctx.temporada = if temporada ~= "" then temporada else temporadas[1].id
-    carregar_episodios(minha, id, ctx.temporada, episodio)
-end
-
 local function carregar(minha: number, qual: Item.Item): ()
-    local nova: Ficha.Ficha?, res: FetchResult
-    if qual.fonte == "jf" then
-        res = Conta.pedir(Jellyfin.caminho_ficha(Conta.usuario(), qual.id))
-        nova = if res.ok then Jellyfin.ler_ficha(res.body, Conta.base()) else nil
-    else
-        res = fetch(Archive.url_detalhe(qual.id), { timeout = 30000, max_redirects = 3 })
-        nova = if res.ok then Archive.ler_ficha(qual.id, res.body) else nil
+    local aba = qual.categoria
+    if aba == "" then
+        aba = if qual.tipo == "series" then "series" else "filmes"
     end
+    local res = ApiServers.pedir(aba, Popcorn.caminho_ficha(aba, qual.id))
+    local nova: Ficha.Ficha? = if res.ok then Popcorn.ler_ficha(res.body, aba) else nil
     -- Fechou ou abriu outra enquanto a resposta vinha.
     if minha ~= aberta then
         return
@@ -257,9 +213,6 @@ local function carregar(minha: number, qual: Item.Item): ()
         nova.rating = qual.rating
     end
     ficha = nova
-    if nova.fonte == "jf" then
-        qual.favorito, qual.assistido = nova.favorito, nova.assistido
-    end
     local function ao_chegar(_caminho: string): ()
         if minha == aberta then
             publicar_ficha()
@@ -272,14 +225,22 @@ local function carregar(minha: number, qual: Item.Item): ()
     Capas.pedir(nova.fundo_url, nova.uid, if nova.tipo == "series" then "fundo_aberto" else "fundo", ao_chegar)
     publicar_ficha()
 
-    if nova.fonte == "jf" and nova.tipo == "series" then
-        carregar_serie(minha, nova.id)
+    todos_alvos = nova.alvos
+    if nova.tipo == "series" then
+        ctx.temporadas = Popcorn.temporadas(todos_alvos)
+        ctx.temporada = if ctx.temporadas[1] then ctx.temporadas[1].id else ""
+        alvos = {}
+        for _, a in todos_alvos do
+            if a.temporada == ctx.temporada then
+                table.insert(alvos, a)
+            end
+        end
     else
         alvos = nova.alvos
-        escolher_alvo(Ficha.inicial(alvos, Ajustes.ler().serie_abre))
-        if #alvos == 0 or #alvos[1].versoes == 0 then
-            ctx.ficha_erro = i18n.tr("Este item não tem vídeo que dê para reproduzir.")
-        end
+    end
+    escolher_alvo(Ficha.inicial(alvos, Ajustes.ler().serie_abre))
+    if #alvos == 0 or #alvos[1].versoes == 0 then
+        ctx.ficha_erro = i18n.tr("Este item não tem vídeo que dê para reproduzir.")
     end
     if minha == aberta then
         ctx.ficha_carregando = false
@@ -291,6 +252,7 @@ function M.abrir(qual: Item.Item): ()
     local minha = aberta
     item = qual
     alvos = {}
+    todos_alvos = {}
     ficha = {
         uid = qual.uid, id = qual.id, fonte = qual.fonte, tipo = qual.tipo, title = qual.title,
         original = qual.original, year = qual.year, duracao = "", generos = "", classificacao = "",

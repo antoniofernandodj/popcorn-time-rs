@@ -3,14 +3,13 @@
 -- A grade de capas: a busca nas fontes e as listas guardadas aqui.
 
 local Ajustes = require("../models/ajustes")
-local Archive = require("../models/archive")
+local ApiServers = require("../models/api_servers")
 local Capas = require("capas")
-local Conta = require("conta")
 local Historico = require("../models/historico")
 local Item = require("../models/item")
-local Jellyfin = require("../models/jellyfin")
 local Listas = require("../models/listas")
 local Marcas = require("marcas")
+local Popcorn = require("../models/popcorn")
 local Reproducao = require("reproducao")
 
 local M = {}
@@ -102,22 +101,13 @@ local function mostrar_local(): ()
 end
 
 local function pedir_pagina(alvo: number): ({ Item.Item }?, number, string)
-    if ctx.fonte == "jf" then
-        local caminho = Jellyfin.busca(Conta.usuario(), ctx.query, ctx.aba, ctx.genero, ctx.ordem, alvo)
-        local res = Conta.pedir(caminho)
-        if not res.ok then
-            return nil, 0, `{i18n.tr("Não consegui falar com o Jellyfin:")} {res.error}`
-        end
-        local novos, total = Jellyfin.ler_busca(res.body, Conta.base())
-        return novos, total, i18n.tr("O Jellyfin devolveu uma resposta inesperada.")
-    end
-    local url = Archive.url_busca(ctx.query, ctx.aba, ctx.genero, ctx.ordem, alvo)
-    local res = fetch(url, { timeout = 30000, max_redirects = 3 })
+    local caminho = Popcorn.caminho_pagina(ctx.aba, alvo, ctx.query, ctx.genero, ctx.ordem)
+    local res = ApiServers.pedir(ctx.aba, caminho)
     if not res.ok then
-        return nil, 0, `{i18n.tr("Não consegui falar com o Internet Archive:")} {res.error}`
+        return nil, 0, `{i18n.tr("Não consegui falar com o servidor:")} {res.error}`
     end
-    local novos, total = Archive.ler_busca(res.body, ctx.aba)
-    return novos, total, i18n.tr("O Internet Archive devolveu uma resposta inesperada.")
+    local novos = Popcorn.ler_pagina(res.body, ctx.aba)
+    return novos, 0, i18n.tr("O servidor devolveu uma resposta inesperada.")
 end
 
 local function buscar(minha: number, alvo: number): ()
@@ -132,13 +122,14 @@ local function buscar(minha: number, alvo: number): ()
     end
     if alvo == 1 then
         itens = {}
+        ctx.grade_total = 0
     end
     pagina = alvo
     for _, item in novos do
         table.insert(itens, item)
     end
-    ctx.grade_total = total
-    ctx.grade_mais = alvo * Archive.por_pagina < total
+    ctx.grade_total += #novos
+    ctx.grade_mais = if total > 0 then alvo * Popcorn.por_pagina < total else #novos >= Popcorn.por_pagina
     pedir_capas(novos)
     publicar()
 end
@@ -169,24 +160,19 @@ local function carregar_generos(): ()
     if not da_rede() then
         return
     end
-    if ctx.fonte ~= "jf" then
-        ctx.generos = Archive.generos()
-        return
-    end
     ctx.generos = json.array({ { label = i18n.tr("Todos"), value = "" } })
     local aba = ctx.aba
     after(0, function(): ()
-        local res = Conta.pedir(Jellyfin.caminho_generos(Conta.usuario(), aba))
-        if res.ok and aba == ctx.aba and ctx.fonte == "jf" then
-            ctx.generos = Jellyfin.ler_generos(res.body)
+        local res = ApiServers.pedir(aba, Popcorn.caminho_stat(aba))
+        if res.ok and aba == ctx.aba then
+            ctx.generos = Popcorn.ler_generos(res.body)
         end
     end)
 end
 
---- Decide a fonte pela preferência e pela conta.
+--- O catálogo é o das API Servers configuradas.
 function M.escolher_fonte(): ()
-    local preferida = Ajustes.ler().fonte
-    ctx.fonte = if Conta.conectado() and preferida ~= "ia" then "jf" else "ia"
+    ctx.fonte = "api"
 end
 
 --- As opções dos seletores, no idioma atual.
@@ -214,8 +200,7 @@ function M.traduzir(): ()
         { label = i18n.tr("Em andamento"), value = "andamento" },
     })
     ctx.fontes = json.array({
-        { label = "Jellyfin", value = "jf" },
-        { label = "Internet Archive", value = "ia" },
+        { label = "Popcorn Time", value = "api" },
     })
     carregar_generos()
 end

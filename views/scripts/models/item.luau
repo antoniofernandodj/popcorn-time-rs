@@ -6,6 +6,8 @@ export type Item = {
     uid: string,
     id: string,
     fonte: string,
+    -- `filmes`, `series` ou `anime`; a ficha usa para escolher o endpoint.
+    categoria: string,
     -- `movie` ou `series`.
     tipo: string,
     title: string,
@@ -30,6 +32,7 @@ function Item.novo(campos: { [string]: any }): Item
         uid = campos.uid,
         id = campos.id or "",
         fonte = campos.fonte or "",
+        categoria = campos.categoria or "",
         tipo = campos.tipo or "movie",
         title = campos.title or "",
         original = campos.original or "",

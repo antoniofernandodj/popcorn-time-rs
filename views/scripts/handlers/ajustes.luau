@@ -4,6 +4,7 @@
 -- da abertura do app avisa.
 
 local Ajustes = require("../models/ajustes")
+local ApiServers = require("../models/api_servers")
 local Capas = require("capas")
 local CatalogoUI = require("catalogo")
 local Colecao = require("../models/colecao")
@@ -114,6 +115,29 @@ function M.aplicar_remoto(): ()
     ctx.remoto_status = if res.ok then `http://{res.message}` else tostring(res.error)
 end
 
+--- Com a atualização automática ligada, confere os servidores e põe os vivos
+--- primeiro. Roda depois que a janela abre, para não segurar a primeira tela.
+local atualizando = false
+function M.aplicar_api_servers(): ()
+    if atualizando or not Ajustes.ler().api_auto_atualizar then
+        return
+    end
+    atualizando = true
+    after(0, function(): ()
+        local total = ApiServers.atualizar_tudo()
+        atualizando = false
+        if not Ajustes.ler().api_auto_atualizar then
+            return
+        end
+        if total > 0 then
+            local a = Ajustes.ler()
+            for _, campo in { "api_filmes", "api_series", "api_anime" } do
+                ctx[`cfg_{campo}`] = a[campo]
+            end
+        end
+    end)
+end
+
 -- `nav` monta a barra; ele depende deste módulo, e não o contrário.
 M.ao_mudar_abas = function(): () end
 
@@ -172,6 +196,7 @@ local EFEITOS: { [string]: () -> () } = {
     remoto_porta = M.aplicar_remoto,
     remoto_usuario = M.aplicar_remoto,
     remoto_senha = M.aplicar_remoto,
+    api_auto_atualizar = M.aplicar_api_servers,
     videos = Reproducao.carregar_biblioteca,
     downloads = Reproducao.carregar_biblioteca,
 }
