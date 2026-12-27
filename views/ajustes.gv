@@ -230,6 +230,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = cfg_campo,
+                    :aria_label = t("ui.chave_da_api"),
                     width = 427,
                     ::value = @cfg_os_chave,
                     secure = true,
@@ -242,6 +243,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = cfg_campo,
+                    :aria_label = t("ui.nome_de_usuario"),
                     width = 427,
                     ::value = @cfg_os_usuario,
                     on_change = digitar("os_usuario"),
@@ -253,6 +255,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = cfg_campo,
+                    :aria_label = t("ui.senha"),
                     width = 427,
                     ::value = @cfg_os_senha,
                     secure = true,
@@ -358,6 +361,7 @@ component {
                   row(class = cfg_grupo) {
                     textinput(
                       class = cfg_campo,
+                      :aria_label = t("ui.porta"),
                       width = 187,
                       ::value = @cfg_remoto_porta,
                       on_change = digitar("remoto_porta"),
@@ -369,6 +373,7 @@ component {
                   row(class = cfg_grupo) {
                     textinput(
                       class = cfg_campo,
+                      :aria_label = t("ui.nome_de_usuario"),
                       width = 427,
                       ::value = @cfg_remoto_usuario,
                       on_change = digitar("remoto_usuario"),
@@ -380,6 +385,7 @@ component {
                   row(class = cfg_grupo) {
                     textinput(
                       class = cfg_campo,
+                      :aria_label = t("ui.senha"),
                       width = 427,
                       ::value = @cfg_remoto_senha,
                       secure = true,
@@ -433,6 +439,7 @@ component {
                   row(class = cfg_grupo) {
                     textinput(
                       class = cfg_campo,
+                      :aria_label = t("ui.nome_de_usuario"),
                       width = 427,
                       ::value = @cfg_jf_usuario,
                       on_change = digitar("jf_usuario"),
@@ -444,6 +451,7 @@ component {
                   row(class = cfg_grupo) {
                     textinput(
                       class = cfg_campo,
+                      :aria_label = t("ui.senha"),
                       width = 427,
                       ::value = @jf_senha,
                       secure = true,
@@ -475,6 +483,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = cfg_campo,
+                    :aria_label = t("ui.torrents_ativos"),
                     width = 187,
                     ::value = @cfg_torrents_ativos,
                     on_change = digitar("torrents_ativos"),
@@ -487,6 +496,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = cfg_campo,
+                    :aria_label = t("ui.limite_de_conexao"),
                     width = 187,
                     ::value = @cfg_peers,
                     on_change = digitar("peers"),
@@ -525,6 +535,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = cfg_campo,
+                    :aria_label = t("ui.porta_para_transmissao"),
                     width = 187,
                     ::value = @cfg_porta,
                     on_change = digitar("porta"),
@@ -565,6 +576,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = cfg_campo,
+                    :aria_label = t("ui.diretorio_do_cache"),
                     width = 515,
                     ::value = @cfg_cache,
                     on_change = digitar("cache"),
@@ -610,6 +622,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = cfg_campo,
+                    :aria_label = t("ui.pasta_de_downloads"),
                     width = 515,
                     ::value = @cfg_downloads,
                     on_change = digitar("downloads"),
@@ -633,6 +646,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = cfg_campo,
+                    :aria_label = t("ui.pasta_de_videos"),
                     width = 515,
                     ::value = @cfg_videos,
                     on_change = digitar("videos"),

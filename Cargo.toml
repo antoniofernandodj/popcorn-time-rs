@@ -6,9 +6,7 @@ edition = "2024"
 [dependencies]
 # O motor. Ele reexporta o `iced` (`glacier_ui::iced`), então este é o único
 # crate de UI que o projeto precisa declarar.
-# Dependência local durante o desenvolvimento. Se a UI ganhar uma feature de
-# vídeo nativa, a branch do glacier-ui fica editável sem publicar release.
-glacier-ui = { path = "/home/antonio/Development/rust/glacier-ui", features = ["tray"] }
+glacier-ui = { version = "0.196", features = ["tray"] }
 # Motor BitTorrent embutido. `rust-tls` dispensa o OpenSSL do sistema.
 librqbit = { version = "9.1.0", default-features = false, features = ["rust-tls"] }
 # O servidor em loopback que entrega ao player um arquivo ainda baixando.
@@ -29,6 +27,10 @@ urlencoding = "2"
 opt-level = 3
 [profile.dev.package.zune-jpeg]
 opt-level = 3
+
+# Sem isto, numa Intel HD 2500/4000 o app desenha tudo na CPU: ver `vendor/README.md`.
+[patch.crates-io]
+wgpu-hal = { path = "vendor/wgpu-hal" }
 
 # O app lê `views/` em runtime (é o que dá o hot-reload), então o .deb leva a
 # pasta junto. O binário instalado é chamado pelo wrapper que o

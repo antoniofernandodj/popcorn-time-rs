@@ -5,7 +5,13 @@ component {
 
   scrollable(class = grade_rolagem) {
     column(class = grade) {
-      flow(class = capas, row_spacing = 19, if = len(@grade) > 0) {
+      flow(
+        class = capas,
+        row_spacing = 19,
+        virtualize = @capa_cartao,
+        item_width = @capa_l,
+        if = len(@grade) > 0,
+      ) {
         each @grade as item (key = uid) {
           Capa(
             item = @item, largura = @capa_l, altura = @capa_a, nota = @cfg_mostrar_nota,

@@ -11,9 +11,11 @@ local pendentes = 0
 local relogio: Timer? = nil
 
 local function recolher(): ()
+    local chegou = false
     for _, pronta in json.decode(imagens.ready()) do
         local avisos = esperando[pronta.key]
         if avisos then
+            chegou = true
             esperando[pronta.key] = nil
             pendentes -= 1
             caminhos[pronta.key] = pronta.path
@@ -26,7 +28,9 @@ local function recolher(): ()
         relogio:cancel()
         relogio = nil
     end
-    M.ao_recolher()
+    if chegou then
+        M.ao_recolher()
+    end
 end
 
 -- Uma vez por leva, para a grade se redesenhar uma vez só.

@@ -2023,8 +2023,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "glacier-markup"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f685046c1f53483dc99c5abd0735652c11d7d421c75c45a11c2ae0f490a998a7"
+dependencies = [
+ "regex",
+ "roxmltree 0.21.1",
+ "serde_json",
+]
+
+[[package]]
 name = "glacier-ui"
-version = "0.194.0"
+version = "0.196.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "808afc87ec985b9d324e981a227ac1ffd2756463c7caaff178dadc188fc52b18"
 dependencies = [
  "base64 0.22.1",
  "console_error_panic_hook",
@@ -2032,6 +2045,7 @@ dependencies = [
  "dirs",
  "flate2",
  "futures",
+ "glacier-markup",
  "gtk",
  "http-body-util",
  "hyper",
@@ -7498,8 +7512,6 @@ dependencies = [
 [[package]]
 name = "wgpu-hal"
 version = "27.0.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b21cb61c57ee198bc4aff71aeadff4cbb80b927beb912506af9c780d64313ce"
 dependencies = [
  "android_system_properties",
  "arrayvec",

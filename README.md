@@ -50,6 +50,8 @@ views/
 │   ├── models/                 puros: archive, jellyfin, ficha, histórico, ajustes…
 │   └── glacier.d.luau          tipos dos globais do motor e da ponte
 └── styles/                     app.gss (classes) e um .gss de cores por tema
+vendor/                         wgpu-hal com uma correção: ver vendor/README.md
+docs/ROLAGEM.md                 a rolagem da grade: causa, correção e medidas
 ```
 
 ## Testes

@@ -224,6 +224,8 @@ function M.dimensionar(): ()
     local escala = Ajustes.inteiro(Ajustes.ler().capa_tamanho, 50, 200, 100) / 100
     ctx.capa_l = math.floor(134 * escala)
     ctx.capa_a = math.floor(197 * escala)
+    -- O cartão inteiro: a imagem, o título, o ano e os dois vãos entre eles.
+    ctx.capa_cartao = ctx.capa_a + 40
 end
 
 function M.semear(): ()

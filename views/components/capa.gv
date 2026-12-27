@@ -31,7 +31,7 @@ component {
       .capa_cheias  { color: var(--estrela); }
       .capa_nota    { size: 12; font_weight: 600; color: #FFFFFF; }
       .capa_titulo  { height: 18; size: 13; font_weight: 600; color: var(--titulo); }
-      .capa_linha   { width: fill; }
+      .capa_linha   { width: fill; height: 14; }
       .capa_ano     { size: 11; color: var(--fraco); }
     }
   }
