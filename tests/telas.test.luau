@@ -244,19 +244,30 @@ local function com_serie(): TestComponent
     local tela = nova()
     tela:eval([[
         ctx.pedidos = ""
-        ctx.estado = "buscando"
+        ctx.estado = "ausente"
+        ctx.na_sessao = json.array({})
         local function anotar(o_que) ctx.pedidos ..= o_que .. ";" return { ok = true, message = "http://local/v" } end
         after = function(_, f) f() end
         every = function() return { cancel = function() ctx.pedidos ..= "parou;" end } end
         torrents = {
-            add = function(fonte) return anotar("add " .. string.sub(fonte, -1)) end,
+            add = function(fonte)
+                if ctx.estado == "ausente" then ctx.estado = "buscando" end
+                return anotar("add " .. string.sub(fonte, -1))
+            end,
             lookup = function()
-                return json.encode({ state = ctx.estado, id = "abc", error = "sem peers", videos = json.array({
-                    { index = 3, name = "S01E01.mkv", bytes = 5 }, { index = 4, name = "S01E02.mkv", bytes = 9 },
-                }) })
+                local videos = ctx.videos
+                if videos == nil then
+                    videos = json.array({
+                        { index = 3, name = "S01E01.mkv", bytes = 5 }, { index = 4, name = "S01E02.mkv", bytes = 9 },
+                    })
+                end
+                return json.encode({ state = ctx.estado, id = "abc", error = "sem peers", videos = videos })
             end,
             stream_url = function(id, i) return anotar(`stream {id} {i}`) end,
-            list = function() return '{"items":[],"ready":true,"error":"","down":0,"up":0}' end,
+            remove = function(id, apagar) return anotar(`remove {id} {tostring(apagar)}`) end,
+            list = function()
+                return json.encode({ items = ctx.na_sessao, ready = true, error = "", down = 0, up = 0 })
+            end,
         }
         downloads = { add = function() return anotar("http") end }
         player = {
@@ -310,11 +321,118 @@ function test_ficha__torrent_que_falha_avisa_e_parar_desiste()
     assert_eq(tela:get("pedidos"), "add 1;parou;")
 end
 
+--- O magnet da API pode ser de outra coisa, ou um zip sem vídeo: o app tira o
+--- torrent da sessão em vez de tocar e semear o arquivo errado.
+function test_ficha__torrent_sem_video_e_removido()
+    local tela = com_serie()
+    tela:call("assistir")
+    tela:set("estado", "pronto")
+    tela:eval("ctx.videos = json.array({})")
+    tela:eval('require("handlers/reproducao").acompanhar_torrent()')
+    assert_eq(tela:get("pedidos"), "add 1;parou;remove abc true;")
+    assert_eq(tela:toasts()[1].message, "Este item não tem vídeo que dê para reproduzir.")
+    assert_eq(tela:get("tocando"), "false")
+end
+
 function test_ficha__baixar_vai_para_o_motor_de_torrent()
     local tela = com_serie()
     tela:call("baixar")
     assert_eq(tela:get("pedidos"), "add 1;")
     assert_eq(tela:toasts()[1].kind, "success")
+end
+
+function test_ficha__baixar_confere_o_torrent_e_remove_o_errado()
+    local tela = com_serie()
+    tela:call("baixar")
+    assert_eq(tela:get("pedidos"), "add 1;")
+    tela:set("estado", "pronto")
+    tela:eval("ctx.videos = json.array({})")
+    tela:eval('require("handlers/validacao").acompanhar()')
+    assert_eq(tela:get("pedidos"), "add 1;remove abc true;")
+    assert_eq(tela:toasts()[1].kind, "success")
+    assert_eq(tela:toasts()[2].message, "Este item não tem vídeo que dê para reproduzir.")
+end
+
+function test_ficha__baixar_deixa_o_torrent_certo()
+    local tela = com_serie()
+    tela:call("baixar")
+    tela:set("estado", "pronto")
+    tela:eval('require("handlers/validacao").acompanhar()')
+    assert_eq(tela:get("pedidos"), "add 1;")
+    assert_eq(#tela:toasts(), 1)
+end
+
+local SEM_O_EPISODIO = 'ctx.videos = json.array({ { index = 3, name = "S05E09.mkv", bytes = 5 } })'
+
+--- Tem vídeos, mas não o episódio: sai da sessão nos dois caminhos.
+function test_ficha__torrent_de_outro_episodio_e_removido()
+    each({
+        { "assistir", "reproducao", "acompanhar_torrent", "add 1;parou;remove abc true;" },
+        { "baixar", "validacao", "acompanhar", "add 1;remove abc true;" },
+    }, function(acao, modulo, tique, pedidos)
+        local tela = com_serie()
+        tela:call(acao)
+        tela:set("estado", "pronto")
+        tela:eval(SEM_O_EPISODIO)
+        tela:eval(`require("handlers/{modulo}").{tique}()`)
+        assert_eq(tela:get("pedidos"), pedidos)
+        local avisos = tela:toasts()
+        assert_eq(avisos[#avisos].message, "Este torrent não tem o episódio pedido.")
+    end)
+end
+
+--- O que já estava na sessão é do usuário: o app avisa, e não apaga nada.
+function test_ficha__torrent_que_ja_estava_nao_e_removido()
+    each({
+        { "assistir", "reproducao", "acompanhar_torrent" },
+        { "baixar", "validacao", "acompanhar" },
+    }, function(acao, modulo, tique)
+        -- Pronto, em conferência ao abrir o app, ou pedido à mão no Seedbox; e o
+        -- `.torrent` que o `lookup` não reconhece, mas está na lista.
+        for _, estado in { "pronto", "verificando", "buscando", "ausente" } do
+            local tela = com_serie()
+            tela:set("estado", estado)
+            tela:eval(SEM_O_EPISODIO)
+            if estado == "ausente" then
+                tela:eval('ctx.na_sessao = json.array({ { id = "abc", videos = json.array({}) } })')
+            end
+            tela:call(acao)
+            tela:set("estado", "pronto")
+            tela:eval(`require("handlers/{modulo}").{tique}()`)
+            assert_eq(string.find(tela:get("pedidos") or "", "remove", 1, true), nil)
+            local avisos = tela:toasts()
+            assert_eq(avisos[#avisos].message, "Este torrent não tem o episódio pedido.")
+        end
+    end)
+end
+
+--- Clicar de novo enquanto os metadados não chegam não muda de quem é o torrent.
+function test_ficha__assistir_duas_vezes_ainda_remove_o_errado()
+    local tela = com_serie()
+    tela:call("assistir")
+    tela:call("assistir")
+    tela:set("estado", "pronto")
+    tela:eval(SEM_O_EPISODIO)
+    tela:eval('require("handlers/reproducao").acompanhar_torrent()')
+    assert_match(tela:get("pedidos"), "remove abc true;$")
+end
+
+--- Dois episódios do mesmo pacote: basta um estar nele para o pacote ficar.
+function test_ficha__pacote_com_um_dos_pedidos_fica()
+    local tela = com_serie()
+    tela:eval([[
+        local V = require("handlers/validacao")
+        V.registrar("m")
+        torrents.add("m")
+        V.agendar("m", { arquivo = "", temporada = "1", numero = "9" })
+        V.agendar("m", { arquivo = "", temporada = "1", numero = "2" })
+        ctx.estado = "pronto"
+        V.descartar("m", "abc")
+        V.acompanhar()
+    ]])
+    assert_eq(tela:get("pedidos"), "add m;")
+    assert_eq(#tela:toasts(), 1)
+    assert_eq(tela:toasts()[1].message, "Este torrent não tem o episódio pedido.")
 end
 
 function test_ficha__troca_de_temporada()

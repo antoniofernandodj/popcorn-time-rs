@@ -156,8 +156,14 @@ component {
                   source = "views/assets/icones/coracao.svg", width = 20, height = 20,
                   class = marca_svg, :class.marca_svg--on = @ficha.favorito,
                 )
-                text(t("ui.remover_dos_favoritos"), class = marca_texto, if = @ficha.favorito)
-                text(t("ui.adicionar_aos_favoritos"), class = marca_texto, else)
+                text(
+                  t("ui.remover_dos_favoritos"),
+                  class = marca_texto,
+                  if = @ficha.favorito)
+                text(
+                  t("ui.adicionar_aos_favoritos"),
+                  class = marca_texto,
+                  else)
               }
               row(class = marca, on_press = ficha_assistido()) {
                 svg(
@@ -174,8 +180,16 @@ component {
                   class = marca_svg,
                   else,
                 )
-                text(t("ui.marcar_como_nao_visto"), class = marca_texto, if = @ficha.assistido)
-                text(t("ui.marcar_como_visto"), class = marca_texto, else)
+                text(
+                  t("ui.marcar_como_nao_visto"),
+                  class = marca_texto,
+                  if = @ficha.assistido
+                )
+                text(
+                  t("ui.marcar_como_visto"),
+                  class = marca_texto,
+                  else
+                )
               }
             }
             space
@@ -238,15 +252,29 @@ component {
             column(class = vao) {
               each @episodios as e (key = id) {
                 row(
-                  class = episodio, :class.episodio--par = @e.par, :class.episodio--on = @e.ativo,
-                  on_press = set_episodio(@e.id), on_double_click = assistir(),
+                  class = episodio,
+                  on_press = set_episodio(@e.id),
+                  on_double_click = assistir(),
+                  :class.episodio--par = @e.par,
+                  :class.episodio--on = @e.ativo,
                 ) {
-                  text(@e.numero, class = episodio_num, :class.episodio_texto--on = @e.ativo)
-                  text(@e.title, class = episodio_nome, :class.episodio_texto--on = @e.ativo)
+                  text(
+                    @e.numero,
+                    class = episodio_num,
+                    :class.episodio_texto--on = @e.ativo
+                  )
+                  text(
+                    @e.title,
+                    class = episodio_nome,
+                    :class.episodio_texto--on = @e.ativo
+                  )
                   container(on_press = episodio_assistido(@e.id)) {
                     svg(
-                      source = "views/assets/icones/olho.svg", width = 19, height = 19,
-                      class = episodio_olho, :class.episodio_olho--on = @e.assistido,
+                      source = "views/assets/icones/olho.svg",
+                      width = 19,
+                      height = 19,
+                      class = episodio_olho,
+                      :class.episodio_olho--on = @e.assistido,
                     )
                   }
                 }

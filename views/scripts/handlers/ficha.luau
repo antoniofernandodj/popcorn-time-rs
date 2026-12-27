@@ -13,6 +13,7 @@ local Legendas = require("../models/legendas")
 local Marcas = require("marcas")
 local Popcorn = require("../models/popcorn")
 local Reproducao = require("reproducao")
+local Validacao = require("validacao")
 
 local M = {}
 
@@ -393,14 +394,37 @@ local function nome_seguro(nome: string): string
     return if limpo == "" then "video" else string.sub(limpo, 1, 120)
 end
 
+--- O alvo (filme ou episódio) de uma versão: é o que se espera do torrent.
+local function alvo_da_versao(f: Ficha.Ficha, v: Ficha.Versao): Ficha.Alvo?
+    for _, a in f.alvos do
+        if table.find(a.versoes, v) then
+            return a
+        end
+    end
+    return nil
+end
+
 function M.baixar(f: Ficha.Ficha, v: Ficha.Versao): ()
     local url = if f.fonte == "jf" then `{Conta.base()}/{v.download}` else v.download
+    if v.torrent then
+        Validacao.registrar(url)
+    end
     local res = if v.torrent
         then torrents.add(url)
         else downloads.add(url, Ajustes.ler().downloads, nome_seguro(f.title), nome_seguro(v.arquivo))
     if not res.ok then
         toast({ message = tostring(res.error), kind = "error" })
         return
+    end
+    if v.torrent then
+        -- O magnet pode ser de outra coisa, ou um pacote sem vídeo: confere
+        -- quando os metadados chegarem.
+        local a = alvo_da_versao(f, v)
+        Validacao.agendar(url, {
+            arquivo = v.torrent,
+            temporada = if a then a.temporada else "",
+            numero = if a then a.numero else "",
+        })
     end
     toast({ message = i18n.tr("Baixando: acompanhe no Seedbox"), kind = "success" })
     M.ao_baixar()

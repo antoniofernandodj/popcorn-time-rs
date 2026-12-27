@@ -12,6 +12,7 @@ local Marcas = require("handlers/marcas")
 local Nav = require("handlers/nav")
 local Reproducao = require("handlers/reproducao")
 local TorrentsUI = require("handlers/torrents")
+local Validacao = require("handlers/validacao")
 
 -- Quem mostra o quê quando algo muda em outro lugar.
 Marcas.ao_mudar = function(uid: string, campo: string, valor: boolean): ()
@@ -84,6 +85,7 @@ local limitado = false
 
 local function acompanhar(): ()
     TorrentsUI.sincronizar()
+    Validacao.acompanhar()
     Reproducao.acompanhar()
     Nav.atender_remoto()
     -- Os limites só pegam com o motor de pé, uns instantes depois de abrir.

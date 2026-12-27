@@ -12,6 +12,7 @@ local Jellyfin = require("../models/jellyfin")
 local Legendas = require("../models/legendas")
 local Marcas = require("marcas")
 local Torrent = require("../models/torrent")
+local Validacao = require("validacao")
 
 export type Midia = {
     key: string,
@@ -234,9 +235,12 @@ function M.acompanhar_torrent(): ()
     elseif s.state == "pronto" then
         local indice = Torrent.escolher(s.videos, nova.torrent)
         if not indice then
-            falhar(i18n.tr("Este item não tem vídeo que dê para reproduzir."))
+            -- O torrent não é o vídeo pedido: não fica baixando nem semeando.
+            Validacao.descartar(nova.fonte, s.id)
+            falhar(Validacao.motivo(s.videos))
             return
         end
+        Validacao.aceitar(nova.fonte)
         local res = torrents.stream_url(s.id, indice)
         if res.ok then
             abrir(nova, tostring(res.message))
@@ -253,6 +257,7 @@ function M.tocar(nova: Midia): boolean
         local fonte = resolver(nova.fonte)
         return fonte ~= nil and abrir(nova, fonte)
     end
+    Validacao.registrar(nova.fonte)
     if json.decode(torrents.lookup(nova.fonte)).state ~= "pronto" then
         local res = torrents.add(nova.fonte)
         if not res.ok then

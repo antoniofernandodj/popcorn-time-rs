@@ -410,9 +410,34 @@ function test_torrent__escolhe_o_video()
     assert_eq(indice("", "1", "1"), 0)
     assert_eq(indice("serie.s01e12.MKV", "1", "2"), 2)
     assert_eq(indice("", "", ""), 2)
+    -- O pacote não tem S01E03: não se escolhe outro no lugar dele.
+    assert_nil(indice("", "1", "3"))
     assert_eq(Torrent.escolher({ { index = 7, name = "s 1x02.avi", bytes = 1 }, { index = 8, name = "s 1x03.avi", bytes = 9 } },
         { arquivo = "", temporada = "1", numero = "2" }), 7)
     assert_nil(Torrent.escolher({}, { arquivo = "", temporada = "", numero = "" }))
+end
+
+--- Sozinho no torrent, o vídeo serve, a não ser que o nome diga outro episódio.
+function test_torrent__video_unico_do_episodio()
+    each({
+        { "Serie - 05.mkv", 0 },
+        { "Serie.105.1920x1080.mkv", 0 },
+        { "Serie.S01E05.mkv", 0 },
+        { "Serie.S01E04E05.mkv", 0 },
+        { "Serie.S01E04-E06.mkv", 0 },
+        { "Serie.S01E05-720p.mkv", 0 },
+        { "Serie.S01E04-720p.mkv", -1 },
+        { "Serie.S02E05.mkv", -1 },
+        { "Serie 1x06.mkv", -1 },
+    }, function(nome, esperado)
+        local achado = Torrent.escolher({ { index = 0, name = nome, bytes = 1 } },
+            { arquivo = "", temporada = "1", numero = "5" })
+        assert_eq(achado or -1, esperado)
+    end)
+    -- Com mais de um, um nome que não diz o episódio não basta.
+    assert_nil(Torrent.escolher({
+        { index = 0, name = "Serie - 05.mkv", bytes = 1 }, { index = 1, name = "Serie - 06.mkv", bytes = 2 },
+    }, { arquivo = "", temporada = "1", numero = "5" }))
 end
 
 --- A qualidade "0" é a melhor repetida; o link é de torrent, e diz o vídeo se souber.
