@@ -13,6 +13,7 @@ use std::process::{Command, Stdio};
 
 use glacier_ui::mlua::{self, Lua, Table};
 
+use crate::pastas::{expandir, pastas};
 use crate::{
     biblioteca, downloads, imagens, jellyfin, player, remoto, torrents,
 };
@@ -153,21 +154,10 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
         "folders",
         lua.create_function(|lua, ()| {
             let saida = lua.create_table()?;
-            let casa = dirs::home_dir().unwrap_or_default();
-            let videos =
-                dirs::video_dir().unwrap_or_else(|| casa.join("Videos"));
-            let downloads =
-                dirs::download_dir().unwrap_or_else(|| casa.join("Downloads"));
-            let cache = dirs::cache_dir().unwrap_or_else(std::env::temp_dir);
-            saida.set("videos", videos.to_string_lossy())?;
-            saida.set(
-                "cache",
-                cache.join("popcorn-time-rs").to_string_lossy(),
-            )?;
-            saida.set(
-                "downloads",
-                downloads.join("popcorn-time-rs").to_string_lossy(),
-            )?;
+            let p = pastas();
+            saida.set("videos", p.videos.to_string_lossy())?;
+            saida.set("cache", p.cache.to_string_lossy())?;
+            saida.set("downloads", p.downloads.to_string_lossy())?;
             Ok(saida)
         })?,
     )?;
@@ -279,18 +269,6 @@ fn ler_pedido(
     Ok(pedido)
 }
 
-/// `~` e `~/x` viram a pasta do usuário; o resto passa intacto.
-pub fn expandir(caminho: &str) -> PathBuf {
-    let caminho = caminho.trim();
-    match (caminho.strip_prefix('~'), dirs::home_dir()) {
-        (Some(""), Some(casa)) => casa,
-        (Some(resto), Some(casa)) if resto.starts_with('/') => {
-            casa.join(&resto[1..])
-        }
-        _ => PathBuf::from(caminho),
-    }
-}
-
 fn abrir_pasta(pasta: &Path) -> Resultado {
     std::fs::create_dir_all(pasta)
         .map_err(|e| format!("não abri {}: {e}", pasta.display()))?;
@@ -338,14 +316,5 @@ mod tests {
         for url in ["file:///etc/passwd", "javascript:alert(1)", "--help", ""] {
             assert!(abrir_url(url).is_err(), "{url}");
         }
-    }
-
-    #[test]
-    fn til_so_expande_no_comeco() {
-        let casa = dirs::home_dir().unwrap();
-        assert_eq!(expandir("~"), casa);
-        assert_eq!(expandir(" ~/Videos "), casa.join("Videos"));
-        assert_eq!(expandir("/a/~b"), PathBuf::from("/a/~b"));
-        assert_eq!(expandir("~outro/x"), PathBuf::from("~outro/x"));
     }
 }

@@ -11,16 +11,18 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
 use librqbit::api::TorrentIdOrHash;
+use librqbit::dht::DhtPersistenceConfig;
 use librqbit::{
-    AddTorrent, AddTorrentOptions, ConnectionOptions, ListenerOptions,
-    ManagedTorrent, Session, SessionOptions, SessionPersistenceConfig,
-    TorrentStats, TorrentStatsState,
+    AddTorrent, AddTorrentOptions, ConnectionOptions, DhtSessionConfig,
+    ListenerOptions, ManagedTorrent, Session, SessionOptions,
+    SessionPersistenceConfig, TorrentStats, TorrentStatsState,
 };
 use serde_json::{Value, json};
 use tokio::runtime::Runtime;
 use tokio::task::AbortHandle;
 
 use crate::biblioteca::{eh_video, tamanho_legivel};
+use crate::pastas::{Pastas, pastas};
 
 const ESPERA_DOS_METADADOS: Duration = Duration::from_secs(120);
 
@@ -77,30 +79,26 @@ pub fn runtime() -> &'static Runtime {
     })
 }
 
-pub fn pasta_de_dados() -> PathBuf {
-    dirs::data_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("popcorn-time-rs")
-}
-
 /// Sobe o motor uma vez por execução; retoma os torrents da sessão anterior.
 pub fn iniciar(downloads: PathBuf, opcoes: Opcoes) -> Result<String, String> {
-    let dados = pasta_de_dados();
-    let _ = std::fs::create_dir_all(&dados);
+    let Pastas { dados, cache, .. } = pastas();
+    let _ = std::fs::create_dir_all(dados);
     crate::downloads::restaurar(dados.join("downloads.json"));
-    iniciar_em(downloads, dados.join("sessao"), opcoes)
+    let dht = cache.join("dht.json");
+    iniciar_em(downloads, dados.join("sessao"), dht, opcoes)
 }
 
 fn iniciar_em(
     downloads: PathBuf,
     estado: PathBuf,
+    dht: PathBuf,
     opcoes: Opcoes,
 ) -> Result<String, String> {
     if com_motor(|m| std::mem::replace(&mut m.iniciado, true)) {
         return Ok("motor já iniciado".into());
     }
     runtime().spawn(async move {
-        let resultado = abrir_sessao(downloads, estado, opcoes).await;
+        let resultado = abrir_sessao(downloads, estado, dht, opcoes).await;
         com_motor(|m| match resultado {
             Ok(s) => m.sessao = Some(s),
             Err(e) => {
@@ -116,6 +114,7 @@ fn iniciar_em(
 async fn abrir_sessao(
     downloads: PathBuf,
     estado: PathBuf,
+    dht: PathBuf,
     pedido: Opcoes,
 ) -> anyhow::Result<(Arc<Session>, u16)> {
     std::fs::create_dir_all(&downloads)?;
@@ -127,6 +126,15 @@ async fn abrir_sessao(
         }),
         connect: url_do_socks(&pedido.proxy).map(|url| ConnectionOptions {
             proxy_url: Some(url),
+            ..Default::default()
+        }),
+        // Sem o caminho, o librqbit procura o `HOME`, que falta no Android, e
+        // a sessão inteira não abre.
+        dht: Some(DhtSessionConfig {
+            persistence: Some(DhtPersistenceConfig {
+                config_filename: Some(dht),
+                ..Default::default()
+            }),
             ..Default::default()
         }),
         fastresume: true,
@@ -359,7 +367,7 @@ fn validar(fonte: &str) -> Result<String, String> {
     if remoto {
         return Ok(fonte.to_string());
     }
-    let caminho = crate::services::expandir(fonte);
+    let caminho = crate::pastas::expandir(fonte);
     if caminho.extension().is_some_and(|e| e == "torrent") && caminho.is_file()
     {
         return Ok(caminho.to_string_lossy().into_owned());
@@ -702,6 +710,7 @@ mod tests {
         iniciar_em(
             raiz.join("downloads"),
             raiz.join("sessao"),
+            raiz.join("dht.json"),
             Opcoes::default(),
         )
         .unwrap();
@@ -778,6 +787,7 @@ mod tests {
         iniciar_em(
             raiz.join("downloads"),
             raiz.join("sessao"),
+            raiz.join("dht.json"),
             Opcoes::default(),
         )
         .unwrap();
