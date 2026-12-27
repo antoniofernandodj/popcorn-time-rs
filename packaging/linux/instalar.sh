@@ -98,6 +98,8 @@ Type=Application
 Name=Popcorn Time Rs
 Exec=$WRAPPER
 Path=$COMPARTILHADO
+Icon=$COMPARTILHADO/views/assets/icone.png
+StartupWMClass=$APP
 Terminal=false
 Categories=Utility;
 AREA

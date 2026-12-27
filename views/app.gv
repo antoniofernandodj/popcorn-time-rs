@@ -1,6 +1,7 @@
 app(
   busy_buttons = true,
   id = "popcorn-time-rs", remember_geometry = true, font = "Open Sans",
+  icon = "views/assets/icone.png", application_id = "popcorn-time-rs",
   size = [1280, 800], min_size = [900, 560],
 ) {
   // O que é do APLICATIVO: o id dá nome ao diretório de dados (onde a
