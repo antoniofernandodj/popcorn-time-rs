@@ -42,15 +42,15 @@ fn do_sistema() -> Pastas {
 
 #[cfg(target_os = "android")]
 fn do_sistema() -> Pastas {
-    let dados = glacier_ui::android::diretorio_de_dados()
-        .unwrap_or_else(std::env::temp_dir);
-    // TODO: a pasta externa (`AndroidApp::external_data_path`), quando o
-    // Glacier a expuser. Sem ela, os vídeos ocupam a memória interna.
-    do_android(dados, None)
+    use glacier_ui::android::{diretorio_de_dados, diretorio_externo};
+
+    let dados = diretorio_de_dados().unwrap_or_else(std::env::temp_dir);
+    do_android(dados, diretorio_externo())
 }
 
 /// `dados` é o `filesDir`; `externa`, o `getExternalFilesDir`, que não pede
 /// permissão e aceita os caminhos comuns de que o motor de torrents precisa.
+/// Sem ela (armazenamento não montado), os vídeos vão para a memória interna.
 #[cfg(any(target_os = "android", test))]
 fn do_android(dados: PathBuf, externa: Option<PathBuf>) -> Pastas {
     // O `cacheDir` é irmão do `filesDir`. O sistema o limpa se faltar espaço.

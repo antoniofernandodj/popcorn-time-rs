@@ -48,8 +48,8 @@ imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
       bandeja, atalhos de teclado e os botões de pasta.
 - [ ] Os dados ficam onde `src/pastas.rs` diz: dados no `filesDir`, cache no
       `cacheDir`. Conferir num aparelho que os torrents abrem.
-- [ ] Filmes na pasta externa do app: o Glacier precisa expor o
-      `external_data_path`. Até lá, `src/pastas.rs` usa o `filesDir`.
+- [ ] Os filmes caem na pasta externa do app, e o Android a apaga ao
+      desinstalar.
 - [ ] `allowBackup=false` no manifesto: o backup do Google levaria o token do
       Jellyfin e os filmes.
 
