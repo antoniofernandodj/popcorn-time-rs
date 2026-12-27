@@ -1,0 +1,105 @@
+:root {
+  --bg:      #0F1117;
+  --surface: #161B22;
+  --raised:  #1C2129;
+  --border:  #2A313C;
+  --text:    #E6EDF3;
+  --text-2:  #C9D1D9;
+  --muted:   #8B949E;
+  --faint:   #6E7681;
+  --accent:  #58A6FF;
+  --ok:      #3FB950;
+  --danger:  #F85149;
+}
+
+/* Sem `background` aqui: o fundo da janela é do `theme.json`. Um `background`
+ de mesma cor num nó `fill/fill` é uma camada redobrada em cada pixel da
+ tela — invisível e cara (ver `glacier docs desempenho`). */
+.janela   { width: fill; height: fill; }
+.corpo    { width: fill; height: fill; }
+.sidebar  { width: 190; height: fill; background: var(--surface); padding: 16 12; spacing: 6; }
+.marca    { size: 12; bold: true; color: var(--faint); padding: 4 4 14 4; }
+.conteudo { width: fill; height: fill; padding: 26 30; spacing: 20; }
+
+.cabecalho  { spacing: 4; }
+.titulo     { size: 26; bold: true; color: var(--text); }
+.subtitulo  { size: 12; color: var(--muted); }
+.apagado    { size: 12; color: var(--faint); }
+.rotulo_cap { size: 10; bold: true; color: var(--faint); }
+
+.painel      { width: fill; background: var(--surface); border_radius: 7; border_width: 1; border_color: var(--border); padding: 18; spacing: 10; }
+.panel       { width: fill; background: var(--surface); border_radius: 10; border_width: 1; border_color: var(--border); padding: 18; spacing: 10; }
+
+.btn_primario { background: var(--accent); color: #0B1220; bold: true; padding: 10 18; border_radius: 6; }
+.btn_primario:hover { background: #79BBFF; }
+.btn_primario:active { background: #3D8BE0; }
+.btn_primario:disabled { background: var(--border); color: var(--faint); }
+
+.btn_ghost { background: var(--surface); color: var(--text-2); padding: 10 18; border_radius: 6; }
+.btn_ghost:hover { background: var(--border); color: var(--text); }
+
+/* Catálogo */
+.toolbar        { width: fill; spacing: 10; align_y: center; }
+.busca          { width: fill; height: 38; padding: 0 12; background: var(--surface); border_radius: 8; border_width: 1; border_color: var(--border); color: var(--text); }
+.busca:focus    { border_color: var(--accent); }
+.filtro         { width: 165; height: 38; background: var(--surface); border_color: var(--border); color: var(--text); }
+.result_bar     { width: fill; align_y: center; }
+.catalog_flow   { width: fill; spacing: 14; align_y: start; }
+.section_head   { width: fill; align_y: center; }
+.section_title  { size: 17; bold: true; color: var(--text); }
+
+.empty       { width: fill; height: 180; background: var(--surface); border_radius: 10; border_width: 1; border_color: var(--border); align_x: center; align_y: center; }
+.empty_body  { width: 320; spacing: 8; align_x: center; }
+.empty_title { size: 16; bold: true; color: var(--text); text_align: center; }
+
+/* Destaque */
+.hero        { width: fill; height: 250; gradient: "120 #1B2A41 #131822"; border_radius: 16; border_width: 1; border_color: #2C3D5C; align_y: center; }
+.hero_inner  { width: fill; height: fill; padding: 32 36; spacing: 10; align_y: center; }
+.hero_label  { size: 11; bold: true; color: #7fa8ff; }
+.hero_title  { size: 34; bold: true; color: var(--text); }
+.hero_text   { width: 620; size: 13; color: var(--text-2); }
+
+/* Biblioteca */
+.library_list    { width: fill; spacing: 10; }
+.library_item    { width: fill; height: shrink; padding: 16; background: var(--surface); border_radius: 10; border_width: 1; border_color: var(--border); spacing: 14; align_y: center; }
+.library_info    { width: fill; spacing: 4; }
+.library_title   { width: fill; size: 14; bold: true; color: var(--text); }
+.library_path    { width: fill; size: 11; color: var(--muted); }
+.library_status  { width: fill; size: 11; bold: true; color: var(--ok); }
+
+/* Torrents */
+.torrent_item  { width: fill; padding: 16; background: var(--surface); border_radius: 10; border_width: 1; border_color: var(--border); spacing: 10; }
+.torrent_head  { width: fill; align_y: center; spacing: 12; }
+.torrent_state { size: 11; bold: true; color: var(--accent); }
+.torrent_stats { width: fill; align_y: center; spacing: 14; }
+
+/* Ajustes */
+.setting_info  { width: fill; spacing: 4; }
+.setting_value { width: 260; height: 34; padding: 0 10; background: var(--raised); border_radius: 7; border_width: 1; border_color: var(--border); color: var(--text); }
+
+/* Detalhe */
+.detail_overlay { width: fill; height: fill; background: #000000b8; align_x: center; align_y: center; }
+.detail         { width: min(720, 900); padding: 24; background: var(--surface); border_radius: 16; border_width: 1; border_color: #384353; }
+.detail_top     { width: fill; spacing: 22; align_y: start; }
+.detail_poster  { width: 220; height: 310; border_radius: 12; align_x: center; align_y: center; padding: 18; }
+.detail_poster_text { size: 17; bold: true; color: #ffffffd9; text_align: center; }
+.detail_info    { width: fill; height: 310; spacing: 12; }
+.detail_title   { width: fill; size: 26; bold: true; color: var(--text); }
+.detail_meta    { size: 12; bold: true; color: var(--accent); }
+.detail_desc    { width: fill; size: 13; color: var(--text-2); }
+.actions        { spacing: 10; align_y: center; }
+
+@media (max-width: 720) {
+  .sidebar     { width: 60; }
+  .marca       { display: none; }
+  .conteudo     { padding: 18 16; }
+  .busca        { width: fill; }
+  .filtro       { width: fill; }
+  .hero         { height: auto; }
+  .hero_text    { width: fill; }
+  .hero_title   { size: 24; }
+  .detail       { width: fill; height: fill; border_radius: 0; }
+  .detail_top   { direction: column; }
+  .detail_poster { width: fill; height: 180; }
+  .detail_info   { width: fill; height: auto; }
+}

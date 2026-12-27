@@ -1,0 +1,58 @@
+component {
+  props {
+    prop(name = item)
+    prop(name = ativo, type = bool, default = false)
+    prop(name = acao, type = action)
+  }
+
+  resources {
+    style(scoped = true) {
+      .card {
+        width: 186;
+        height: 254;
+        background: var(--surface);
+        border_radius: 10;
+        border_width: 1;
+        border_color: var(--border);
+        spacing: 0;
+      }
+      .card:hover { border_color: #58a6ff88; }
+      .card--ativo { border_color: var(--accent); }
+      .poster {
+        width: fill;
+        height: 172;
+        align_x: center;
+        align_y: center;
+        spacing: 6;
+        padding: 16;
+      }
+      .poster_titulo { size: 15; bold: true; color: #ffffffd9; text_align: center; }
+      .poster_tipo { size: 10; bold: true; color: #ffffffaa; }
+      .poster_body { width: fill; height: fill; spacing: 5; align_x: center; align_y: center; }
+      .card_body { width: fill; height: fill; padding: 12 12 14 12; spacing: 3; }
+      .card_title { width: fill; size: 13; bold: true; color: var(--text); }
+      .card_meta { width: fill; size: 11; color: var(--muted); }
+    }
+  }
+
+  column(
+    class = card,
+    :class.card--ativo = @ativo,
+    on_click = @acao,
+  ) {
+    container(class = poster, :background = @item.color) {
+      column(class = poster_body) {
+        text(class = poster_tipo, content = "{item.kind}")
+        text(class = poster_titulo, content = "{item.title}")
+      }
+    }
+
+    column(class = card_body) {
+      text(class = card_title, content = "{item.title}")
+      text(
+        class = card_meta,
+        content = "{item.year} • {item.rating} • {item.genre}",
+      )
+    }
+  }
+}

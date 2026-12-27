@@ -1,0 +1,23 @@
+[package]
+name = "popcorn-time-rs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# O motor. Ele reexporta o `iced` (`glacier_ui::iced`), então este é o único
+# crate de UI que o projeto precisa declarar.
+# Dependência local durante o desenvolvimento. Se a UI ganhar uma feature de
+# vídeo nativa, a branch do glacier-ui fica editável sem publicar release.
+glacier-ui = { path = "/home/antonio/Development/rust/glacier-ui" }
+
+# O app lê `views/` em runtime (é o que dá o hot-reload), então o .deb leva a
+# pasta junto. O binário instalado é chamado pelo wrapper que o
+# `packaging/linux/instalar.sh` cria — ver o comentário lá sobre por quê.
+[package.metadata.deb]
+assets = [
+    ["target/release/popcorn-time-rs", "usr/share/popcorn-time-rs/", "755"],
+    ["views/**/*", "usr/share/popcorn-time-rs/views/", "644"],
+    # Com bibliotecas do `glacier add`, descomente (sem a pasta, o cargo-deb recusa a linha):
+    # [".glacier/libs/**/*", "usr/share/popcorn-time-rs/.glacier/libs/", "644"],
+    ["packaging/linux/wrapper.sh", "usr/bin/popcorn-time-rs", "755"],
+]

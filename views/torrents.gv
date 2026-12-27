@@ -1,0 +1,61 @@
+component {
+  column(class = conteudo) {
+    column(class = cabecalho) {
+      text(class = titulo, content = "Torrents")
+      text(
+        class = subtitulo,
+        content = "cliente genérico: magnet, URL .torrent ou arquivo local",
+      )
+    }
+
+    column(class = panel) {
+      text(class = rotulo_cap, content = "ADICIONAR FONTE")
+      row(class = toolbar) {
+        textinput(
+          class = busca,
+          placeholder = "magnet:?xt=urn:btih:… | https://…/arquivo.torrent",
+          ::value = @torrent_source,
+        )
+        button("Adicionar", class = btn_primario, on_click = adicionar_torrent())
+        button("Parar", class = btn_ghost, on_click = parar_torrents())
+      }
+      text(class = apagado, content = "@torrent_status")
+    }
+
+    scrollable(width = fill, height = fill) {
+      column(width = fill, spacing = 10) {
+        each @torrents as item {
+          column(class = torrent_item) {
+            row(class = torrent_head) {
+              column(class = library_info) {
+                text(class = library_title, content = "{item.name}")
+                text(class = library_path, content = "{item.source}")
+              }
+              space
+              text(class = torrent_state, content = "{item.state}")
+              button("×", class = btn_ghost, on_click = remover_torrent(@item.id))
+            }
+
+            progressbar(:value = @item.progress, max = 100, show_value = true)
+            row(class = torrent_stats) {
+              text(class = apagado, content = "{item.progress}%")
+              text(class = apagado, content = "{item.speed}")
+              text(class = apagado, content = "{item.peers} peers")
+              space
+            }
+          }
+        }
+
+        container(class = empty, if = len(@torrents) == 0) {
+          column(class = empty_body) {
+            text(class = empty_title, content = "Nenhum torrent")
+            text(
+              class = subtitulo,
+              content = "Use fontes que você tem o direito de acessar. O app não busca conteúdo automaticamente.",
+            )
+          }
+        }
+      }
+    }
+  }
+}

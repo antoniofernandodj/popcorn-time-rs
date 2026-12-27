@@ -1,0 +1,41 @@
+component {
+  column(class = conteudo) {
+    column(class = cabecalho) {
+      text(class = titulo, content = "Biblioteca")
+      text(class = subtitulo, content = "arquivos locais detectados ou adicionados")
+    }
+
+    scrollable(width = fill, height = fill) {
+      column(class = library_list, width = fill, spacing = 8) {
+        each @library as item {
+          row(class = library_item) {
+            column(class = library_info) {
+              text(class = library_title, content = "{item.title}")
+              text(class = library_path, content = "{item.path}")
+              text(class = library_status, if = @item.watched, content = "assistido")
+              text(
+                class = library_status,
+                else,
+                content = "{item.position}% assistido",
+              )
+            }
+
+            space
+            button(
+              "Reproduzir",
+              class = btn_primario,
+              on_click = reproduzir_biblioteca(@item.id),
+            )
+          }
+        }
+
+        container(class = empty, if = len(@library) == 0) {
+          column(class = empty_body) {
+            text(class = empty_title, content = "Biblioteca vazia")
+            text(class = subtitulo, content = "Adicione pastas locais nas configurações.")
+          }
+        }
+      }
+    }
+  }
+}
