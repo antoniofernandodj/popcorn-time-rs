@@ -6,7 +6,7 @@ edition = "2024"
 [dependencies]
 # O motor. Ele reexporta o `iced` (`glacier_ui::iced`), então este é o único
 # crate de UI que o projeto precisa declarar.
-glacier-ui = { version = "0.197", features = ["tray"] }
+glacier-ui = { version = "0.197.1", features = ["tray"] }
 # Motor BitTorrent embutido. `rust-tls` dispensa o OpenSSL do sistema.
 librqbit = { version = "9.1.0", default-features = false, features = [
     "rust-tls",

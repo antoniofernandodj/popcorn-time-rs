@@ -2,7 +2,7 @@ app(
   busy_buttons = true,
   id = "popcorn-time-rs", remember_geometry = true, font = "Open Sans",
   icon = "views/assets/icone.png", application_id = "popcorn-time-rs",
-  size = [1280, 800], min_size = [900, 560],
+  size = [1280, 800], min_size = [360, 480],
 ) {
   // O que é do APLICATIVO: o id dá nome ao diretório de dados (onde a
   // geometria e o `storage` do Luau gravam). A moldura é decidida em `main.rs`.
@@ -23,7 +23,11 @@ app(
     link(rel = import, href = atalhos.gv, as = Atalhos)
     link(rel = import, href = sobre.gv, as = Sobre)
     link(rel = import, href = "components/icone.gv", as = Icone)
+    link(rel = import, href = "components/abas.gv", as = Abas)
     link(rel = import, href = "components/filtro.gv", as = Filtro)
+    link(rel = import, href = "components/filtros.gv", as = Filtros)
+    link(rel = import, href = "components/busca.gv", as = Busca)
+    link(rel = import, href = "components/paineis.gv", as = Paineis)
   }
 
   screen(name = app, initial = true, title = "Popcorn Time Rs") {
@@ -64,234 +68,167 @@ app(
       shortcut(key = "ctrl+,", on_press = abrir_painel("ajustes"))
       shortcut(key = ctrl+p, on_press = pausar_player())
 
-      column(class = janela) {
-        row(class = titulo_barra, if = !@moldura) {
-          container(padding = "7 0 0 6") {
-            Icone(
-              nome = expandir,
-              lado = 18,
-              :dica = t("ui.maximizar"),
-              acao = window.maximize(),
-            )
-          }
+      safearea(
+        class = janela, top = true, right = true, bottom = true, left = true,
+      ) {
+        column(class = janela) {
           row(
-            class = titulo_arraste, on_press = window.drag(),
-            on_double_click = window.maximize(),
+            class = titulo_barra,
+            if = !@moldura && @media.platform != "android",
           ) {
-            space
-            text("Popcorn Time Rs", class = titulo_nome)
-            svg(
-              source = "views/assets/icones/gorro.svg",
-              width = 24,
-              height = 24,
-              if = @festa,
-            )
-            svg(
-              source = "views/assets/icones/pipoca.svg",
-              width = 20,
-              height = 20,
-              else,
-            )
-            space
+            container(padding = "7 0 0 6") {
+              Icone(
+                nome = expandir,
+                lado = 18,
+                :dica = t("ui.maximizar"),
+                acao = window.maximize(),
+              )
+            }
+            row(
+              class = titulo_arraste, on_press = window.drag(),
+              on_double_click = window.maximize(),
+            ) {
+              space
+              text("Popcorn Time Rs", class = titulo_nome)
+              svg(
+                source = "views/assets/icones/gorro.svg",
+                width = 24,
+                height = 24,
+                if = @festa,
+              )
+              svg(
+                source = "views/assets/icones/pipoca.svg",
+                width = 20,
+                height = 20,
+                else,
+              )
+              space
+            }
+            row(class = titulo_botoes) {
+              Icone(nome = minimizar, lado = 12, acao = window.minimize())
+              Icone(nome = maximizar, lado = 12, acao = window.maximize())
+              Icone(nome = fechar_janela, lado = 12, acao = window.close())
+            }
           }
-          row(class = titulo_botoes) {
-            Icone(nome = minimizar, lado = 12, acao = window.minimize())
-            Icone(nome = maximizar, lado = 12, acao = window.maximize())
-            Icone(nome = fechar_janela, lado = 12, acao = window.close())
-          }
-        }
 
-        row(
-          class = nav,
-          if = @painel == "" || @painel == "seedbox" || @painel == "colecao",
-        ) {
-          each @abas as a (key = id) {
-            stack(class = aba, on_press = ir_aba(@a.id)) {
-              container(class = aba_caixa) {
-                text(
-                  @a.label, class = aba_texto,
-                  :class.aba_texto--on = @a.id == @aba && @painel == "",
+          if @painel == "" || @painel == "seedbox" || @painel == "colecao" {
+            if @media.is("desktop") {
+              row(class = nav) {
+                Abas
+                Filtros
+                space
+                row(class = nav_icones) {
+                  Busca
+                  Paineis
+                }
+              }
+            } else if !@show_ficha || @painel != "" {
+              // A ficha toma a tela toda: nela, a barra só tiraria altura.
+              column(class = nav) {
+                row(class = nav_linha) {
+                  // No celular as abas viram um menu, como os filtros.
+                  row(class = nav_aba, if = @media.is("celular")) {
+                    Filtro(
+                      rotulo = "",
+                      campo = aba,
+                      opcoes = @abas,
+                      valor = @aba,
+                    )
+                  }
+                  Abas(else)
+                  space
+                  row(class = nav_icones) {
+                    Busca(if = !@busca_aberta)
+                    Paineis(if = !@media.is("celular"))
+                  }
+                }
+                if @busca_aberta {
+                  Busca
+                }
+                Filtros
+              }
+            }
+          }
+
+          stack(class = preenche) {
+            column(class = preenche) {
+              if @painel == "seedbox" {
+                Seedbox
+              } else if @painel == "colecao" {
+                Colecao
+              } else if @painel == "ajustes" {
+                Ajustes
+              } else if @painel == "atalhos" {
+                Atalhos
+              } else if @painel == "sobre" {
+                Sobre
+              } else if @aba == "biblioteca" {
+                Biblioteca
+              } else {
+                Catalogo
+              }
+            }
+
+            Ficha(if = @show_ficha && @painel == "")
+          }
+
+          row(class = tocando, if = @tocando) {
+            row(class = tocando_texto) {
+              text(@tocando_titulo, class = tocando_titulo)
+              text(@tocando_tempo, class = tocando_tempo)
+            }
+            progressbar(
+              :value = @barra_tocando,
+              max = 100,
+              height = 4,
+              class = tocando_barra,
+            )
+            row(class = tocando_botoes) {
+              if @tocando_controles {
+                Icone(
+                  nome = voltar_10,
+                  lado = 16,
+                  :dica = t("ui.voltar_10_segundos"),
+                  acao = avancar_player(-10),
+                )
+                Icone(
+                  nome = tocar,
+                  lado = 16,
+                  :dica = t("ui.continuar"),
+                  if = @tocando_pausado,
+                  acao = pausar_player(),
+                )
+                Icone(
+                  nome = pausar,
+                  lado = 16,
+                  :dica = t("ui.pausar"),
+                  else,
+                  acao = pausar_player(),
+                )
+                Icone(
+                  nome = avancar_10,
+                  lado = 16,
+                  :dica = t("ui.avancar_10_segundos"),
+                  acao = avancar_player(10),
                 )
               }
-              column(class = preenche, if = @a.id == @aba && @painel == "") {
-                space
-                container(class = aba_risco)
-              }
-            }
-          }
-
-          row(
-            class = nav_filtros,
-            :class.nav_filtros--busca = @busca_aberta,
-            if = @painel == "",
-          ) {
-            if @aba == "filmes" || @aba == "series" || @aba == "anime" {
-              Filtro(
-                :rotulo = t("ui.genero"),
-                campo = genero,
-                opcoes = @generos,
-                valor = @genero,
-                extra = @grade_contagem, if = @aba != "anime",
-              )
-              Filtro(
-                :rotulo = t("ui.filtrar_por"),
-                campo = ordem,
-                opcoes = @ordens,
-                valor = @ordem,
-              )
-              Filtro(
-                :rotulo = t("ui.fonte"),
-                campo = fonte,
-                opcoes = @fontes,
-                valor = @fonte,
-                if = @jf_conectado,
-              )
-            } else if @aba == "favoritos" {
-              Filtro(
-                :rotulo = t("ui.tipo"),
-                campo = tipo,
-                opcoes = @tipos,
-                valor = @tipo,
-              )
-              Filtro(
-                :rotulo = t("ui.filtrar_por"),
-                campo = ordem_local,
-                opcoes = @ordens_locais,
-                valor = @ordem_local,
-              )
-            } else if @aba == "assistidos" {
-              Filtro(
-                :rotulo = t("ui.tipo"),
-                campo = tipo,
-                opcoes = @tipos,
-                valor = @tipo,
-              )
-              Filtro(
-                :rotulo = t("ui.filtrar_por"),
-                campo = recorte,
-                opcoes = @recortes,
-                valor = @recorte,
-              )
-            }
-          }
-
-          space
-
-          row(class = nav_icones) {
-            if @painel == "" && @aba != "biblioteca" {
-              textinput(
-                class = busca_nav,
-                :placeholder = t("ui.procurar"),
-                if = @busca_aberta,
-                ::value = @query, on_change = set_busca(),
-              )
               Icone(
-                nome = fechar,
-                lado = 14,
-                :dica = t("ui.fechar_a_busca"),
-                if = @busca_aberta,
-                acao = fechar_busca(),
-              )
-              Icone(
-                nome = busca,
-                :dica = t("ui.procurar"),
-                else,
-                acao = abrir_busca(),
+                nome = parar,
+                lado = 16,
+                :dica = t("ui.parar"),
+                acao = parar_player(),
               )
             }
-            Icone(
-              nome = colecao,
-              :dica = t("ui.colecao_de_torrent"),
-              if = @cfg_colecao,
-              :ligado = @painel == "colecao", acao = abrir_painel("colecao"),
-            )
-            Icone(
-              nome = seedbox, dica = "Seedbox", if = @cfg_seedbox,
-              :ligado = @painel == "seedbox", acao = abrir_painel("seedbox"),
-            )
-            Icone(
-              nome = cache,
-              :dica = t("ui.pasta_de_cache"),
-              if = @cfg_botao_cache,
-              acao = abrir_pasta("cache"),
-            )
-            Icone(
-              nome = ajustes,
-              :dica = t("ui.configuracoes"),
-              acao = abrir_painel("ajustes"),
-            )
-          }
-        }
-
-        stack(class = preenche) {
-          column(class = preenche) {
-            if @painel == "seedbox" {
-              Seedbox
-            } else if @painel == "colecao" {
-              Colecao
-            } else if @painel == "ajustes" {
-              Ajustes
-            } else if @painel == "atalhos" {
-              Atalhos
-            } else if @painel == "sobre" {
-              Sobre
-            } else if @aba == "biblioteca" {
-              Biblioteca
-            } else {
-              Catalogo
-            }
           }
 
-          Ficha(if = @show_ficha && @painel == "")
-        }
-
-        row(class = tocando, if = @tocando) {
-          text(@tocando_titulo, class = tocando_titulo)
-          text(@tocando_tempo, class = tocando_tempo)
-          progressbar(
-            :value = @barra_tocando,
-            max = 100,
-            height = 4,
-            width = 220,
-          )
-          if @tocando_controles {
-            Icone(
-              nome = voltar_10,
-              lado = 16,
-              :dica = t("ui.voltar_10_segundos"),
-              acao = avancar_player(-10),
-            )
-            Icone(
-              nome = tocar,
-              lado = 16,
-              :dica = t("ui.continuar"),
-              if = @tocando_pausado,
-              acao = pausar_player(),
-            )
-            Icone(
-              nome = pausar,
-              lado = 16,
-              :dica = t("ui.pausar"),
-              else,
-              acao = pausar_player(),
-            )
-            Icone(
-              nome = avancar_10,
-              lado = 16,
-              :dica = t("ui.avancar_10_segundos"),
-              acao = avancar_player(10),
-            )
-          }
-          Icone(
-            nome = parar,
-            lado = 16,
-            :dica = t("ui.parar"),
-            acao = parar_player(),
+          Paineis(
+            if = @media.is("celular") && (!@show_ficha || @painel != "")
+            && @painel != "ajustes",
           )
         }
       }
 
-      if !@moldura {
+      if !@moldura && @media.platform != "android" {
         container(class = rz_h, anchor = top, on_press = window.resize("n"))
         container(class = rz_h, anchor = bottom, on_press = window.resize("s"))
         container(class = rz_v, anchor = left, on_press = window.resize("w"))

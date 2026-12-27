@@ -30,6 +30,37 @@ fora.
 - [ ] Importar um arquivo que não é do app avisa e não muda nada.
 - [ ] Cancelar o diálogo ou a confirmação não muda nada.
 
+## Telas pequenas e Android
+
+As faixas estão no `@breakpoints` de `views/styles/app.gss`: `celular` (até
+740 px), `compacto` (até 1100, que inclui o celular) e `desktop`. Conferido em
+imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
+
+- [ ] Estreitar a janela no desktop: barra, grade, ficha e Configurações.
+- [ ] Girar o aparelho refaz o tamanho das capas em até um segundo.
+- [ ] As barras do sistema e o teclado não cobrem nada (`safearea`).
+- [ ] O toque não deixa o `:hover` preso nas capas.
+- [ ] O botão Voltar do Android fecha painel e ficha: o motor (0.197) ainda não
+      o entrega ao app.
+- [ ] Reproduzir sem o VLC como processo (`src/player.rs`), e abrir pastas e
+      sites sem o `xdg-open` (`src/services.rs`).
+- [ ] Esconder no Android o que é só do desktop: moldura, sempre visível,
+      bandeja, atalhos de teclado e os botões de pasta.
+- [ ] Os dados ficam onde `src/pastas.rs` diz: dados no `filesDir`, cache no
+      `cacheDir`. Conferir num aparelho que os torrents abrem.
+- [ ] Os filmes caem na pasta externa do app, e o Android a apaga ao
+      desinstalar.
+
+O plano para gerar o APK está em
+[docs/PLANO-ANDROID.md](docs/PLANO-ANDROID.md).
+
+- [ ] Fase 0: instalar o NDK, a plataforma do SDK e o `adb`.
+- [ ] Fase 1: a `cdylib` (`src/lib.rs`), com `views/` embutida no Android.
+- [ ] Fase 2: o projeto Gradle e o manifesto, com `allowBackup=false`.
+- [ ] Fase 3: inicializar o HTTPS do `reqwest` pela classe `App`.
+- [ ] Fase 4: o primeiro APK aberto num aparelho.
+- [ ] Fase 5: reprodução pelo VLC do Android, digitação e botão Voltar.
+
 ## Atalhos de teclado
 
 Declarados em `views/app.gv` e listados em `views/atalhos.gv`.

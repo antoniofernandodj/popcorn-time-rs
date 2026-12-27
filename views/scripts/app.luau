@@ -45,7 +45,7 @@ AjustesUI.ao_mudar_abas = Nav.montar_abas
 --- A escolha num menu suspenso: um filtro da tela ou uma configuração.
 function escolher(campo: string, valor: string): ()
     ctx[`menu_{campo}`] = false
-    for _, tela in { CatalogoUI, FichaUI, TorrentsUI } :: { any } do
+    for _, tela in { Nav, CatalogoUI, FichaUI, TorrentsUI } :: { any } do
         local filtro = tela.filtros[campo]
         if filtro then
             filtro(valor)
@@ -68,6 +68,8 @@ local function semear(): ()
 end
 
 local function carregar(): ()
+    -- Só com a janela aberta a largura é a de verdade.
+    CatalogoUI.dimensionar()
     Reproducao.carregar_biblioteca()
     CatalogoUI.recarregar(0)
     AjustesUI.aplicar_remoto()
@@ -88,6 +90,7 @@ local function acompanhar(): ()
     Validacao.acompanhar()
     Reproducao.acompanhar()
     Nav.atender_remoto()
+    CatalogoUI.acompanhar()
     -- Os limites só pegam com o motor de pé, uns instantes depois de abrir.
     if not limitado then
         limitado = AjustesUI.aplicar_limites()

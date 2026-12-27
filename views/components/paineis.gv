@@ -1,0 +1,31 @@
+// Os botões dos painéis: no alto da janela, ou embaixo no celular.
+component {
+  resources {
+    link(rel = import, href = icone.gv, as = Icone)
+  }
+
+  row(class = paineis) {
+    Icone(
+      nome = colecao,
+      :dica = t("ui.colecao_de_torrent"),
+      if = @cfg_colecao,
+      :ligado = @painel == "colecao", acao = abrir_painel("colecao"),
+    )
+    Icone(
+      nome = seedbox, dica = "Seedbox", if = @cfg_seedbox,
+      :ligado = @painel == "seedbox", acao = abrir_painel("seedbox"),
+    )
+    Icone(
+      nome = cache,
+      :dica = t("ui.pasta_de_cache"),
+      if = @cfg_botao_cache,
+      acao = abrir_pasta("cache"),
+    )
+    Icone(
+      nome = ajustes,
+      :dica = t("ui.configuracoes"),
+      :ligado = @painel == "ajustes",
+      acao = abrir_painel("ajustes"),
+    )
+  }
+}

@@ -1,0 +1,31 @@
+// A lupa, que aberta vira o campo de busca.
+component {
+  resources {
+    link(rel = import, href = icone.gv, as = Icone)
+  }
+
+  row(
+    class = busca,
+    if = @painel == "" && @aba != "biblioteca",
+  ) {
+    textinput(
+      class = busca_nav,
+      :placeholder = t("ui.procurar"),
+      if = @busca_aberta,
+      ::value = @query, on_change = set_busca(),
+    )
+    Icone(
+      nome = fechar,
+      lado = 14,
+      :dica = t("ui.fechar_a_busca"),
+      if = @busca_aberta,
+      acao = fechar_busca(),
+    )
+    Icone(
+      nome = busca,
+      :dica = t("ui.procurar"),
+      else,
+      acao = abrir_busca(),
+    )
+  }
+}

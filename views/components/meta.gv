@@ -1,0 +1,21 @@
+// Ano, duração, gêneros, IMDb e a nota de um título.
+component {
+  resources {
+    link(rel = import, href = estrelas.gv, as = Estrelas)
+  }
+
+  flow(class = meta, row_spacing = 6) {
+    each @ficha.meta as parte {
+      text(@parte, class = meta_texto)
+    }
+    container(
+      class = imdb,
+      if = @ficha.imdb != "",
+      :tooltip = t("ui.abrir_no_imdb"),
+      on_press = abrir_site(@ficha.imdb),
+    ) {
+      text("IMDb", class = imdb_texto)
+    }
+    Estrelas(meias = @ficha.meias, dica = @ficha.nota)
+  }
+}

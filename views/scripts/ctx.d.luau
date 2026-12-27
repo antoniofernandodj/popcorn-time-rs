@@ -39,6 +39,7 @@ declare ctx: {
     torrent_source: string,
     -- props declaradas (`props { prop(type = …) }`)
     destaque: boolean,
+    serie: boolean,
     -- lidas no markup, escritas por caminho nenhum que o scanner visse
     aba: any,
     cfg_api_anime: any,
@@ -48,6 +49,7 @@ declare ctx: {
     cfg_botao_cache: any,
     cfg_colecao: any,
     cfg_enviar_max: any,
+    cfg_os_chave: any,
     cfg_proxy: any,
     cfg_seedbox: any,
     festa: any,
@@ -57,7 +59,7 @@ declare ctx: {
     [string]: any,
 }
 
--- 43 chave(s) em 29 vista(s) pelo scanner da árvore.
+-- 45 chave(s) em 30 vista(s) pelo scanner da árvore.
 
 -- ── ViewModels ──────────────────────────────────────────────────────────────
 -- O `vm` de cada `.vm.luau`: anote o parâmetro (`function(vm: NomeVm)`). Campo

@@ -9,6 +9,7 @@ mod biblioteca;
 mod downloads;
 mod imagens;
 mod jellyfin;
+mod pastas;
 mod player;
 mod remoto;
 mod services;
@@ -18,9 +19,9 @@ mod torrents;
 // Sem `.main`, o runner abre `views/app.gv`, cuja raiz é o `app(...)`. Só passa
 // por aqui o que precisa existir antes da janela: moldura, bandeja e idiomas.
 fn main() -> glacier_ui::iced::Result {
-    let dados = torrents::pasta_de_dados();
-    proteger(&dados);
-    let ajustes = ler_ajustes(&dados);
+    let dados = &pastas::pastas().dados;
+    proteger(dados);
+    let ajustes = ler_ajustes(dados);
     let ligado = |nome: &str| ajustes[nome] == true;
 
     let janela = window::Settings {
@@ -47,10 +48,9 @@ fn main() -> glacier_ui::iced::Result {
     let fim = app.run();
 
     // Relê: a opção pode ter mudado com o app aberto.
-    let ajustes = ler_ajustes(&dados);
+    let ajustes = ler_ajustes(dados);
     if ajustes["limpar_cache"] == true
-        && let Some(cache) = pasta_do_cache(&ajustes)
-        && let Err(e) = imagens::limpar(&cache)
+        && let Err(e) = imagens::limpar(&pasta_do_cache(&ajustes))
     {
         eprintln!("{e}");
     }
@@ -77,10 +77,10 @@ fn ler_ajustes(dados: &Path) -> Value {
         .map_or(Value::Null, |mut v| v["ajustes"].take())
 }
 
-fn pasta_do_cache(ajustes: &Value) -> Option<PathBuf> {
+fn pasta_do_cache(ajustes: &Value) -> PathBuf {
     match ajustes["cache"].as_str() {
-        Some(p) if !p.is_empty() => Some(services::expandir(p)),
-        _ => dirs::cache_dir().map(|c| c.join("popcorn-time-rs")),
+        Some(p) if !p.is_empty() => pastas::expandir(p),
+        _ => pastas::pastas().cache.clone(),
     }
 }
 
