@@ -46,7 +46,12 @@ imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
       sites sem o `xdg-open` (`src/services.rs`).
 - [ ] Esconder no Android o que é só do desktop: moldura, sempre visível,
       bandeja, atalhos de teclado e os botões de pasta.
-- [ ] Decidir onde os dados ficam (`storage`, sessão, cache e downloads).
+- [ ] Os dados ficam onde `src/pastas.rs` diz: dados no `filesDir`, cache no
+      `cacheDir`. Conferir num aparelho que os torrents abrem.
+- [ ] Filmes na pasta externa do app: o Glacier precisa expor o
+      `external_data_path`. Até lá, `src/pastas.rs` usa o `filesDir`.
+- [ ] `allowBackup=false` no manifesto: o backup do Google levaria o token do
+      Jellyfin e os filmes.
 
 ## Atalhos de teclado
 

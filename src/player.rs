@@ -429,9 +429,9 @@ fn validar(fonte: &str) -> Result<String, String> {
 }
 
 fn gravar_script() -> Result<PathBuf, String> {
-    let pasta = crate::torrents::pasta_de_dados();
+    let pasta = &crate::pastas::pastas().dados;
     let caminho = pasta.join("posicao.lua");
-    std::fs::create_dir_all(&pasta)
+    std::fs::create_dir_all(pasta)
         .and_then(|_| std::fs::write(&caminho, SCRIPT_DO_MPV))
         .map_err(|e| format!("não gravei {}: {e}", caminho.display()))?;
     Ok(caminho)
