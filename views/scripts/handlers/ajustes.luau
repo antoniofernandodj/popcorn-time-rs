@@ -90,10 +90,6 @@ local function traduzir(): ()
         { tr("Só o original"), "original" },
         { tr("Traduzido (original)"), "ambos" },
     })
-    ctx.op_fonte = opcoes({
-        { tr("Jellyfin, se conectado"), "auto" },
-        { "Internet Archive", "ia" },
-    })
     ctx.op_unidade = opcoes({ { "KB/s", "KB/s" }, { "MB/s", "MB/s" } })
     ctx.op_apagar = opcoes({
         { tr("Perguntar sempre"), "perguntar" },
@@ -232,11 +228,6 @@ local EFEITOS: { [string]: () -> () } = {
         ctx.festa = Ajustes.ler().festejar
             and string.sub(date.today(), 6, 7) == "12"
     end,
-    fonte = function(): ()
-        CatalogoUI.escolher_fonte()
-        CatalogoUI.traduzir()
-        CatalogoUI.recarregar(0)
-    end,
     torrents_ativos = limites,
     baixar_max = limites,
     enviar_max = limites,
@@ -342,7 +333,7 @@ function exportar_dados(): ()
     )
     toast({
         message = if ok
-            then i18n.tr("Dados exportados, sem senhas nem a conta do Jellyfin")
+            then i18n.tr("Dados exportados, sem senhas")
             else tostring(erro),
         kind = if ok then "success" else "error",
     })
@@ -401,18 +392,6 @@ local function confirmar(titulo: string): boolean
     })
 end
 
-function reconstruir_favoritos(): ()
-    local ok = Marcas.sincronizar()
-    toast({
-        message = if ok
-            then i18n.tr("Favoritos e assistidos trazidos do Jellyfin")
-            else i18n.tr(
-                "Nada foi reconstruído: os favoritos ficam guardados neste app."
-            ),
-        kind = if ok then "success" else "warning",
-    })
-end
-
 function limpar_favoritos(): ()
     if confirmar(i18n.tr("Limpar os favoritos deste app?")) then
         Marcas.limpar("favorito")
@@ -437,7 +416,7 @@ function redefinir_tudo(): ()
     if
         not confirmar(
             i18n.tr(
-                "Apagar configurações, conta, favoritos, histórico e coleção?"
+                "Apagar configurações, favoritos, histórico e coleção?"
             )
         )
     then
@@ -446,6 +425,7 @@ function redefinir_tudo(): ()
     for _, nome in
         {
             "ajustes",
+            -- A conta que as versões com Jellyfin gravavam.
             "jellyfin",
             "favoritos",
             "assistidos",

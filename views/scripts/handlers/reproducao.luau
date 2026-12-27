@@ -1,14 +1,11 @@
 --!strict
 --!nolint FunctionUnused
--- O player: abrir de onde parou, acompanhar a posição, gravar o histórico e
--- avisar o Jellyfin.
+-- O player: abrir de onde parou, acompanhar a posição e gravar o histórico.
 
 local Ajustes = require("../models/ajustes")
 local Biblioteca = require("../models/biblioteca")
-local Conta = require("conta")
 local Historico = require("../models/historico")
 local Item = require("../models/item")
-local Jellyfin = require("../models/jellyfin")
 local Legendas = require("../models/legendas")
 local Marcas = require("marcas")
 local Torrent = require("../models/torrent")
@@ -22,11 +19,8 @@ export type Midia = {
     audio: string?,
     player: string?,
     item: Item.Item?,
-    -- Onde o servidor diz que parou; vale mais que o histórico local.
-    posicao: number?,
     -- `fonte` é um torrent, e este é o vídeo dele que interessa.
     torrent: Torrent.Procura?,
-    jellyfin: { item: string, versao: string }?,
     -- Toca o episódio seguinte.
     proximo: (() -> ())?,
 }
@@ -70,20 +64,6 @@ end
 
 local function falhar(mensagem: string?): ()
     toast({ message = tostring(mensagem), kind = "error" })
-end
-
---- `jellyfin:<caminho>` vira a URL do repasse local; o resto já é tocável.
-local function resolver(fonte: string): string?
-    local caminho = string.match(fonte, "^jellyfin:(.+)$")
-    if not caminho then
-        return fonte
-    end
-    local res = jellyfin.stream_url(caminho)
-    if not res.ok then
-        falhar(res.error)
-        return nil
-    end
-    return res.message
 end
 
 -- O link do OpenSubtitles expira; o arquivo fica no cache.
@@ -132,26 +112,6 @@ local function baixar_legenda(id: string): string?
     return nil
 end
 
-local function avisar_jellyfin(rota: string): ()
-    local m, entrada = midia, atual
-    local jf = if m then m.jellyfin else nil
-    if not jf or not entrada or not Conta.conectado() then
-        return
-    end
-    local corpo = Jellyfin.progresso(
-        jf.item,
-        jf.versao,
-        entrada.position,
-        ctx.tocando_pausado == true
-    )
-    after(0, function(): ()
-        Conta.pedir(
-            `/Sessions/Playing{rota}`,
-            { method = "POST", body = corpo }
-        )
-    end)
-end
-
 --- Abre a mídia no player. Suspende se a legenda precisa ser baixada.
 local function abrir(nova: Midia, fonte: string): boolean
     local a = Ajustes.ler()
@@ -161,17 +121,12 @@ local function abrir(nova: Midia, fonte: string): boolean
         faixa = tonumber(resto)
     elseif tipo == "url" then
         legenda = resto
-    elseif tipo == "jellyfin" then
-        legenda = resolver(nova.legenda :: string)
     elseif tipo == "os" then
         legenda = baixar_legenda(resto :: string)
     end
 
     local anterior = Historico.achar(historico, nova.key)
     local inicio = Historico.inicio(anterior)
-    if nova.posicao then
-        inicio = if nova.posicao >= 10 then nova.posicao else 0
-    end
     local res = player.play(fonte, {
         key = nova.key,
         title = nova.title,
@@ -186,10 +141,6 @@ local function abrir(nova: Midia, fonte: string): boolean
     if not res.ok then
         falhar(res.error)
         return false
-    end
-    -- Trocar de mídia não passa pelo fim da anterior.
-    if atual then
-        avisar_jellyfin("/Stopped")
     end
     midia = nova
     atual = {
@@ -208,7 +159,6 @@ local function abrir(nova: Midia, fonte: string): boolean
     ctx.tocando_tempo = i18n.tr("abrindo…")
     ctx.tocando_pausado = false
     ctx.barra_tocando = 0
-    avisar_jellyfin("")
     return true
 end
 
@@ -275,8 +225,7 @@ end
 function M.tocar(nova: Midia): boolean
     desistir()
     if not nova.torrent then
-        local fonte = resolver(nova.fonte)
-        return fonte ~= nil and abrir(nova, fonte)
+        return abrir(nova, nova.fonte)
     end
     Validacao.registrar(nova.fonte)
     if json.decode(torrents.lookup(nova.fonte)).state ~= "pronto" then
@@ -300,7 +249,6 @@ end
 
 local function terminar(entrada: Historico.Entrada, erro: string): ()
     local m = midia
-    avisar_jellyfin("/Stopped")
     atual, midia = nil, nil
     ctx.tocando = false
     if erro ~= "" then
@@ -338,7 +286,6 @@ function M.acompanhar(): ()
     ctx.tocando_controles = s.controls
     if s.paused ~= ctx.tocando_pausado then
         ctx.tocando_pausado = s.paused
-        avisar_jellyfin("/Progress")
     end
     if s.duration > 0 then
         entrada.position = s.position
@@ -351,7 +298,6 @@ function M.acompanhar(): ()
         terminar(entrada, s.error)
     elseif entrada.duration > 0 and os.time() - gravado_em >= 10 then
         registrar(entrada)
-        avisar_jellyfin("/Progress")
     end
 end
 

@@ -23,8 +23,7 @@ Configurações → Banco de Dados (`views/scripts/handlers/ajustes.luau`). O te
 automático cobre só as configurações: o que sai, o que entra e os segredos de
 fora.
 
-- [ ] Exportar: o diálogo salva o JSON, sem senhas, chaves nem a conta do
-      Jellyfin.
+- [ ] Exportar: o diálogo salva o JSON, sem senhas nem chaves.
 - [ ] Importar o mesmo arquivo com o app zerado: voltam configurações,
       favoritos, assistidos, histórico e coleção, sem reiniciar.
 - [ ] Importar um arquivo que não é do app avisa e não muda nada.

@@ -2,8 +2,8 @@
 //!
 //! Globais fechados por domínio (não há shell genérico): `player` (VLC ou mpv),
 //! `torrents` (motor embutido), `downloads` (HTTP), `biblioteca` (arquivos
-//! locais), `imagens` (capas), `jellyfin` (a credencial) e `remoto`. Nenhum
-//! pode se chamar `media`: esse nome é do Glacier (viewport e breakpoints).
+//! locais), `imagens` (capas) e `remoto`. Nenhum pode se chamar `media`: esse
+//! nome é do Glacier (viewport e breakpoints).
 //!
 //! Toda função volta na hora. O que demora roda em segundo plano, e o script
 //! acompanha por `player.status()` e `torrents.list()`, que devolvem JSON.
@@ -14,9 +14,7 @@ use std::process::{Command, Stdio};
 use glacier_ui::mlua::{self, Lua, Table};
 
 use crate::pastas::{expandir, pastas};
-use crate::{
-    biblioteca, downloads, imagens, jellyfin, player, remoto, torrents,
-};
+use crate::{biblioteca, downloads, imagens, player, remoto, torrents};
 
 type Resultado = Result<String, String>;
 /// Os argumentos de uma função que recebe quatro textos.
@@ -194,21 +192,6 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
         })?,
     )?;
     lua.globals().set("imagens", t)?;
-
-    let t = lua.create_table()?;
-    t.set(
-        "configure",
-        lua.create_function(|lua, (base, cabecalho): (String, String)| {
-            resposta(lua, jellyfin::configurar(&base, &cabecalho))
-        })?,
-    )?;
-    t.set(
-        "stream_url",
-        lua.create_function(|lua, caminho: String| {
-            resposta(lua, torrents::url_do_jellyfin(&caminho))
-        })?,
-    )?;
-    lua.globals().set("jellyfin", t)?;
 
     let t = lua.create_table()?;
     t.set(

@@ -36,8 +36,7 @@ src/
 ├── services.rs                 a ponte Rust→Luau, um global por domínio
 ├── player.rs                   VLC ou mpv: posição, pausa, faixas
 ├── torrents.rs                 o motor BitTorrent
-├── stream.rs                   HTTP em 127.0.0.1: torrent ou Jellyfin → player
-├── jellyfin.rs                 a credencial, que só vai ao servidor dela
+├── stream.rs                   HTTP em 127.0.0.1: torrent → player
 ├── downloads.rs                downloads HTTP retomáveis
 ├── imagens.rs                  capas e fundos: baixa, recorta, desfoca, guarda
 ├── remoto.rs                   o controle remoto (JSON-RPC com senha)
@@ -79,8 +78,6 @@ PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 - **O Internet Archive vai por HTTP.** Os torrents dele dependem de webseed, que
   o `librqbit` não tem, e costumam ficar sem peers. Baixar um pela Coleção busca
   o mesmo vídeo direto do site.
-- **O token do Jellyfin não sai do app.** O player abre um endereço local, e o
-  `stream.rs` põe a credencial no pedido ao servidor.
 - **Argumento de ação vai entre aspas**: `abrir_painel("ajustes")`. Sem elas o
   Glacier procura a chave `ajustes` no contexto e o handler recebe `nil`.
 - **Uma cor nova entra em todos os temas.** Cada `.gss` de tema declara os

@@ -1,15 +1,11 @@
 //! Servidor HTTP em loopback que entrega ao player um arquivo de torrent ainda
 //! baixando. Cada leitura prioriza no motor as peças daquele trecho.
-//!
-//! Também repassa os vídeos do Jellyfin: assim o token fica no app, e não nos
-//! argumentos do player, que qualquer usuário da máquina lê com `ps`.
 
 use std::io::SeekFrom;
-use std::sync::OnceLock;
 
 use axum::Router;
 use axum::body::Body;
-use axum::extract::{OriginalUri, Path};
+use axum::extract::Path;
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -21,9 +17,7 @@ use tokio_util::io::ReaderStream;
 pub async fn servir() -> std::io::Result<u16> {
     let escuta = TcpListener::bind(("127.0.0.1", 0)).await?;
     let porta = escuta.local_addr()?.port();
-    let rotas = Router::new()
-        .route("/stream/{id}/{arquivo}", get(entregar))
-        .route("/jellyfin/{*caminho}", get(repassar));
+    let rotas = Router::new().route("/stream/{id}/{arquivo}", get(entregar));
     tokio::spawn(async move { axum::serve(escuta, rotas).await });
     Ok(porta)
 }
@@ -77,45 +71,6 @@ async fn entregar(
     {
         h.insert(header::CONTENT_RANGE, v);
     }
-    resposta
-}
-
-async fn repassar(
-    OriginalUri(uri): OriginalUri,
-    cabecalhos: HeaderMap,
-) -> Response {
-    static CLIENTE: OnceLock<reqwest::Client> = OnceLock::new();
-    let caminho = uri.path().trim_start_matches("/jellyfin/");
-    let Some(url) = crate::jellyfin::url_do_proxy(caminho, uri.query()) else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
-    let mut pedido = CLIENTE.get_or_init(reqwest::Client::new).get(&url);
-    if let Some(autorizacao) = crate::jellyfin::cabecalho_para(&url) {
-        pedido = pedido.header(header::AUTHORIZATION, autorizacao);
-    }
-    if let Some(faixa) = cabecalhos.get(header::RANGE) {
-        pedido = pedido.header(header::RANGE, faixa);
-    }
-    let origem = match pedido.send().await {
-        Ok(r) => r,
-        Err(e) => {
-            return (StatusCode::BAD_GATEWAY, e.without_url().to_string())
-                .into_response();
-        }
-    };
-    let mut resposta = Response::new(Body::empty());
-    *resposta.status_mut() = origem.status();
-    for nome in [
-        header::CONTENT_TYPE,
-        header::CONTENT_LENGTH,
-        header::CONTENT_RANGE,
-        header::ACCEPT_RANGES,
-    ] {
-        if let Some(valor) = origem.headers().get(&nome) {
-            resposta.headers_mut().insert(nome, valor.clone());
-        }
-    }
-    *resposta.body_mut() = Body::from_stream(origem.bytes_stream());
     resposta
 }
 

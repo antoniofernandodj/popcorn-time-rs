@@ -6,7 +6,6 @@
 local Ajustes = require("models/ajustes")
 local AjustesUI = require("handlers/ajustes")
 local CatalogoUI = require("handlers/catalogo")
-local Conta = require("handlers/conta")
 local FichaUI = require("handlers/ficha")
 local Marcas = require("handlers/marcas")
 local Nav = require("handlers/nav")
@@ -31,15 +30,6 @@ FichaUI.ao_baixar = function(): ()
     end
     TorrentsUI.sincronizar()
 end
-Conta.ao_mudar = function(): ()
-    CatalogoUI.escolher_fonte()
-    CatalogoUI.traduzir()
-    CatalogoUI.recarregar(0)
-    after(0, function(): ()
-        Marcas.sincronizar()
-    end)
-end
-
 AjustesUI.ao_mudar_abas = Nav.montar_abas
 
 --- A escolha num menu suspenso: um filtro da tela ou uma configuração.
@@ -58,7 +48,6 @@ end
 local function semear(): ()
     AjustesUI.aplicar_idioma()
     AjustesUI.semear()
-    Conta.semear()
     Marcas.semear()
     Nav.semear()
     Reproducao.semear()
@@ -74,7 +63,6 @@ local function carregar(): ()
     CatalogoUI.recarregar(0)
     AjustesUI.aplicar_remoto()
     AjustesUI.aplicar_limites()
-    Marcas.sincronizar()
 end
 
 AjustesUI.ao_restaurar = function(): ()

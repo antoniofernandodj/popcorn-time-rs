@@ -328,7 +328,6 @@ function Archive.alvos(
                 then titulo
                 else (string.gsub(chave, "_", " ")),
             overview = "",
-            posicao = 0,
             duracao = 0,
             assistido = false,
             versoes = versoes,

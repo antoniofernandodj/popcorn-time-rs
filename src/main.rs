@@ -8,7 +8,6 @@ use serde_json::Value;
 mod biblioteca;
 mod downloads;
 mod imagens;
-mod jellyfin;
 mod pastas;
 mod player;
 mod remoto;
@@ -84,7 +83,7 @@ fn pasta_do_cache(ajustes: &Value) -> PathBuf {
     }
 }
 
-/// O token do Jellyfin fica no `storage`: só o dono pode abrir a pasta.
+/// As senhas das configurações ficam no `storage`: só o dono abre a pasta.
 fn proteger(dados: &Path) {
     let _ = std::fs::create_dir_all(dados);
     #[cfg(unix)]

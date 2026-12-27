@@ -56,9 +56,6 @@ local PADROES: { [string]: any } = {
     remoto_usuario = "popcorn",
     remoto_senha = "",
     -- Servidores
-    fonte = "auto",
-    jf_url = "",
-    jf_usuario = "",
     -- API Server(s): várias URLs separadas por vírgula. Uma é escolhida ao
     -- acaso e, se falhar, o app tenta a próxima.
     api_filmes = SERVIDORES,

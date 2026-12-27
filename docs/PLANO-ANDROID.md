@@ -105,7 +105,7 @@ Sem eles, girar o aparelho reinicia o app do zero.
 
 - `MainActivity` herda de `NativeActivity`.
 - `allowBackup="false"`: o backup do Google [inclui o `filesDir` e a pasta
-  externa][backup], ou seja, o token do Jellyfin e os filmes.
+  externa][backup], ou seja, as senhas das configurações e os filmes.
 
 **Pronto quando:** o Gradle gera um APK de debug.
 

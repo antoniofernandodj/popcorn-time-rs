@@ -218,9 +218,6 @@ async fn baixar(id: u64, url: &str, destino: &Path) -> anyhow::Result<()> {
         .read_timeout(SEM_DADOS)
         .build()?;
     let mut pedido = cliente.get(url);
-    if let Some(cabecalho) = crate::jellyfin::cabecalho_para(url) {
-        pedido = pedido.header(header::AUTHORIZATION, cabecalho);
-    }
     if feito > 0 {
         pedido = pedido.header(header::RANGE, format!("bytes={feito}-"));
     }

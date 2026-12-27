@@ -3,8 +3,7 @@
 
 export type Faixa = {
     label: string,
-    -- Legenda: `faixa:<n>`, `jellyfin:<caminho>`, `url:<url>` ou
-    -- `os:<arquivo>`. Áudio: `<n>`.
+    -- Legenda: `faixa:<n>`, `url:<url>` ou `os:<arquivo>`. Áudio: `<n>`.
     value: string,
     -- Código ISO 639-2 (`por`), ou vazio.
     idioma: string,
@@ -13,7 +12,7 @@ export type Faixa = {
 export type Versao = {
     id: string,
     label: string,
-    -- `jellyfin:<caminho>` ou uma URL.
+    -- Um magnet ou uma URL.
     fonte: string,
     -- O que o gerenciador de downloads busca.
     download: string,
@@ -36,8 +35,6 @@ export type Alvo = {
     data: string,
     title: string,
     overview: string,
-    -- Segundos em que o servidor diz que parou.
-    posicao: number,
     duracao: number,
     assistido: boolean,
     versoes: { Versao },
@@ -56,7 +53,7 @@ export type Ficha = {
     duracao: string,
     generos: string,
     classificacao: string,
-    -- `Continuing`/`Ended`, numa série do Jellyfin.
+    -- `Continuing`/`Ended`, numa série.
     situacao: string,
     rating: number,
     overview: string,

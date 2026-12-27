@@ -210,9 +210,9 @@ function test_favoritos__filtra_por_tipo()
             tipo = "movie",
         },
         {
-            uid = "jf:b",
+            uid = "api:series:b",
             id = "b",
-            fonte = "jf",
+            fonte = "api",
             title = "Pioneiros",
             tipo = "series",
         },
@@ -609,27 +609,6 @@ function test_ficha__pacote_com_um_dos_pedidos_fica()
     )
 end
 
---- O download do Jellyfin é HTTP, a partir do endereço da conta.
-function test_ficha__baixar_do_jellyfin_usa_o_endereco_da_conta()
-    local tela = com_serie()
-    tela:eval([[
-        require("handlers/conta").base = function()
-            return "http://jelly"
-        end
-        downloads = {
-            add = function(url)
-                ctx.pedidos ..= url
-                return { ok = true }
-            end,
-        }
-        require("handlers/ficha").baixar(
-            { fonte = "jf", title = "Filme", alvos = {} },
-            { download = "Items/1/Download", arquivo = "f.mkv" }
-        )
-    ]])
-    assert_eq(tela:get("pedidos"), "http://jelly/Items/1/Download")
-end
-
 --- Quais episódios da temporada estão com o olho aceso: `1x1=false …`.
 local function olhos(tela: TestComponent): string
     tela:eval([[
@@ -697,45 +676,6 @@ function test_ajustes__limpar_assistidos_leva_os_episodios()
     tela:answer(true)
     tela:eval(REABRIR)
     assert_eq(olhos(tela), "1x1=false 1x2=false")
-end
-
---- O olho de um episódio do Jellyfin marca lá, e desmarca no segundo clique.
-function test_ficha__olho_do_episodio_marca_no_jellyfin()
-    local tela = com_serie()
-    tela:eval([[
-        local Conta, Popcorn =
-            require("handlers/conta"), require("models/popcorn")
-        Conta.usuario = function()
-            return "u1"
-        end
-        Conta.pedir = function(caminho, opts)
-            ctx.pedidos ..= `{opts.method} {caminho};`
-            return { ok = true, status = 200, body = "", error = "" }
-        end
-        local ler = Popcorn.ler_ficha
-        Popcorn.ler_ficha = function(...)
-            local f = ler(...)
-            for _, a in f.alvos do
-                a.key = "jf:" .. a.id
-            end
-            return f
-        end
-        require("handlers/ficha").abrir(require("models/item").novo({
-            uid = "api:series:tt1",
-            id = "tt1",
-            fonte = "api",
-            categoria = "series",
-            tipo = "series",
-            title = "Série",
-        }))
-    ]])
-    tela:call("episodio_assistido", "1x2")
-    tela:call("episodio_assistido", "1x2")
-    assert_eq(
-        tela:get("pedidos"),
-        "POST /UserPlayedItems/1x2?userId=u1;"
-            .. "DELETE /UserPlayedItems/1x2?userId=u1;"
-    )
 end
 
 function test_ficha__troca_de_temporada()

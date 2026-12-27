@@ -7,11 +7,9 @@ local Ajustes = require("../models/ajustes")
 local ApiServers = require("../models/api_servers")
 local Capas = require("capas")
 local CatalogoUI = require("catalogo")
-local Conta = require("conta")
 local Ficha = require("../models/ficha")
 local Historico = require("../models/historico")
 local Item = require("../models/item")
-local Jellyfin = require("../models/jellyfin")
 local Legendas = require("../models/legendas")
 local Marcas = require("marcas")
 local Popcorn = require("../models/popcorn")
@@ -35,16 +33,12 @@ local achadas: { Ficha.Faixa } = {}
 M.ao_baixar = function(): () end
 
 local function assistido(a: Ficha.Alvo): boolean
-    return a.assistido
-        or Marcas.tem_episodio(a.key)
+    return Marcas.tem_episodio(a.key)
         or Historico.assistido(Historico.achar(Reproducao.historico(), a.key))
 end
 
 --- Segundos já vistos do alvo.
 local function posicao(a: Ficha.Alvo): number
-    if string.match(a.key, "^jf:") then
-        return if a.assistido then 0 else a.posicao
-    end
     return Historico.inicio(Historico.achar(Reproducao.historico(), a.key))
 end
 
@@ -458,7 +452,6 @@ local function tocar(
     local titulo = if qual.tipo == "series" and a.title ~= serie
         then `{serie} — {ordem}{a.title}`
         else serie
-    local do_jellyfin = string.match(a.key, "^jf:(.+)$")
     Reproducao.tocar({
         key = a.key,
         title = titulo,
@@ -467,16 +460,12 @@ local function tocar(
         audio = audio,
         player = programa,
         item = qual,
-        posicao = if do_jellyfin then posicao(a) else nil,
         torrent = if v.torrent
             then {
                 arquivo = v.torrent,
                 temporada = a.temporada,
                 numero = a.numero,
             }
-            else nil,
-        jellyfin = if do_jellyfin
-            then { item = do_jellyfin, versao = v.id }
             else nil,
         proximo = function(): ()
             local seguinte = Ficha.seguinte(lista, a.id)
@@ -532,9 +521,7 @@ local function alvo_da_versao(f: Ficha.Ficha, v: Ficha.Versao): Ficha.Alvo?
 end
 
 function M.baixar(f: Ficha.Ficha, v: Ficha.Versao): ()
-    local url = if f.fonte == "jf"
-        then `{Conta.base()}/{v.download}`
-        else v.download
+    local url = v.download
     if v.torrent then
         Validacao.registrar(url)
     end
@@ -590,20 +577,9 @@ end
 function episodio_assistido(id: string): ()
     for _, a in alvos do
         if a.id == id then
-            a.assistido = not assistido(a)
-            a.posicao = 0
-            if not string.match(a.key, "^jf:") then
-                Marcas.definir_episodio(a.key, a.assistido)
-                Reproducao.esquecer(a.key)
-                publicar_alvos()
-                return
-            end
+            Marcas.definir_episodio(a.key, not assistido(a))
+            Reproducao.esquecer(a.key)
             publicar_alvos()
-            local metodo = if a.assistido then "POST" else "DELETE"
-            Conta.pedir(
-                Jellyfin.caminho_marca(Conta.usuario(), "assistido", id),
-                { method = metodo, body = "" }
-            )
             return
         end
     end
@@ -617,14 +593,7 @@ function M.ao_marcar(uid: string, campo: string, valor: boolean): ()
 end
 
 --- O player fechou: a posição e o "assistido" do alvo podem ter mudado.
-function M.ao_reproduzir(key: string): ()
-    local entrada = Historico.achar(Reproducao.historico(), key)
-    for _, a in alvos do
-        if a.key == key and entrada then
-            a.posicao = Historico.inicio(entrada)
-            a.assistido = a.assistido or Historico.assistido(entrada)
-        end
-    end
+function M.ao_reproduzir(_key: string): ()
     if ctx.show_ficha then
         publicar_alvos()
     end

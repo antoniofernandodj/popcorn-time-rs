@@ -23,13 +23,6 @@ component {
         opcoes = @ordens,
         valor = @ordem,
       )
-      Filtro(
-        :rotulo = t("ui.fonte"),
-        campo = fonte,
-        opcoes = @fontes,
-        valor = @fonte,
-        if = @jf_conectado,
-      )
     } else if @aba == "favoritos" {
       Filtro(
         :rotulo = t("ui.tipo"),

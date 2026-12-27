@@ -5,11 +5,11 @@
 local Item = require("item")
 
 export type Entrada = {
-    -- Identidade da mídia: o caminho, a URL, `jf:<id>` ou
+    -- Identidade da mídia: o caminho, a URL, `api:…` ou
     -- `torrent:<hash>:<arquivo>`.
     key: string,
     title: string,
-    -- De onde tocar: caminho, URL ou `jellyfin:<caminho>`.
+    -- De onde tocar: caminho, URL ou magnet.
     fonte: string,
     legenda: string,
     -- O título a que pertence; ausente nos torrents e arquivos locais.

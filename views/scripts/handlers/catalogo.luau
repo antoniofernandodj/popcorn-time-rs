@@ -236,11 +236,6 @@ local function carregar_generos(): ()
     end)
 end
 
---- O catálogo é o das API Servers configuradas.
-function M.escolher_fonte(): ()
-    ctx.fonte = "api"
-end
-
 --- As opções dos seletores, no idioma atual.
 function M.traduzir(): ()
     ctx.ordens = json.array({
@@ -264,9 +259,6 @@ function M.traduzir(): ()
     ctx.recortes = json.array({
         { label = i18n.tr("Itens Assistidos"), value = "assistidos" },
         { label = i18n.tr("Em andamento"), value = "andamento" },
-    })
-    ctx.fontes = json.array({
-        { label = "Popcorn Time", value = "api" },
     })
     carregar_generos()
 end
@@ -333,7 +325,6 @@ function M.semear(): ()
     ctx.grade_erro = ""
     ctx.busca_aberta = a.busca_aberta
     M.dimensionar()
-    M.escolher_fonte()
     M.traduzir()
 end
 
@@ -405,12 +396,6 @@ M.filtros = {
     ordem = function(valor: string): ()
         storage.set("filtros", { ordem = valor })
         filtro("ordem")(valor)
-    end,
-    fonte = function(valor: string): ()
-        ctx.fonte = valor
-        ctx.genero = ""
-        carregar_generos()
-        M.recarregar(0)
     end,
 }
 
