@@ -36,6 +36,7 @@ M.ao_baixar = function(): () end
 
 local function assistido(a: Ficha.Alvo): boolean
     return a.assistido
+        or Marcas.tem_episodio(a.key)
         or Historico.assistido(Historico.achar(Reproducao.historico(), a.key))
 end
 
@@ -160,6 +161,14 @@ local function escolher_alvo(novo: Ficha.Alvo?): ()
     publicar_faixas()
 end
 
+--- Abre no episódio que a configuração pede.
+local function escolher_inicial(): ()
+    for _, a in alvos do
+        a.assistido = assistido(a)
+    end
+    escolher_alvo(Ficha.inicial(alvos, Ajustes.ler().serie_abre))
+end
+
 local SITUACOES: { [string]: string } =
     { Continuing = "Em exibição", Ended = "Encerrada" }
 
@@ -260,7 +269,7 @@ local function mostrar_temporada(id: string): ()
             table.insert(alvos, a)
         end
     end
-    escolher_alvo(Ficha.inicial(alvos, Ajustes.ler().serie_abre))
+    escolher_inicial()
 end
 
 local function carregar(minha: number, qual: Item.Item): ()
@@ -311,7 +320,7 @@ local function carregar(minha: number, qual: Item.Item): ()
         )
     else
         alvos = nova.alvos
-        escolher_alvo(Ficha.inicial(alvos, Ajustes.ler().serie_abre))
+        escolher_inicial()
     end
     if #alvos == 0 or #alvos[1].versoes == 0 then
         ctx.ficha_erro =
@@ -576,12 +585,19 @@ function ficha_assistido(): ()
     end
 end
 
---- O olho de um episódio do Jellyfin.
+--- O olho de um episódio. A posição guardada sai junto: marcado ou desmarcado,
+--- ele recomeça do início.
 function episodio_assistido(id: string): ()
     for _, a in alvos do
-        if a.id == id and string.match(a.key, "^jf:") then
-            a.assistido = not a.assistido
+        if a.id == id then
+            a.assistido = not assistido(a)
             a.posicao = 0
+            if not string.match(a.key, "^jf:") then
+                Marcas.definir_episodio(a.key, a.assistido)
+                Reproducao.esquecer(a.key)
+                publicar_alvos()
+                return
+            end
             publicar_alvos()
             local metodo = if a.assistido then "POST" else "DELETE"
             Conta.pedir(

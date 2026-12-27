@@ -9,6 +9,9 @@ local Listas = require("../models/listas")
 local listas: { [string]: { Item.Item } } = { favorito = {}, assistido = {} }
 local NOMES: { [string]: string } =
     { favorito = "favoritos", assistido = "assistidos" }
+-- As chaves (`api:<id>:<temporada>:<número>`) dos episódios marcados no olho.
+-- Fora do histórico, que só guarda os últimos cem.
+local episodios: { [string]: boolean } = {}
 
 local M = {}
 
@@ -19,6 +22,34 @@ function M.semear(): ()
     for campo, nome in NOMES do
         listas[campo] = Listas.ler(nome)
     end
+    episodios = {}
+    local salvos = storage.get("episodios")
+    if type(salvos) == "table" then
+        for _, key in salvos do
+            if type(key) == "string" then
+                episodios[key] = true
+            end
+        end
+    end
+end
+
+--- As chaves dos episódios marcados, em ordem.
+function M.episodios(): { string }
+    local saida: { string } = {}
+    for key in episodios do
+        table.insert(saida, key)
+    end
+    table.sort(saida)
+    return saida
+end
+
+function M.tem_episodio(key: string): boolean
+    return episodios[key] == true
+end
+
+function M.definir_episodio(key: string, valor: boolean): ()
+    episodios[key] = if valor then true else nil
+    storage.set("episodios", json.array(M.episodios()))
 end
 
 function M.lista(campo: string): { Item.Item }
@@ -59,6 +90,10 @@ end
 function M.limpar(campo: string): ()
     listas[campo] = {}
     Listas.gravar(NOMES[campo], {})
+    if campo == "assistido" then
+        episodios = {}
+        storage.remove("episodios")
+    end
     M.ao_mudar("", campo, false)
 end
 

@@ -335,6 +335,7 @@ function exportar_dados(): ()
             ajustes = json.object(Ajustes.exportar()),
             favoritos = json.array(Marcas.lista("favorito")),
             assistidos = json.array(Marcas.lista("assistido")),
+            episodios = json.array(Marcas.episodios()),
             historico = json.array(Reproducao.historico()),
             colecao = json.array(Colecao.ler()),
         })
@@ -375,7 +376,9 @@ function importar_dados(): ()
         return
     end
     Ajustes.importar(dados.ajustes)
-    for _, nome in { "favoritos", "assistidos", "historico", "colecao" } do
+    for _, nome in
+        { "favoritos", "assistidos", "episodios", "historico", "colecao" }
+    do
         if type(dados[nome]) == "table" then
             storage.set(nome, json.array(dados[nome]))
         end
@@ -446,6 +449,7 @@ function redefinir_tudo(): ()
             "jellyfin",
             "favoritos",
             "assistidos",
+            "episodios",
             "historico",
             "colecao",
             "filtros",
