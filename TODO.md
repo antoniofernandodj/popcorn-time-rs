@@ -1,6 +1,21 @@
 # TODO
 
-O que está implementado, mas ainda não foi conferido no app aberto.
+O que está implementado, mas ainda não foi conferido no app aberto, e o que
+ainda falta fazer.
+
+## Proteção contra malware nos downloads
+
+O plano completo está em
+[docs/PLANO-PROTECAO-CONTRA-MALWARE.md](docs/PLANO-PROTECAO-CONTRA-MALWARE.md).
+
+- [ ] Fase 1: adicionar o torrent pausado, conferir os metadados e só baixar os
+      vídeos (`paused`, `update_only_files`, `unpause`).
+- [ ] Fase 2: validar `SxxExx`, título, tamanho e extensões antes de baixar.
+- [ ] Fase 3: detectar API comprometida (mesmo hash para títulos diferentes) e
+      bloquear hashes conhecidos.
+- [ ] Fase 4: avisos no Seedbox e guarda no "Abrir pasta".
+- [ ] Fase 5: recomendar sandbox/VM e documentar.
+- [ ] Fase 6: testes e logs.
 
 ## Backup
 
