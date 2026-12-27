@@ -152,7 +152,7 @@
     "popcorn_time_rs": "Popcorn Time Rs",
     "um_cliente_de_midia_em_rust": "Um cliente de mídia em Rust, com glacier-ui, inspirado no Popcorn Time e sem ligação com aquele projeto.",
     "catalogo": "Catálogo",
-    "o_seu_servidor_jellyfin_e_os": "O seu servidor Jellyfin e os itens que o Internet Archive marca como domínio público. A marcação é de quem enviou o arquivo e pode não valer no seu país.",
+    "o_catalogo_vem_das_api_servers": "As mesmas API Servers do Popcorn Time. O app sorteia uma a cada pedido e, se ela falhar, tenta a próxima. A lista se troca em Configurações.",
     "torrents": "Torrents",
     "o_motor_e_o_librqbit_embutido": "O motor é o librqbit, embutido no app. Baixar por torrent também envia: outros peers veem o seu IP. Use fontes que você tem o direito de acessar.",
     "o_video_abre_no_vlc_ou": "O vídeo abre no VLC ou no mpv, que precisam estar instalados."

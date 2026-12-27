@@ -404,7 +404,7 @@ function reconstruir_favoritos(): ()
         message = if ok
             then i18n.tr("Favoritos e assistidos trazidos do Jellyfin")
             else i18n.tr(
-                "Conecte o Jellyfin para trazer os favoritos de lá."
+                "Nada foi reconstruído: os favoritos ficam guardados neste app."
             ),
         kind = if ok then "success" else "warning",
     })

@@ -10,7 +10,7 @@ component {
         )
         text(t("ui.catalogo"), class = pagina_secao)
         text(
-          t("ui.o_seu_servidor_jellyfin_e_os"),
+          t("ui.o_catalogo_vem_das_api_servers"),
           class = pagina_texto,
         )
         text(t("ui.torrents"), class = pagina_secao)
