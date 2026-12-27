@@ -39,7 +39,7 @@ uso: ./instalar.sh [opções]
   (sem opção)     instala em ~/.local          (não pede sudo)
   --sistema       instala em /usr/local        (pede sudo)
   --prefixo=DIR   instala em DIR
-  --remover       remove o que foi instalado
+  --remover       remove o que foi instalado   (seus dados ficam)
 AJUDA
             exit 0 ;;
         *) echo "opção desconhecida: $arg (use --help)" >&2; exit 2 ;;
@@ -52,11 +52,20 @@ DESKTOP="$PREFIXO/share/applications/$APP.desktop"
 
 if [ "$ACAO" = remover ]; then
     $SUDO rm -f  "$WRAPPER" "$DESKTOP"
-    $SUDO rm -rf "$COMPARTILHADO"
+    # Em ~/.local esta pasta é também a dos dados do app (configurações,
+    # histórico, sessão de torrents): sai só o que o instalador pôs nela.
+    $SUDO rm -f  "$COMPARTILHADO/$APP"
+    $SUDO rm -rf "$COMPARTILHADO/views" "$COMPARTILHADO/.glacier/libs"
+    # `rmdir` só leva pasta vazia: com dados dentro, ela fica.
+    $SUDO rmdir "$COMPARTILHADO/.glacier" 2>/dev/null || true
+    $SUDO rmdir "$COMPARTILHADO" 2>/dev/null || true
     command -v update-desktop-database >/dev/null 2>&1 &&
         $SUDO update-desktop-database "$PREFIXO/share/applications" \
             2>/dev/null || true
     echo "$APP removido de $PREFIXO."
+    if [ -d "$COMPARTILHADO" ]; then
+        echo "Seus dados ficaram em $COMPARTILHADO."
+    fi
     exit 0
 fi
 

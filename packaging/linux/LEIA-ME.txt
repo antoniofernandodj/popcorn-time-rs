@@ -16,3 +16,4 @@ COMO INSTALAR (opcional)
   Com --sistema, instala em /usr/local para todos os usuários.
 
   Para remover: ./instalar.sh --remover
+  Suas configurações, o histórico e os torrents ficam no disco.

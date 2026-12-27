@@ -170,13 +170,8 @@ install-sistema: linux-dist ## Instala em /usr/local para todos (sudo)
 	@cd $(LIN_DIST_DIR) && ./instalar.sh --sistema
 
 .PHONY: uninstall
-uninstall: ## Remove o que foi instalado em ~/.local
-	@test -x $(LIN_DIST_DIR)/instalar.sh \
-		&& (cd $(LIN_DIST_DIR) && ./instalar.sh --remover) \
-		|| (rm -f  $$HOME/.local/bin/$(APP) \
-		            $$HOME/.local/share/applications/$(APP).desktop; \
-		    rm -rf $$HOME/.local/share/$(APP); \
-		    echo "$(APP) removido de ~/.local.")
+uninstall: ## Remove o que foi instalado em ~/.local (os dados ficam)
+	@sh packaging/linux/instalar.sh --remover
 
 # ── Conferência de pacote ─────────────────────────────────────────────────────
 
