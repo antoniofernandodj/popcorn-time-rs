@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="views/assets/icone.png" alt="Ícone do Popcorn Time Rs" width="128">
+  <img src="views/assets/icone.png" alt="Ícone do Popcorn Time rs" width="128">
 </p>
 
-<h1 align="center">Popcorn Time Rs</h1>
+<h1 align="center">Popcorn Time rs</h1>
 
 Cliente desktop de mídia em Rust. A interface usa
 [glacier-ui](https://github.com/antoniofernandodj/glacier-ui): telas em `.gv`,
