@@ -74,7 +74,7 @@ Declarados em `views/app.gv` e listados em `views/atalhos.gv`.
 
 ## Bandeja
 
-"Minimizar para a bandeja" (`src/main.rs`); vale a partir da próxima abertura.
+"Minimizar para a bandeja" (`src/lib.rs`); vale a partir da próxima abertura.
 
 - [ ] O ícone aparece, inclusive no KDE com Wayland.
 - [ ] Fechar ou minimizar a janela mantém o app e os downloads rodando.

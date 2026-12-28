@@ -1,6 +1,6 @@
 # O projeto Android
 
-Status: plano. Nada daqui foi implementado ainda.
+Status: fase 1 pronta. As outras são plano.
 Data: 27/12/2026.
 
 O objetivo é gerar um APK que abre num aparelho, mostra o catálogo e baixa um
@@ -57,9 +57,13 @@ tag = "0.14.1-android2"
 ```
 
 - Rodar `cargo update -p iced_winit`. Sem isso o `Cargo.lock` segura a 0.14.0,
-  o cargo ignora o fork com um aviso, e a compilação falha.
+  o cargo ignora o fork com um aviso, e a compilação falha. O comando também
+  rebaixa `libloading`, `windows-core` e `proc-macro-crate` em outros crates:
+  desfaça essas linhas do `Cargo.lock` e confira com `--locked`.
 - No Android não há `views/` no disco. Embutir a pasta com `embed_dirs!` e os
   idiomas com `glacier_ui::i18n::load_json`: o `locales_dir` só lê do disco.
+  As capas ficam no cache, com caminho absoluto, e o `embed_dirs!` não as acha:
+  `src/embutidas.rs` lê esses caminhos do disco.
 
 **Pronto quando:** os testes, o `make run` e o `.deb` seguem iguais no desktop,
 e o `cargo check` passa no alvo Android.

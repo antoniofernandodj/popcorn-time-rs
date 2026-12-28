@@ -32,7 +32,10 @@ cargo run
 
 ```
 src/
-├── main.rs                     sobe o runner, a bandeja e instala a ponte
+├── main.rs                     só chama o `run` da biblioteca
+├── lib.rs                      sobe o runner, a bandeja e instala a ponte
+├── embutidas.rs                `views/` dentro da biblioteca, para o Android
+├── pastas.rs                   onde o app grava, no desktop e no Android
 ├── services.rs                 a ponte Rust→Luau, um global por domínio
 ├── player.rs                   VLC ou mpv: posição, pausa, faixas
 ├── torrents.rs                 o motor BitTorrent
@@ -100,7 +103,7 @@ PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 
 ## O `app`: a raiz do arquivo
 
-`src/main.rs` só sobe o runner: sem `.main`, ele abre `views/app.gv`, cuja raiz
+`src/lib.rs` só sobe o runner: sem `.main`, ele abre `views/app.gv`, cuja raiz
 é o `app(...)`. O que descreve a janela e o aplicativo mora nele:
 
 ```
@@ -115,7 +118,7 @@ app(
 
 - **`size` e `min_size`** são da janela principal, e ficam no `app`.
   O **`title`** é da `screen` e acompanha a navegação (recarrega a quente).
-- **A moldura** é decidida em `main.rs`, que lê "Moldura nativa" das
+- **A moldura** é decidida em `lib.rs`, que lê "Moldura nativa" das
   configurações antes de abrir a janela; sem ela, o template desenha a titlebar.
   As ações `window:*` do `app.gv` são built-in do motor: não há handler para
   elas no Luau.
@@ -220,7 +223,7 @@ de menor prioridade (`hidden: true`) em vez de tentar recolocá-lo.
 ## Hot-reload
 
 Com o app aberto, salve qualquer `.gv`, `.gss` ou `.luau`: o motor relê e
-redesenha. Só `src/main.rs` exige recompilar — e ele quase não muda.
+redesenha. Só o Rust de `src/` exige recompilar.
 
 ## Tipos no editor
 

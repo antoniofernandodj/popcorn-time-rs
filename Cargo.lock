@@ -105,6 +105,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc7eb209b1518d6bb87b283c20095f5228ecda460da70b44f0802523dea6da04"
 
 [[package]]
+name = "android_log-sys"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "84521a3cf562bc62942e294181d9eef17eb38ceb8c68677bc49f144e4c3d4f8d"
+
+[[package]]
+name = "android_logger"
+version = "0.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "05b07e8e73d720a1f2e4b6014766e6039fd2e96a4fa44e2a78d0e1fa2ff49826"
+dependencies = [
+ "android_log-sys",
+ "env_filter",
+ "log",
+]
+
+[[package]]
 name = "android_system_properties"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1464,6 +1481,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "env_filter"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1bf3c259d255ca70051b30e2e95b5446cdb8949ac4cd22c0d7fd634d89f568e2"
+dependencies = [
+ "log",
+ "regex",
+]
+
+[[package]]
 name = "equator"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2039,6 +2066,7 @@ version = "0.197.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e94503156e8a9a50029a1b77fde59f26cf1e4488ad012dcd991b3bc1fb4bae9d"
 dependencies = [
+ "android_logger",
  "base64 0.22.1",
  "console_error_panic_hook",
  "console_log",
@@ -2054,6 +2082,7 @@ dependencies = [
  "iced",
  "iced_runtime",
  "iced_tiny_skia",
+ "iced_winit",
  "image",
  "include_dir",
  "libc",
@@ -2077,6 +2106,7 @@ dependencies = [
  "wayland-protocols",
  "web-sys",
  "windows-sys 0.59.0",
+ "winit",
  "zip",
 ]
 
@@ -2711,9 +2741,8 @@ dependencies = [
 
 [[package]]
 name = "iced_winit"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b7dbedc47562d1de3b9707d939f678b88c382004b7ab5a18f7a7dd723162d75"
+version = "0.14.1"
+source = "git+https://github.com/antoniofernandodj/iced_winit?tag=0.14.1-android2#77ea89f3ce4f38cc6a80f6022876c65662b2a20b"
 dependencies = [
  "iced_debug",
  "iced_program",
