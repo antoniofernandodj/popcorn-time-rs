@@ -761,13 +761,6 @@ declare imagens: {
     clear: (cache: string) -> CommandResult,
 }
 
-declare jellyfin: {
-    -- O cabeçalho `Authorization` a usar com este servidor; vazio desconecta.
-    configure: (base: string, header: string) -> CommandResult,
-    -- `Videos/…` → a URL local que o player abre.
-    stream_url: (path: string) -> CommandResult,
-}
-
 declare remoto: {
     start: (port: number, user: string, password: string) -> CommandResult,
     stop: () -> (),

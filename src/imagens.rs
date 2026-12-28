@@ -85,11 +85,7 @@ pub fn prontas() -> String {
 }
 
 async fn preparar(url: &str, destino: &Path, modo: Modo) -> anyhow::Result<()> {
-    let mut pedido = cliente().get(url);
-    if let Some(cabecalho) = crate::jellyfin::cabecalho_para(url) {
-        pedido = pedido.header(reqwest::header::AUTHORIZATION, cabecalho);
-    }
-    let mut resposta = pedido.send().await?.error_for_status()?;
+    let mut resposta = cliente().get(url).send().await?.error_for_status()?;
     let mut bytes = Vec::new();
     while let Some(pedaco) = resposta.chunk().await? {
         anyhow::ensure!(

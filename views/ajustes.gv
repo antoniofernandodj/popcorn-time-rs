@@ -225,10 +225,6 @@ component {
                   )
                 }
               }
-              text(
-                t("ui.sinopses_posteres_e_nomes_de_episodios"),
-                class = cfg_dica,
-              )
             }
           }
         }
@@ -722,15 +718,6 @@ component {
 
         column(class = cfg_rodape) {
           flow(class = cfg_botoes, row_spacing = 10) {
-            row(class = botao_icone, on_press = reconstruir_favoritos()) {
-              svg(
-                source = "views/assets/icones/ferramenta.svg",
-                width = 12,
-                height = 12,
-                class = botao_svg,
-              )
-              text(t("ui.reconstruir_os_favoritos"), class = botao_rotulo)
-            }
             row(class = botao_icone, on_press = limpar_favoritos()) {
               svg(
                 source = "views/assets/icones/lixeira.svg",

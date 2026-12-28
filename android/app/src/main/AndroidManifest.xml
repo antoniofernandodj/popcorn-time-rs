@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET" />
 
-  <!-- Sem backup: ele levaria o token do Jellyfin e os filmes. -->
+  <!-- Sem backup: ele levaria as senhas das configurações e os filmes. -->
   <application
       android:label="Popcorn Time Rs"
       android:icon="@mipmap/icone"

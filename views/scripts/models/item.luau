@@ -1,8 +1,8 @@
 --!strict
--- O título como a grade o mostra, venha do Jellyfin ou do Internet Archive.
+-- O título como a grade o mostra, venha das API Servers ou do Internet Archive.
 
 export type Item = {
-    -- `jf:<id>` ou `ia:<id>`; os locais usam a chave do histórico.
+    -- `api:<aba>:<id>` ou `ia:<id>`; os locais usam a chave do histórico.
     uid: string,
     id: string,
     fonte: string,

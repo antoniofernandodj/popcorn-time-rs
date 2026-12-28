@@ -15,7 +15,6 @@ declare ctx: {
     colecao_tipo: string,
     ficha_carregando: boolean,
     ficha_erro: string,
-    fonte: string,
     genero: string,
     grade_contagem: string,
     grade_erro: string,
@@ -53,13 +52,12 @@ declare ctx: {
     cfg_proxy: any,
     cfg_seedbox: any,
     festa: any,
-    jf_conectado: any,
     moldura: any,
     t: any,
     [string]: any,
 }
 
--- 45 chave(s) em 30 vista(s) pelo scanner da árvore.
+-- 43 chave(s) em 29 vista(s) pelo scanner da árvore.
 
 -- ── ViewModels ──────────────────────────────────────────────────────────────
 -- O `vm` de cada `.vm.luau`: anote o parâmetro (`function(vm: NomeVm)`). Campo

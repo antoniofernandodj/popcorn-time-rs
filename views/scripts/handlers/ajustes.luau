@@ -90,10 +90,6 @@ local function traduzir(): ()
         { tr("Só o original"), "original" },
         { tr("Traduzido (original)"), "ambos" },
     })
-    ctx.op_fonte = opcoes({
-        { tr("Jellyfin, se conectado"), "auto" },
-        { "Internet Archive", "ia" },
-    })
     ctx.op_unidade = opcoes({ { "KB/s", "KB/s" }, { "MB/s", "MB/s" } })
     ctx.op_apagar = opcoes({
         { tr("Perguntar sempre"), "perguntar" },
@@ -232,11 +228,6 @@ local EFEITOS: { [string]: () -> () } = {
         ctx.festa = Ajustes.ler().festejar
             and string.sub(date.today(), 6, 7) == "12"
     end,
-    fonte = function(): ()
-        CatalogoUI.escolher_fonte()
-        CatalogoUI.traduzir()
-        CatalogoUI.recarregar(0)
-    end,
     torrents_ativos = limites,
     baixar_max = limites,
     enviar_max = limites,
@@ -335,13 +326,14 @@ function exportar_dados(): ()
             ajustes = json.object(Ajustes.exportar()),
             favoritos = json.array(Marcas.lista("favorito")),
             assistidos = json.array(Marcas.lista("assistido")),
+            episodios = json.array(Marcas.episodios()),
             historico = json.array(Reproducao.historico()),
             colecao = json.array(Colecao.ler()),
         })
     )
     toast({
         message = if ok
-            then i18n.tr("Dados exportados, sem senhas nem a conta do Jellyfin")
+            then i18n.tr("Dados exportados, sem senhas")
             else tostring(erro),
         kind = if ok then "success" else "error",
     })
@@ -375,7 +367,9 @@ function importar_dados(): ()
         return
     end
     Ajustes.importar(dados.ajustes)
-    for _, nome in { "favoritos", "assistidos", "historico", "colecao" } do
+    for _, nome in
+        { "favoritos", "assistidos", "episodios", "historico", "colecao" }
+    do
         if type(dados[nome]) == "table" then
             storage.set(nome, json.array(dados[nome]))
         end
@@ -395,18 +389,6 @@ local function confirmar(titulo: string): boolean
     return confirm({
         title = titulo,
         message = i18n.tr("Não dá para desfazer."),
-    })
-end
-
-function reconstruir_favoritos(): ()
-    local ok = Marcas.sincronizar()
-    toast({
-        message = if ok
-            then i18n.tr("Favoritos e assistidos trazidos do Jellyfin")
-            else i18n.tr(
-                "Nada foi reconstruído: os favoritos ficam guardados neste app."
-            ),
-        kind = if ok then "success" else "warning",
     })
 end
 
@@ -434,7 +416,7 @@ function redefinir_tudo(): ()
     if
         not confirmar(
             i18n.tr(
-                "Apagar configurações, conta, favoritos, histórico e coleção?"
+                "Apagar configurações, favoritos, histórico e coleção?"
             )
         )
     then
@@ -443,9 +425,11 @@ function redefinir_tudo(): ()
     for _, nome in
         {
             "ajustes",
+            -- A conta que as versões com Jellyfin gravavam.
             "jellyfin",
             "favoritos",
             "assistidos",
+            "episodios",
             "historico",
             "colecao",
             "filtros",

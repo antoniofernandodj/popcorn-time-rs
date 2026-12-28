@@ -594,12 +594,6 @@ pub fn url_do_stream(id: &str, arquivo: usize) -> Result<String, String> {
     Ok(format!("http://127.0.0.1:{porta}/stream/{id}/{arquivo}"))
 }
 
-/// A URL local que repassa um caminho do Jellyfin (`Videos/…`) ao player.
-pub fn url_do_jellyfin(caminho: &str) -> Result<String, String> {
-    let (_, porta) = sessao()?;
-    Ok(format!("http://127.0.0.1:{porta}/jellyfin/{caminho}"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

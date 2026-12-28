@@ -10,7 +10,6 @@ local Colecao = require("models/colecao")
 local Ficha = require("models/ficha")
 local Historico = require("models/historico")
 local Item = require("models/item")
-local Jellyfin = require("models/jellyfin")
 local Legendas = require("models/legendas")
 local Listas = require("models/listas")
 local Popcorn = require("models/popcorn")
@@ -186,16 +185,6 @@ function test_archive__reconhece_o_proprio_torrent()
     end)
 end
 
-function test_jellyfin__normaliza_o_endereco()
-    each({
-        { " casa:8096/ ", "http://casa:8096" },
-        { "https://x.org/jf/web/#/home", "https://x.org/jf" },
-        { "", "" },
-    }, function(digitado: string, esperado: string)
-        assert_eq(Jellyfin.normalizar(digitado), esperado)
-    end)
-end
-
 --- Vírgula separa servidores; espaços, barra final e repetição não entram.
 function test_api_servers__normaliza_a_lista()
     local lista = ApiServers.normalizar(
@@ -240,119 +229,6 @@ function test_api_servers__quando_todos_falham()
     assert_false(res.ok)
     assert_eq(res.error, "bad gateway")
     assert_nil(base)
-end
-
---- Aspas no token abririam outro campo no cabeçalho.
-function test_jellyfin__cabecalho_sem_injecao()
-    assert_has(Jellyfin.cabecalho("d", 'a"b'), 'Token="ab"')
-    assert_eq(string.find(Jellyfin.cabecalho("d", nil), "Token", 1, true), nil)
-end
-
-function test_jellyfin__login_invalido()
-    assert_nil(Jellyfin.ler_login("<html>"))
-    assert_nil(Jellyfin.ler_login('{"AccessToken":"x"}'))
-    local conta =
-        Jellyfin.ler_login('{"AccessToken":"x","User":{"Id":"1","Name":"n"}}')
-    assert(conta)
-    assert_eq(conta.id, "1")
-end
-
-function test_jellyfin__le_a_busca()
-    local itens, total = Jellyfin.ler_busca(
-        json.encode({
-            TotalRecordCount = 9,
-            Items = json.array({
-                {
-                    Id = "s1",
-                    Name = "Série",
-                    Type = "Series",
-                    ChildCount = 3,
-                    ProductionYear = 2010,
-                    CommunityRating = 6.1,
-                    ImageTags = { Primary = "t" },
-                    UserData = { IsFavorite = true },
-                },
-                { Id = "../x", Name = "fora" },
-            } :: { any }),
-        }),
-        "http://casa"
-    )
-    assert(itens)
-    assert_eq(total, 9)
-    assert_eq(#itens, 1)
-    assert_eq(itens[1].tipo, "series")
-    assert_eq(itens[1].temporadas, 3)
-    assert_true(itens[1].favorito)
-    assert_match(itens[1].capa_url, "^http://casa/Items/s1/Images/Primary")
-    assert_nil((Jellyfin.ler_busca("[", "http://casa")))
-end
-
---- A legenda embutida é contada à parte da externa; a versão maior vem antes.
-function test_jellyfin__versoes_e_faixas()
-    local versoes = Jellyfin.ler_versoes({
-        Id = "f",
-        MediaSources = {
-            {
-                Id = "sd",
-                Name = "sd",
-                Container = "avi",
-                MediaStreams = { { Type = "Video", Height = 480 } },
-            },
-            {
-                Id = "hd",
-                Name = "hd",
-                Container = "mov,mp4",
-                Size = 1024 ^ 3,
-                MediaStreams = {
-                    { Type = "Video", Height = 1080 },
-                    {
-                        Type = "Audio",
-                        Title = "Faixa 1",
-                        Language = "por",
-                        DisplayTitle = "Faixa 1 - Português - AAC - Default",
-                    },
-                    {
-                        Type = "Subtitle",
-                        Language = "eng",
-                        IsExternal = true,
-                        IsTextSubtitleStream = true,
-                        Index = 3,
-                    },
-                    { Type = "Subtitle", Language = "por" },
-                },
-            },
-        },
-    })
-    assert_eq(versoes[1].label, "1080p")
-    assert_eq(versoes[1].arquivo, "hd.mp4")
-    assert_eq(versoes[1].audios[1].label, "Português - AAC")
-    assert_eq(
-        versoes[1].legendas[1].value,
-        "jellyfin:Videos/f/hd/Subtitles/3/0/Stream.srt"
-    )
-    assert_eq(versoes[1].legendas[2].value, "faixa:0")
-    assert_eq(Ficha.preferida(versoes[1].audios, "pt"), "0")
-    assert_nil(Ficha.preferida(versoes[1].audios, "ja"))
-end
-
---- Um id de IMDb ou trailer malformado não vira link.
-function test_jellyfin__links_so_no_formato_certo()
-    local ficha = Jellyfin.ler_ficha(
-        json.encode({
-            Id = "f",
-            Name = "F",
-            Type = "Movie",
-            RunTimeTicks = 60 * 90 * 10000000,
-            ProviderIds = { Imdb = "tt1/../x" },
-            RemoteTrailers = json.array({ { Url = "file:///etc/passwd" } }),
-        }),
-        "http://casa"
-    )
-    assert(ficha)
-    assert_eq(ficha.imdb, "")
-    assert_eq(ficha.trailer, "")
-    assert_eq(ficha.duracao, "90 min")
-    assert_eq(#ficha.alvos, 1)
 end
 
 function test_ficha__abre_no_proximo_episodio()
@@ -472,7 +348,7 @@ function test_historico__uma_entrada_por_midia()
     assert_eq(#Historico.remover(lista, "b"), 1)
 end
 
---- O histórico gravado antes do Jellyfin só tinha o id do Archive.
+--- O histórico mais antigo só tinha o id do Archive.
 function test_historico__le_o_formato_antigo()
     storage.set(
         "historico",

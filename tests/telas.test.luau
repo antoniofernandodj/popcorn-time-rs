@@ -210,9 +210,9 @@ function test_favoritos__filtra_por_tipo()
             tipo = "movie",
         },
         {
-            uid = "jf:b",
+            uid = "api:series:b",
             id = "b",
-            fonte = "jf",
+            fonte = "api",
             title = "Pioneiros",
             tipo = "series",
         },
@@ -609,64 +609,73 @@ function test_ficha__pacote_com_um_dos_pedidos_fica()
     )
 end
 
---- O download do Jellyfin é HTTP, a partir do endereço da conta.
-function test_ficha__baixar_do_jellyfin_usa_o_endereco_da_conta()
-    local tela = com_serie()
+--- Quais episódios da temporada estão com o olho aceso: `1x1=false …`.
+local function olhos(tela: TestComponent): string
     tela:eval([[
-        require("handlers/conta").base = function()
-            return "http://jelly"
+        local saida = {}
+        for _, e in ctx.episodios do
+            table.insert(saida, `{e.id}={e.assistido}`)
         end
-        downloads = {
-            add = function(url)
-                ctx.pedidos ..= url
-                return { ok = true }
-            end,
-        }
-        require("handlers/ficha").baixar(
-            { fonte = "jf", title = "Filme", alvos = {} },
-            { download = "Items/1/Download", arquivo = "f.mkv" }
-        )
+        ctx.olhos = table.concat(saida, " ")
     ]])
-    assert_eq(tela:get("pedidos"), "http://jelly/Items/1/Download")
+    return tela:get("olhos") or ""
 end
 
---- O olho de um episódio do Jellyfin marca lá, e desmarca no segundo clique.
-function test_ficha__olho_do_episodio_marca_no_jellyfin()
+local REABRIR = [[
+    require("handlers/marcas").semear()
+    require("handlers/ficha").abrir(require("models/item").novo({
+        uid = "api:series:tt1",
+        id = "tt1",
+        fonte = "api",
+        categoria = "series",
+        tipo = "series",
+        title = "Série",
+    }))
+]]
+
+--- A marca do olho fica no disco, e a série reabre no próximo não visto.
+function test_ficha__olho_do_episodio_marca_e_desmarca()
+    local tela = com_serie()
+    assert_eq(olhos(tela), "1x1=false 1x2=false")
+    tela:call("episodio_assistido", "1x1")
+    assert_eq(olhos(tela), "1x1=true 1x2=false")
+    tela:eval(REABRIR)
+    assert_eq(olhos(tela), "1x1=true 1x2=false")
+    assert_has(dentro(tela, "ctx.alvo.title") or "", "E2")
+    tela:call("episodio_assistido", "1x1")
+    tela:eval(REABRIR)
+    assert_eq(olhos(tela), "1x1=false 1x2=false")
+end
+
+--- Um episódio visto até o fim também desmarca: sai do histórico.
+function test_ficha__olho_desmarca_o_que_o_player_marcou()
     local tela = com_serie()
     tela:eval([[
-        local Conta, Popcorn =
-            require("handlers/conta"), require("models/popcorn")
-        Conta.usuario = function()
-            return "u1"
-        end
-        Conta.pedir = function(caminho, opts)
-            ctx.pedidos ..= `{opts.method} {caminho};`
-            return { ok = true, status = 200, body = "", error = "" }
-        end
-        local ler = Popcorn.ler_ficha
-        Popcorn.ler_ficha = function(...)
-            local f = ler(...)
-            for _, a in f.alvos do
-                a.key = "jf:" .. a.id
-            end
-            return f
-        end
-        require("handlers/ficha").abrir(require("models/item").novo({
-            uid = "api:series:tt1",
-            id = "tt1",
-            fonte = "api",
-            categoria = "series",
-            tipo = "series",
-            title = "Série",
+        storage.set("historico", json.array({
+            {
+                key = "api:tt1:1:1",
+                title = "Série",
+                position = 99,
+                duration = 100,
+            },
         }))
+        require("handlers/reproducao").semear()
     ]])
-    tela:call("episodio_assistido", "1x2")
-    tela:call("episodio_assistido", "1x2")
-    assert_eq(
-        tela:get("pedidos"),
-        "POST /UserPlayedItems/1x2?userId=u1;"
-            .. "DELETE /UserPlayedItems/1x2?userId=u1;"
-    )
+    tela:eval(REABRIR)
+    assert_eq(olhos(tela), "1x1=true 1x2=false")
+    tela:call("episodio_assistido", "1x1")
+    assert_eq(olhos(tela), "1x1=false 1x2=false")
+    assert_eq(dentro(tela, '#storage.get("historico")'), "0")
+end
+
+--- "Limpar os assistidos" leva os episódios junto.
+function test_ajustes__limpar_assistidos_leva_os_episodios()
+    local tela = com_serie()
+    tela:call("episodio_assistido", "1x1")
+    tela:call("limpar_assistidos")
+    tela:answer(true)
+    tela:eval(REABRIR)
+    assert_eq(olhos(tela), "1x1=false 1x2=false")
 end
 
 function test_ficha__troca_de_temporada()

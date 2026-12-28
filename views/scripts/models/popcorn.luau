@@ -260,7 +260,6 @@ local function alvos_de_episodios(episodios: any, id: string): { Ficha.Alvo }
                         then texto(e.title)
                         else `Episódio {numero}`,
                     overview = texto(e.overview),
-                    posicao = 0,
                     duracao = 0,
                     assistido = false,
                     versoes = versoes,
@@ -313,7 +312,6 @@ function Popcorn.ler_ficha(corpo: string, aba: string): Ficha.Ficha?
                 data = "",
                 title = titulo,
                 overview = "",
-                posicao = 0,
                 duracao = runtime * 60,
                 assistido = false,
                 versoes = versoes,
