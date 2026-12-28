@@ -70,6 +70,16 @@ glacier test        # models, handlers e telas
 PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 ```
 
+## Android
+
+```
+make apk            # gera dist/popcorn-time-rs-<versão>-android-arm64.apk
+```
+
+Instala antes o que faltar do SDK e do NDK (`make apk-deps`). Pede o Java 17. O
+projeto Gradle fica em `android/`, e o que falta está em
+[docs/PLANO-ANDROID.md](docs/PLANO-ANDROID.md).
+
 ## Como as peças se ligam
 
 - **Um registro só.** O runner abre `views/app.gv` sozinho; os outros templates

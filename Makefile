@@ -173,6 +173,61 @@ install-sistema: linux-dist ## Instala em /usr/local para todos (sudo)
 uninstall: ## Remove o que foi instalado em ~/.local (os dados ficam)
 	@sh packaging/linux/instalar.sh --remover
 
+# ── Android ───────────────────────────────────────────────────────────────────
+#
+# O Gradle (em `android/`) chama o `cargo ndk` e monta o APK. As telas vão
+# dentro da biblioteca, então aqui não há `views/` a conferir.
+
+ANDROID_HOME ?= $(HOME)/android-sdk
+# O plugin do Android pede o Java 17; o padrão da máquina pode ser outro.
+JAVA17_HOME  ?= $(firstword $(wildcard /usr/lib/jvm/java-17-openjdk*) \
+	$(JAVA_HOME))
+APK_ENV      := ANDROID_HOME="$(ANDROID_HOME)" JAVA_HOME="$(JAVA17_HOME)"
+SDKMANAGER   := $(ANDROID_HOME)/cmdline-tools/latest/bin/sdkmanager
+APK_TARGET   := aarch64-linux-android
+APK_GRADLE   := android/app/build/outputs/apk/debug/app-debug.apk
+APK          := dist/$(APP)-$(VERSION)-android-arm64.apk
+
+# As versões moram no `gradle.properties`, para o Gradle e o make concordarem.
+apk_prop = $(shell sed -n 's/^popcorn\.$(1)=//p' android/gradle.properties)
+APK_NDK  := $(call apk_prop,ndk)
+APK_PLAT := $(call apk_prop,plataforma)
+APK_BT   := $(call apk_prop,buildTools)
+
+.PHONY: apk-deps
+apk-deps: ## Instala o que falta para o APK (cargo-ndk, NDK, SDK)
+	@command -v cargo-ndk >/dev/null 2>&1 || \
+		(echo "$(BOLD)Instalando cargo-ndk...$(RESET)" && cargo install cargo-ndk)
+	@rustup target list --installed | grep -q '^$(APK_TARGET)$$' || \
+		rustup target add $(APK_TARGET)
+	@# O `source.properties` é o último a chegar: a pasta sozinha pode ser uma
+	@# instalação interrompida.
+	@if [ -f "$(ANDROID_HOME)/ndk/$(APK_NDK)/source.properties" ] && \
+		[ -f "$(ANDROID_HOME)/platforms/android-$(APK_PLAT)/android.jar" ] && \
+		[ -f "$(ANDROID_HOME)/build-tools/$(APK_BT)/source.properties" ]; \
+	then exit 0; fi; \
+	test -x "$(SDKMANAGER)" || { \
+		echo "$(RED)sdkmanager não encontrado em $(ANDROID_HOME)$(RESET) —" \
+			"https://developer.android.com/studio#command-line-tools-only"; \
+		exit 1; }; \
+	echo "$(BOLD)Instalando o SDK e o NDK (alguns GB)...$(RESET)"; \
+	$(APK_ENV) "$(SDKMANAGER)" --sdk_root="$(ANDROID_HOME)" \
+		"platform-tools" "platforms;android-$(APK_PLAT)" \
+		"build-tools;$(APK_BT)" "ndk;$(APK_NDK)"
+
+.PHONY: apk
+apk: apk-deps ## Gera o APK do Android (arm64, assinado com a chave de debug)
+	cd android && $(APK_ENV) ./gradlew --console=plain assembleDebug
+	@for so in libpopcorn_time_rs.so libc++_shared.so; do \
+		unzip -l $(APK_GRADLE) | grep -qF "lib/arm64-v8a/$$so" || { \
+			echo "$(RED)APK INCOMPLETO: falta $$so$(RESET)"; exit 1; }; \
+	done
+	@mkdir -p dist
+	@cp $(APK_GRADLE) $(APK)
+	@echo ""
+	@echo "$(GREEN)APK:$(RESET)"
+	@ls -lh $(APK)
+
 # ── Conferência de pacote ─────────────────────────────────────────────────────
 
 # Cada alvo de pacote termina aqui, e falha ALTO. Um pacote sem `views/` só dá

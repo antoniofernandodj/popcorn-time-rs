@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+
+  <!-- Sem backup: ele levaria o token do Jellyfin e os filmes. -->
+  <application
+      android:label="Popcorn Time Rs"
+      android:icon="@mipmap/icone"
+      android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+      android:allowBackup="false">
+    <!-- Sem o configChanges, girar o aparelho reinicia o app do zero. O valor
+         vem do build.gradle.kts, que o monta em linhas curtas. -->
+    <activity
+        android:name=".MainActivity"
+        android:exported="true"
+        android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:configChanges="${configChanges}">
+      <meta-data
+          android:name="android.app.lib_name"
+          android:value="popcorn_time_rs" />
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

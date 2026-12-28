@@ -54,9 +54,9 @@ imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
 O plano para gerar o APK está em
 [docs/PLANO-ANDROID.md](docs/PLANO-ANDROID.md).
 
-- [ ] Fase 0: instalar o NDK, a plataforma do SDK e o `adb`.
-- [ ] Fase 1: a `cdylib` (`src/lib.rs`), com `views/` embutida no Android.
-- [ ] Fase 2: o projeto Gradle e o manifesto, com `allowBackup=false`.
+- [x] Fase 0: instalar o NDK, a plataforma do SDK e o `adb`.
+- [x] Fase 1: a `cdylib` (`src/lib.rs`), com `views/` embutida no Android.
+- [x] Fase 2: o projeto Gradle e o manifesto, com `allowBackup=false`.
 - [ ] Fase 3: inicializar o HTTPS do `reqwest` pela classe `App`.
 - [ ] Fase 4: o primeiro APK aberto num aparelho.
 - [ ] Fase 5: reprodução pelo VLC do Android, digitação e botão Voltar.

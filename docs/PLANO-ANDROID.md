@@ -1,6 +1,6 @@
 # O projeto Android
 
-Status: fase 1 pronta. As outras são plano.
+Status: fases 0 a 2 prontas. As outras são plano.
 Data: 27/12/2026.
 
 O objetivo é gerar um APK que abre num aparelho, mostra o catálogo e baixa um
@@ -11,8 +11,8 @@ torrent. A reprodução, a digitação e o botão Voltar vêm depois.
 - As telas cabem num celular, e `src/pastas.rs` já decide onde os dados ficam.
 - Numa cópia descartável, com as mudanças da fase 1, o app inteiro passou no
   `cargo check` para `aarch64-linux-android`.
-- Essa checagem usou um compilador C de mentira, por falta do NDK. Linkar o
-  Luau, gerar o APK e abrir a tela **nunca foram testados**.
+- O Luau linka com o NDK, e o Gradle gera o APK. Abrir a tela num aparelho
+  **nunca foi testado**.
 
 ## Por que Gradle, e não `cargo-apk`
 
@@ -26,11 +26,11 @@ O `cargo-ndk` compila o `.so`, e o Gradle monta o APK.
 
 ## Fase 0: ferramentas
 
-Já existem na máquina o Java 17, o `cargo-ndk` e o `sdkmanager`, em
-`~/android-sdk`. Faltam o NDK, a plataforma do SDK, os build-tools e o `adb`. A
-pasta do NDK está lá, mas vazia: a instalação foi interrompida.
+O `make apk-deps` instala o NDK, a plataforma do SDK, os build-tools, o `adb` e
+o `cargo-ndk`, nas versões de `android/gradle.properties`. Precisa do Java 17 e
+do `sdkmanager` em `~/android-sdk` (ou em `ANDROID_HOME`).
 
-São alguns GB. Confira o espaço em disco antes.
+São cerca de 3 GB, e a primeira compilação leva uns 20 minutos.
 
 ## Fase 1: a `cdylib`
 
@@ -129,7 +129,7 @@ O `fetch` do Luau não depende disto: o glacier leva os certificados embutidos.
 
 ## Fase 4: o primeiro APK num aparelho
 
-Alvos no `Makefile`: `make apk`, `make apk-instalar` e `make apk-log`.
+O `make apk` já existe. Faltam o `make apk-instalar` e o `make apk-log`.
 
 **Pronto quando, num aparelho:**
 
@@ -137,8 +137,7 @@ Alvos no `Makefile`: `make apk`, `make apk-instalar` e `make apk-log`.
 - um torrent baixa para a pasta externa do app;
 - os favoritos continuam lá depois de fechar e abrir.
 
-É a fase de maior risco: é a primeira vez que o Luau é linkado e que a tela é
-desenhada num Android.
+É a fase de maior risco: é a primeira vez que a tela é desenhada num Android.
 
 ## Fase 5: depois do primeiro APK
 
