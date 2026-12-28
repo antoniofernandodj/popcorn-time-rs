@@ -17,6 +17,16 @@ local function tem(tela: TestComponent, classe: string): boolean
     return tela:find({ class = classe }) ~= nil
 end
 
+--- As barras do Android e o teclado empurram a tela inteira.
+function test_barras__a_raiz_acompanha_o_recuo()
+    local tela = nova(EM_PE)
+    local raiz = tela:find_all({ class = "janela", kind = "container" })[1]
+    assert_eq(raiz.style.padding, "0 0 0 0")
+    tela:set("recuo", "24 0 48 0")
+    raiz = tela:find_all({ class = "janela", kind = "container" })[1]
+    assert_eq(raiz.style.padding, "24 0 48 0")
+end
+
 --- No celular, as seis abas viram um menu e os painéis descem para o pé.
 function test_barra__cada_tela_tem_a_sua()
     each({

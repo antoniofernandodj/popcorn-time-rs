@@ -35,6 +35,7 @@ src/
 ├── main.rs                     só chama o `run` da biblioteca
 ├── lib.rs                      sobe o runner, a bandeja e instala a ponte
 ├── embutidas.rs                `views/` dentro da biblioteca, para o Android
+├── area.rs                     o espaço das barras do Android e do teclado
 ├── https.rs                    inicia os certificados HTTPS no Android
 ├── pastas.rs                   onde o app grava, no desktop e no Android
 ├── services.rs                 a ponte Rust→Luau, um global por domínio

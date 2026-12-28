@@ -37,7 +37,9 @@ imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
 
 - [ ] Estreitar a janela no desktop: barra, grade, ficha e Configurações.
 - [ ] Girar o aparelho refaz o tamanho das capas em até um segundo.
-- [ ] As barras do sistema e o teclado não cobrem nada (`safearea`).
+- [ ] As barras do sistema e o teclado não cobrem nada: conferir no aparelho.
+- [ ] No glacier, a `safearea` fica em zero no Android, porque só mede ao ler a
+      tela. Corrigida lá, `src/area.rs` e `ctx.recuo` saem.
 - [ ] O toque não deixa o `:hover` preso nas capas.
 - [ ] O botão Voltar do Android fecha painel e ficha: o motor (0.197) ainda não
       o entrega ao app.

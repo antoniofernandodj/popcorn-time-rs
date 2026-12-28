@@ -14,13 +14,17 @@ use std::process::{Command, Stdio};
 use glacier_ui::mlua::{self, Lua, Table};
 
 use crate::pastas::{expandir, pastas};
-use crate::{biblioteca, downloads, imagens, player, remoto, torrents};
+use crate::{area, biblioteca, downloads, imagens, player, remoto, torrents};
 
 type Resultado = Result<String, String>;
 /// Os argumentos de uma função que recebe quatro textos.
 type Quatro = (String, String, String, String);
 
 pub fn install(lua: &Lua) -> mlua::Result<()> {
+    let t = lua.create_table()?;
+    t.set("recuo", lua.create_function(|_, ()| Ok(area::recuo()))?)?;
+    lua.globals().set("area", t)?;
+
     let t = lua.create_table()?;
     t.set(
         "play",

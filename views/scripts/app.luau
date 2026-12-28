@@ -45,7 +45,16 @@ function escolher(campo: string, valor: string): ()
     AjustesUI.definir(campo, valor)
 end
 
+--- As barras do Android e o teclado: mudam ao girar e ao digitar.
+local function recuar(): ()
+    local recuo = area.recuo()
+    if recuo ~= "" and recuo ~= ctx.recuo then
+        ctx.recuo = recuo
+    end
+end
+
 local function semear(): ()
+    ctx.recuo = ctx.recuo or "0 0 0 0"
     AjustesUI.aplicar_idioma()
     AjustesUI.semear()
     Marcas.semear()
@@ -57,6 +66,7 @@ local function semear(): ()
 end
 
 local function carregar(): ()
+    recuar()
     -- Só com a janela aberta a largura é a de verdade.
     CatalogoUI.dimensionar()
     Reproducao.carregar_biblioteca()
@@ -74,6 +84,7 @@ end
 local limitado = false
 
 local function acompanhar(): ()
+    recuar()
     TorrentsUI.sincronizar()
     Validacao.acompanhar()
     Reproducao.acompanhar()

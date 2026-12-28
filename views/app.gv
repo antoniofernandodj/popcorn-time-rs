@@ -68,9 +68,8 @@ app(
       shortcut(key = "ctrl+,", on_press = abrir_painel("ajustes"))
       shortcut(key = ctrl+p, on_press = pausar_player())
 
-      safearea(
-        class = janela, top = true, right = true, bottom = true, left = true,
-      ) {
+      // As barras do Android. Não é um `safearea`: ver `src/area.rs`.
+      container(class = janela, :padding = @recuo) {
         column(class = janela) {
           row(
             class = titulo_barra,
