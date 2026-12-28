@@ -11,6 +11,16 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // A parte Kotlin do `rustls-platform-verifier`. Só ela vem daqui.
+        exclusiveContent {
+            forRepository {
+                maven(
+                    "https://github.com/rustls/rustls-platform-verifier/raw/" +
+                        "maven-archive/android-release-support/maven/",
+                )
+            }
+            filter { includeGroup("org.rustls") }
+        }
     }
 }
 

@@ -13,6 +13,8 @@ mod biblioteca;
 mod downloads;
 #[cfg(any(target_os = "android", test))]
 mod embutidas;
+#[cfg(target_os = "android")]
+mod https;
 mod imagens;
 mod pastas;
 mod player;

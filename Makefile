@@ -217,6 +217,9 @@ apk-deps: ## Instala o que falta para o APK (cargo-ndk, NDK, SDK)
 
 .PHONY: apk
 apk: apk-deps ## Gera o APK do Android (arm64, assinado com a chave de debug)
+	@# Sobre um APK antigo, o Gradle troca a biblioteca e deixa um buraco do
+	@# tamanho dela: o arquivo dobra.
+	@rm -f $(APK_GRADLE)
 	cd android && $(APK_ENV) ./gradlew --console=plain assembleDebug
 	@for so in libpopcorn_time_rs.so libc++_shared.so; do \
 		unzip -l $(APK_GRADLE) | grep -qF "lib/arm64-v8a/$$so" || { \

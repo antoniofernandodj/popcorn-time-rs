@@ -17,6 +17,12 @@ val versao = raiz.resolve("Cargo.toml").readLines()
     .substringAfter('"').substringBefore('"')
 val codigo = versao.split('.').fold(0) { n, parte -> n * 100 + parte.toInt() }
 
+// A parte Kotlin do verificador precisa ser da versão que o cargo travou.
+val versaoDoVerificador = raiz.resolve("Cargo.lock").readLines()
+    .dropWhile { it != "name = \"rustls-platform-verifier-android\"" }
+    .first { it.startsWith("version = ") }
+    .substringAfter('"').substringBefore('"')
+
 android {
     namespace = "io.github.antoniofernandodj.popcorntimers"
     compileSdk = plataforma
@@ -50,6 +56,12 @@ android {
     kotlinOptions { jvmTarget = "17" }
 
     sourceSets["main"].jniLibs.srcDir(bibliotecas)
+}
+
+dependencies {
+    implementation(
+        "org.rustls:rustls-platform-verifier:$versaoDoVerificador",
+    )
 }
 
 // Sempre em release: em debug a biblioteca fica enorme e a tela, lenta. Roda a

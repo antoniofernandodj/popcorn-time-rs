@@ -1,6 +1,7 @@
 # O projeto Android
 
-Status: fases 0 a 2 prontas. As outras são plano.
+Status: fases 0 a 2 prontas. A 3 está escrita e compila, mas nunca rodou num
+aparelho. As outras são plano.
 Data: 27/12/2026.
 
 O objetivo é gerar um APK que abre num aparelho, mostra o catálogo e baixa um
@@ -122,6 +123,9 @@ Isso atinge as capas, os downloads e os trackers.
 A classe `App`, em Kotlin, carrega a biblioteca e chama a inicialização antes
 de qualquer rede. O `rustls-platform-verifier` traz a parte Kotlin dele num
 repositório Maven próprio, descrito no README do crate.
+
+Está em `src/https.rs` e em `App.kt`. O grupo Maven é `org.rustls`: o README do
+crate diz `rustls`, que não existe no repositório.
 
 O `fetch` do Luau não depende disto: o glacier leva os certificados embutidos.
 

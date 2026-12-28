@@ -35,6 +35,7 @@ src/
 ├── main.rs                     só chama o `run` da biblioteca
 ├── lib.rs                      sobe o runner, a bandeja e instala a ponte
 ├── embutidas.rs                `views/` dentro da biblioteca, para o Android
+├── https.rs                    inicia os certificados HTTPS no Android
 ├── pastas.rs                   onde o app grava, no desktop e no Android
 ├── services.rs                 a ponte Rust→Luau, um global por domínio
 ├── player.rs                   VLC ou mpv: posição, pausa, faixas

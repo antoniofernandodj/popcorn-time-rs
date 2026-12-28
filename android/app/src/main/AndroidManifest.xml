@@ -4,6 +4,7 @@
 
   <!-- Sem backup: ele levaria as senhas das configurações e os filmes. -->
   <application
+      android:name=".App"
       android:label="Popcorn Time Rs"
       android:icon="@mipmap/icone"
       android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
