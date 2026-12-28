@@ -425,8 +425,6 @@ function redefinir_tudo(): ()
     for _, nome in
         {
             "ajustes",
-            -- A conta que as versões com Jellyfin gravavam.
-            "jellyfin",
             "favoritos",
             "assistidos",
             "episodios",
