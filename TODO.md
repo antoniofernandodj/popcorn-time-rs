@@ -8,8 +8,20 @@ ainda falta fazer.
 O plano completo está em
 [docs/PLANO-PROTECAO-CONTRA-MALWARE.md](docs/PLANO-PROTECAO-CONTRA-MALWARE.md).
 
-- [ ] Fase 1: adicionar o torrent pausado, conferir os metadados e só baixar os
-      vídeos (`paused`, `update_only_files`, `unpause`).
+- [ ] Fase 1, entrega A: conferir antes de gravar. Adicionar pausado, como diz o
+      plano, não basta: o `librqbit` já cria todos os arquivos, vazios.
+  - [ ] Buscar só a lista de arquivos (`list_only`), que não grava nada.
+  - [ ] O Rust espera, e o Luau escolhe o vídeo com o `Torrent.escolher`: a
+        regra fica num lugar só. Sem o vídeo pedido, recusar.
+  - [ ] Adicionar só com o escolhido (`only_files`), usando os metadados e os
+        peers já obtidos, para não buscar o magnet duas vezes.
+  - [ ] Outro episódio de um pacote que já está na sessão: somar à seleção com
+        `update_only_files`, que falha durante a verificação inicial.
+- [ ] Fase 1, entrega B: não deixar no disco o que não foi escolhido. Sobram
+      arquivos vazios e os pedaços das peças da borda, que podem trazer inteiro
+      um arquivo pequeno. Guardar esses pedaços num arquivo à parte: só
+      descartá-los faria o motor reconferir tudo ao abrir. Começar por um
+      protótipo da camada de gravação do `librqbit`.
 - [ ] Fase 2: validar `SxxExx`, título, tamanho e extensões antes de baixar.
 - [ ] Fase 3: detectar API comprometida (mesmo hash para títulos diferentes) e
       bloquear hashes conhecidos.
@@ -64,7 +76,7 @@ O plano para gerar o APK está em
 - [x] Fase 1: a `cdylib` (`src/lib.rs`), com `views/` embutida no Android.
 - [x] Fase 2: o projeto Gradle e o manifesto, com `allowBackup=false`.
 - [ ] Fase 3: inicializar o HTTPS do `reqwest` pela classe `App`.
-- [ ] Fase 4: o primeiro APK aberto num aparelho.
+- [x] Fase 4: o primeiro APK aberto num aparelho.
 - [ ] Fase 5: digitação (a reprodução pelo VLC está pronta).
 
 ## Atalhos de teclado
