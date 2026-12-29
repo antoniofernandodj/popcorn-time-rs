@@ -37,10 +37,132 @@ declare ctx: {
     tocando_titulo: string,
     torrent_source: string,
     -- props declaradas (`props { prop(type = …) }`)
+    aba: string,
+    abas: { { id: string, value: string, label: string } },
+    achados: { { id: string, title: string, info: string } },
+    altura: number,
+    alvo: {
+        tem: boolean,
+        title: string,
+        info: string,
+        overview: string,
+        retomar: string,
+        onde: string,
+        data: string,
+    },
+    campo: string,
+    colecao: { { id: string, nome: string, fonte: string } },
+    coracao: boolean,
     destaque: boolean,
+    dica: string,
+    episodios: {
+        {
+            id: string,
+            numero: string,
+            title: string,
+            assistido: boolean,
+            ativo: boolean,
+            par: boolean,
+        }
+    },
+    extra: string,
+    ficha: {
+        title: string,
+        meta: { string },
+        meias: number,
+        nota: string,
+        overview: string,
+        poster: string,
+        cartaz: string,
+        fundo: string,
+        imdb: string,
+        trailer: string,
+        serie: boolean,
+        favorito: boolean,
+        assistido: boolean,
+    },
+    grade: {
+        {
+            uid: string,
+            title: string,
+            year: string,
+            temporadas: string,
+            poster: string,
+            nota: string,
+            meias: number,
+            favorito: boolean,
+            assistido: boolean,
+            dica_favorito: string,
+            dica_assistido: string,
+            escuro: boolean,
+            barra: string,
+        }
+    },
+    idioma: string,
+    item: {
+        uid: string,
+        title: string,
+        year: string,
+        temporadas: string,
+        poster: string,
+        nota: string,
+        meias: number,
+        favorito: boolean,
+        assistido: boolean,
+        dica_favorito: string,
+        dica_assistido: string,
+        escuro: boolean,
+        barra: string,
+    },
+    lado: number,
+    largura: number,
+    library: {
+        {
+            id: string,
+            title: string,
+            path: string,
+            size: string,
+            watched: boolean,
+            status: string,
+        }
+    },
+    ligada: boolean,
+    ligado: boolean,
+    meias: number,
+    nome: string,
+    nota: boolean,
+    opcoes: { [any]: any },
+    player: string,
+    players: { { label: string, value: string } },
+    rotulo: string,
     serie: boolean,
+    temporadas: { { id: string, label: string } },
+    torrents: {
+        {
+            id: string,
+            name: string,
+            state: string,
+            error: string,
+            detail: string,
+            path: string,
+            progress: number,
+            pending: boolean,
+            paused: boolean,
+            finished: boolean,
+            videos: {
+                {
+                    index: number,
+                    name: string,
+                    size: string,
+                    progress: number,
+                }
+            },
+            barra: string,
+        }
+    },
+    valor: string,
+    versoes: { { id: string, label: string, dica: string, ativa: boolean } },
     -- lidas no markup, escritas por caminho nenhum que o scanner visse
-    aba: any,
     cfg_api_anime: any,
     cfg_api_filmes: any,
     cfg_api_series: any,
@@ -57,12 +179,30 @@ declare ctx: {
     [string]: any,
 }
 
--- 43 chave(s) em 29 vista(s) pelo scanner da árvore.
+-- 73 chave(s) em 60 vista(s) pelo scanner da árvore.
 
 -- ── ViewModels ──────────────────────────────────────────────────────────────
 -- O `vm` de cada `.vm.luau`: anote o parâmetro (`function(vm: NomeVm)`). Campo
 -- de `store` é só leitura (grava-se pelo `Stores.x.set`), e lista ou objeto de
 -- store chega ao `vm` como o JSON em texto. Prop sem tipo é `any`.
+
+-- components/filtros.gv
+export type ComponentsFiltrosVm = {
+    chegaram: unknown,
+    da_aba: {
+        status: "loading" | "error" | "ready",
+        data: { aba: string, lista: { { label: string, value: string } } }?,
+        error: string,
+        refreshing: boolean,
+    },
+    props: {
+        aba: string,
+        idioma: string,
+    },
+    reset: (self: ComponentsFiltrosVm, ...string) -> (),
+    valid: (self: ComponentsFiltrosVm, ...string) -> boolean,
+    reload: (self: ComponentsFiltrosVm, string) -> (),
+}
 
 -- components/stat_card.gv
 export type ComponentsStatCardVm = {

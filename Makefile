@@ -19,6 +19,7 @@ VIEWS := views
 # As bibliotecas do `glacier add`, também lidas em runtime. Um app sem nenhuma
 # não tem a pasta.
 LIBS := .glacier/libs
+CTX_TIPOS := $(VIEWS)/scripts/ctx.d.luau
 
 # ── Build ─────────────────────────────────────────────────────────────────────
 
@@ -61,8 +62,30 @@ luau: ## Type-check dos scripts Luau com luau-lsp
 			$$(find $(VIEWS) $(wildcard tests) -name '*.luau' ! -name '*.d.luau'); \
 	fi
 
+.PHONY: tipos
+tipos: ## Atualiza o ctx.d.luau depois de gravar uma chave nova no ctx
+	glacier check --tipos
+	@# O gerado passa de 80 colunas, e o stylua não lê `declare`: vira um `type`
+	@# só enquanto é formatado.
+	@tmp=$$(mktemp) && \
+		sed 's/^declare ctx: /type ctx = /' $(CTX_TIPOS) | \
+		stylua --stdin-filepath $(CTX_TIPOS) - | \
+		sed 's/^type ctx = /declare ctx: /' > $$tmp && \
+		test -s $$tmp && cat $$tmp > $(CTX_TIPOS); \
+		fim=$$?; rm -f $$tmp; exit $$fim
+
+.PHONY: telas
+telas: ## Confere os .gv e .gss, com os tipos de `models/tela.luau`
+	glacier check --strict
+
 .PHONY: lint
-lint: clippy luau ## Tudo que precisa passar antes de commitar
+lint: clippy luau telas ## Tudo que precisa passar antes de commitar
+
+.PHONY: test
+test: ## Os testes do Rust e das telas, interpretadas e compiladas
+	cargo test
+	glacier test --layout
+	glacier test --aot
 
 # ── Windows (cross-compile a partir do Linux) ─────────────────────────────────
 #

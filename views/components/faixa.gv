@@ -1,10 +1,13 @@
 // "Legenda …  ▴" e "Áudio …  ▴" da ficha.
+
+type OpcaoDeFaixa from "../scripts/models/tela.luau"
+
 component {
   props {
-    prop(name = rotulo)
-    prop(name = campo)
-    prop(name = opcoes)
-    prop(name = valor)
+    rotulo: string
+    campo: string
+    opcoes: {OpcaoDeFaixa}
+    valor: string
   }
 
   resources {

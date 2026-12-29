@@ -5,6 +5,7 @@
 local Ajustes = require("../models/ajustes")
 local CatalogoUI = require("catalogo")
 local FichaUI = require("ficha")
+local Tela = require("../models/tela")
 
 local M = {}
 
@@ -22,7 +23,7 @@ local NOMES: { [string]: string } = {
 
 function M.montar_abas(): ()
     local a = Ajustes.ler()
-    local saida: { any } = {}
+    local saida: { Tela.Aba } = {}
     for _, aba in ABAS do
         if a[`aba_{aba}`] then
             -- `value` é para o menu do celular.

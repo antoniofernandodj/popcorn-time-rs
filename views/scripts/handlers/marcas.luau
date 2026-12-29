@@ -67,6 +67,18 @@ function M.definir(item: Item.Item, campo: string, valor: boolean): ()
     M.ao_mudar(item.uid, campo, valor)
 end
 
+--- O título veio em outro idioma: quem está nas listas passa a tê-lo.
+function M.renomear(item: Item.Item): ()
+    for campo, nome in NOMES do
+        for _, salvo in listas[campo] do
+            if salvo.uid == item.uid then
+                salvo.title, salvo.original = item.title, item.original
+                Listas.gravar(nome, listas[campo])
+            end
+        end
+    end
+end
+
 function M.limpar(campo: string): ()
     listas[campo] = {}
     Listas.gravar(NOMES[campo], {})

@@ -5,6 +5,10 @@ declarativa em Rust, com markup `.gv`, estilo `.gss` e comportamento em Luau. A
 lib é nova e você provavelmente não a conhece: **não deduza de HTML, CSS, Vue ou
 Slint**. Consulte antes de escrever.
 
+O código da lib está em `~/Development/rust/glacier-ui`: o que cada versão
+trouxe fica no `CHANGELOG.md` de lá, e há um exemplo de cada recurso em
+`examples/`.
+
 ## A referência vem pela CLI
 
 ```sh
@@ -84,8 +88,16 @@ Só diga que uma tela está pronta depois dos três, e de abrir o app (`make run
 - Os tipos do que o motor injeta estão em `views/scripts/glacier.d.luau`. Não
   acrescente nomes a `globals` no `.luaurc`: eles viram `any` e perdem o
   type-check.
-- `glacier check --tipos` atualiza o `ctx.d.luau` depois de gravar uma chave
-  nova.
+- `make tipos` atualiza o `ctx.d.luau` depois de gravar uma chave nova: é o
+  `glacier check --tipos`, formatado em 80 colunas.
+- O que um handler publica para as telas tem tipo em
+  `views/scripts/models/tela.luau`. O script anota com ele, e o `.gv` o importa
+  (`type Cartao from "scripts/models/tela.luau"`) para tipar as `props`.
+- Uma leitura do servidor que só depende de chaves é uma `queries` do ViewModel
+  (`components/filtros.gv`). Um `computed` não devolve tabela: o motor a vê como
+  outra a cada passada, e o ViewModel não estabiliza.
+- No release as telas são compiladas (`build.rs`): `glacier test --aot` roda os
+  testes sobre elas.
 - `.glacier/libs/` é cópia de terceiros: não edite; `glacier add` a troca
   inteira. Commite a pasta e o `glacier.lock`.
 - Handler novo pede teste novo em `tests/`.

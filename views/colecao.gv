@@ -1,4 +1,12 @@
+type Achado from "scripts/models/archive.luau"
+type Guardado from "scripts/models/colecao.luau"
+
 component {
+  props {
+    achados: {Achado}
+    colecao: {Guardado}
+  }
+
   resources {
     link(rel = import, href = "components/icone.gv", as = Icone)
     link(rel = import, href = "components/escolha.gv", as = Escolha)

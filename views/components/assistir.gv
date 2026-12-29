@@ -1,8 +1,11 @@
 // "Assistir Agora" com a escolha do player ao lado.
+
+type Opcao from "../scripts/models/tela.luau"
+
 component {
   props {
-    prop(name = players)
-    prop(name = player)
+    players: {Opcao}
+    player: string
   }
 
   resources {

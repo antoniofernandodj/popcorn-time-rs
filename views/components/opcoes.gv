@@ -1,9 +1,12 @@
 // A lista de um menu suspenso. `campo` diz ao script o que foi escolhido.
+
+type Opcao from "../scripts/models/tela.luau"
+
 component {
   props {
-    prop(name = campo)
-    prop(name = opcoes)
-    prop(name = valor)
+    campo: string
+    opcoes: {Opcao}
+    valor: string
   }
 
   container(class = menu_painel) {

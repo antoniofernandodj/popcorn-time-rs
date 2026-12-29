@@ -11,11 +11,12 @@ local Colecao = require("../models/colecao")
 local Listas = require("../models/listas")
 local Marcas = require("marcas")
 local Reproducao = require("reproducao")
+local Tela = require("../models/tela")
 
 local M = {}
 
-local function opcoes(pares: { { string } }): { any }
-    local saida: { any } = {}
+local function opcoes(pares: { { string } }): { Tela.Opcao }
+    local saida: { Tela.Opcao } = {}
     for _, par in pares do
         table.insert(saida, { label = par[1], value = par[2] })
     end
@@ -179,6 +180,9 @@ end
 
 -- `nav` monta a barra; ele depende deste módulo, e não o contrário.
 M.ao_mudar_abas = function(): () end
+-- A ficha aberta por baixo das configurações.
+M.ao_mudar_idioma = function(): () end
+M.ao_mudar_titulos = function(): () end
 
 local function abas(): ()
     M.ao_mudar_abas()
@@ -206,7 +210,9 @@ local EFEITOS: { [string]: () -> () } = {
         valer_idioma()
         traduzir()
         CatalogoUI.traduzir()
+        CatalogoUI.recarregar(0)
         M.ao_mudar_abas()
+        M.ao_mudar_idioma()
     end,
     aba_filmes = abas,
     aba_series = abas,
@@ -220,7 +226,10 @@ local EFEITOS: { [string]: () -> () } = {
     end,
     mostrar_nota = CatalogoUI.publicar,
     assistidos_modo = CatalogoUI.publicar,
-    titulos = CatalogoUI.publicar,
+    titulos = function(): ()
+        CatalogoUI.publicar()
+        M.ao_mudar_titulos()
+    end,
     busca_aberta = function(): ()
         ctx.busca_aberta = Ajustes.ler().busca_aberta
     end,

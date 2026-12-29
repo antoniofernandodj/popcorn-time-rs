@@ -1,5 +1,12 @@
 // A legenda do alvo, e a busca de outras no OpenSubtitles.
+
+type AlvoDaTela from "../scripts/models/tela.luau"
+
 component {
+  props {
+    alvo: AlvoDaTela
+  }
+
   resources {
     link(rel = import, href = faixa.gv, as = Faixa)
   }

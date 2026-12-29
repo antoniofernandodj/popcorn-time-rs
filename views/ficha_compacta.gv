@@ -1,6 +1,21 @@
 // A ficha numa coluna só: tudo rola, menos o que toca o título, que fica
 // embaixo, ao alcance do polegar.
+
+type AlvoDaTela from "scripts/models/tela.luau"
+type Episodio from "scripts/models/tela.luau"
+type FichaDaTela from "scripts/models/tela.luau"
+type VersaoDaTela from "scripts/models/tela.luau"
+type Temporada from "scripts/models/ficha.luau"
+
 component {
+  props {
+    ficha: FichaDaTela
+    alvo: AlvoDaTela
+    temporadas: {Temporada}
+    episodios: {Episodio}
+    versoes: {VersaoDaTela}
+  }
+
   resources {
     link(rel = import, href = "components/assistir.gv", as = Assistir)
     link(rel = import, href = "components/faixa.gv", as = Faixa)
@@ -27,8 +42,8 @@ component {
             if = @ficha.poster != "",
           )
           column(class = compacta_dados) {
-            Meta
-            Marcas(:serie = @ficha.serie)
+            Meta(ficha = @ficha)
+            Marcas(ficha = @ficha, serie = @ficha.serie)
           }
         }
 
@@ -105,7 +120,7 @@ component {
         text(@alvo.retomar, class = retomar, if = @alvo.retomar != "")
       }
       flow(class = ficha_marcas, row_spacing = 10, if = @alvo.tem) {
-        Versoes
+        Versoes(versoes = @versoes)
         Faixa(
           :rotulo = t("ui.audio"),
           campo = audio,
@@ -113,7 +128,7 @@ component {
           valor = @audio,
           if = len(@audios) > 0,
         )
-        Legendas
+        Legendas(alvo = @alvo)
       }
       flow(class = compacta_acoes, row_spacing = 10) {
         Assistir(players = @players, player = @player_usar, if = @alvo.tem)

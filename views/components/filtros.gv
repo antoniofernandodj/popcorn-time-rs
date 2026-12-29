@@ -1,5 +1,51 @@
 // Os filtros da aba aberta.
 component {
+  // Os gêneros são de cada aba, e o rótulo deles, do idioma: a consulta é
+  // refeita quando um dos dois muda.
+  viewmodel {
+    --!strict
+    local ApiServers = require("../scripts/models/api_servers")
+    local Popcorn = require("../scripts/models/popcorn")
+    local Tela = require("../scripts/models/tela")
+
+    type DaAba = { aba: string, lista: { Tela.Opcao } }
+
+    return {
+      state = {},
+      computed = {
+        -- Enquanto os da aba nova não chegam, os da anterior não servem. É um
+        -- booleano porque uma tabela seria "outra" a cada passada do motor.
+        chegaram = function(vm: ViewModel): boolean
+          local dados = vm.da_aba.data
+          return dados ~= nil and dados.aba == vm.props.aba
+        end,
+      },
+      queries = {
+        da_aba = {
+          keys = { "aba", "idioma" },
+          run = function(vm: ViewModel, signal: AbortController): DaAba
+            local aba = vm.props.aba
+            local corpo = "{}"
+            if aba == "filmes" or aba == "series" then
+              local res =
+                ApiServers.pedir(aba, Popcorn.caminho_stat(aba), signal)
+              if not res.ok then
+                error(res.error, 0)
+              end
+              corpo = res.body
+            end
+            return { aba = aba, lista = Popcorn.ler_generos(corpo) }
+          end,
+        },
+      },
+    }
+  }
+
+  props {
+    aba: string
+    idioma: string
+  }
+
   resources {
     link(rel = import, href = filtro.gv, as = Filtro)
   }
@@ -13,7 +59,7 @@ component {
       Filtro(
         :rotulo = t("ui.genero"),
         campo = genero,
-        opcoes = @generos,
+        :opcoes = @chegaram ? @da_aba.data.lista : @sem_generos,
         valor = @genero,
         extra = @grade_contagem, if = @aba != "anime",
       )

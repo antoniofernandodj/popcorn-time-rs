@@ -1,8 +1,8 @@
 // O lugar de uma capa que ainda não chegou: as mesmas medidas de `capa.gv`.
 component {
   props {
-    prop(name = largura)
-    prop(name = altura)
+    largura: number
+    altura: number
   }
 
   resources {

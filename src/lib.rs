@@ -50,6 +50,7 @@ pub fn run() -> glacier_ui::iced::Result {
         ..Default::default()
     };
     let app = com_views(GlacierDaemon::new())
+        .compiled_views(glacier_ui::compiled_views!())
         .main_window(janela)
         .default_locale("pt-BR")
         .lua_extension(services::install);

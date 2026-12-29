@@ -1,11 +1,11 @@
 // Um ícone que age: `nome` é o arquivo em `views/assets/icones`.
 component {
   props {
-    prop(name = nome)
-    prop(name = dica, default = "")
-    prop(name = lado, default = 20)
-    prop(name = ligado, default = false)
-    prop(name = acao, type = action)
+    nome: string
+    dica: string = ""
+    lado: number = 20
+    ligado: bool = false
+    acao: action
   }
 
   container(

@@ -1,4 +1,10 @@
+type Cartao from "scripts/models/tela.luau"
+
 component {
+  props {
+    grade: {Cartao}
+  }
+
   resources {
     link(rel = import, href = "components/capa.gv", as = Capa)
     link(

@@ -1,5 +1,12 @@
 // Ano, duração, gêneros, IMDb e a nota de um título.
+
+type FichaDaTela from "../scripts/models/tela.luau"
+
 component {
+  props {
+    ficha: FichaDaTela
+  }
+
   resources {
     link(rel = import, href = estrelas.gv, as = Estrelas)
   }

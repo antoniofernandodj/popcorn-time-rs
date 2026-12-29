@@ -1,12 +1,15 @@
 // Um título da grade. O que aparece ao passar o mouse já está na árvore,
 // transparente: o `.gss` só o colore.
+
+type Cartao from "../scripts/models/tela.luau"
+
 component {
   props {
-    prop(name = item)
-    prop(name = largura)
-    prop(name = altura)
-    prop(name = nota)
-    prop(name = coracao)
+    item: Cartao
+    largura: number
+    altura: number
+    nota: bool
+    coracao: bool
   }
 
   resources {

@@ -11,11 +11,14 @@ local Listas = require("../models/listas")
 local Marcas = require("marcas")
 local Popcorn = require("../models/popcorn")
 local Reproducao = require("reproducao")
+local Tela = require("../models/tela")
 
 local M = {}
 
 -- Cresce a cada busca: uma resposta atrasada não sobrescreve a mais nova.
 local rodada = 0
+-- O pedido em voo: a busca nova cancela a de antes.
+local pedido: AbortController? = nil
 local pagina = 1
 local itens: { Item.Item } = {}
 
@@ -39,7 +42,7 @@ end
 
 local function publicar(): ()
     local a = Ajustes.ler()
-    local saida: { any } = {}
+    local saida: { Tela.Cartao } = {}
     for i, item in itens do
         local assistido = item.assistido or Marcas.tem(item.uid, "assistido")
         local na_aba = ctx.aba == "assistidos"
@@ -80,9 +83,9 @@ local function publicar(): ()
                         else "ui.marcar_como_visto"
                 ),
                 assistido = assistido,
-                escuro = assistido
-                    and a.assistidos_modo == "escurecer"
-                    and not na_aba,
+                escuro = if assistido and not na_aba
+                    then a.assistidos_modo == "escurecer"
+                    else false,
                 barra = barra,
             })
         end
@@ -111,6 +114,8 @@ local function mostrar_local(): ()
             -- Aqui cada cartão é uma mídia: dois episódios são dois cartões.
             item.uid, item.id, item.title =
                 `hist:{entrada.key}`, entrada.key, entrada.title
+            -- O título da entrada traz o episódio; o original do item, não.
+            item.original = ""
             item.year = `{Historico.tempo(entrada.position)} / {Historico.tempo(
                 entrada.duration
             )}`
@@ -134,9 +139,17 @@ local function mostrar_local(): ()
 end
 
 local function pedir_pagina(alvo: number): ({ Item.Item }?, number, string)
-    local caminho =
-        Popcorn.caminho_pagina(ctx.aba, alvo, ctx.query, ctx.genero, ctx.ordem)
-    local res = ApiServers.pedir(ctx.aba, caminho)
+    local caminho = Popcorn.caminho_pagina(
+        ctx.aba,
+        alvo,
+        ctx.query,
+        ctx.genero,
+        ctx.ordem,
+        i18n.locale()
+    )
+    local sinal = abort_controller()
+    pedido = sinal
+    local res = ApiServers.pedir(ctx.aba, caminho, sinal)
     if not res.ok then
         return nil,
             0,
@@ -199,6 +212,10 @@ end
 -- roda, e as teclas se perderiam): a busca sai num temporizador, que também
 -- junta as teclas digitadas em sequência.
 function M.recarregar(espera: number): ()
+    if pedido then
+        pedido:abort()
+        pedido = nil
+    end
     rodada += 1
     local minha = rodada
     if ctx.aba == "biblioteca" then
@@ -222,22 +239,10 @@ function M.recarregar(espera: number): ()
     end)
 end
 
-local function carregar_generos(): ()
-    if not da_rede() then
-        return
-    end
-    ctx.generos = json.array({ { label = i18n.tr("Todos"), value = "" } })
-    local aba = ctx.aba
-    after(0, function(): ()
-        local res = ApiServers.pedir(aba, Popcorn.caminho_stat(aba))
-        if res.ok and aba == ctx.aba then
-            ctx.generos = Popcorn.ler_generos(res.body)
-        end
-    end)
-end
-
 --- As opções dos seletores, no idioma atual.
 function M.traduzir(): ()
+    -- O menu de gêneros até os da aba chegarem (`filtros.gv`).
+    ctx.sem_generos = json.array({ { label = i18n.tr("Todos"), value = "" } })
     ctx.ordens = json.array({
         { label = i18n.tr("Populares"), value = "populares" },
         { label = i18n.tr("Adicionados há pouco"), value = "recentes" },
@@ -260,7 +265,6 @@ function M.traduzir(): ()
         { label = i18n.tr("Itens Assistidos"), value = "assistidos" },
         { label = i18n.tr("Em andamento"), value = "andamento" },
     })
-    carregar_generos()
 end
 
 -- No celular as capas dividem a largura toda. O recuo da `.grade` e o vão entre
@@ -317,8 +321,7 @@ function M.semear(): ()
     ctx.recorte = "assistidos"
     ctx.ordem_local = "adicionados"
     ctx.grade_contagem = ""
-    ctx.generos = json.array({})
-    ctx.grade = json.array({})
+    ctx.grade = json.array({} :: { Tela.Cartao })
     ctx.grade_total = 0
     ctx.grade_mais = false
     carregando(false)
@@ -334,11 +337,10 @@ function M.trocar_aba(aba: string): ()
     ctx.genero = ""
     ctx.tipo = ""
     itens = {}
-    ctx.grade = json.array({})
+    ctx.grade = json.array({} :: { Tela.Cartao })
     ctx.grade_mais = false
     ctx.grade_total = 0
     ctx.grade_contagem = ""
-    carregar_generos()
     M.recarregar(0)
 end
 

@@ -18,6 +18,8 @@ estilo em `.gss` e comportamento em Luau.
 - **Coleção de torrents**: guarda magnets e `.torrent`, e procura no Internet
   Archive.
 - **Biblioteca**: os vídeos da sua pasta e o que foi baixado.
+- **Títulos, gêneros e sinopses no idioma das Configurações**. O que o servidor
+  não traduz aparece no original.
 - **Configurações**: temas, idioma, abas, legendas, conexão, pastas, backup e
   controle remoto por JSON-RPC.
 
@@ -31,6 +33,7 @@ cargo run
 ## O mapa
 
 ```
+build.rs                        compila as telas de `views/` no release
 src/
 ├── main.rs                     só chama o `run` da biblioteca
 ├── lib.rs                      sobe o runner, a bandeja e instala a ponte
@@ -60,6 +63,7 @@ views/
 │   ├── app.luau                `init`: semeia o ctx e liga o acompanhamento
 │   ├── handlers/               as ações de cada tela
 │   ├── models/                 puros: popcorn, api_servers, ficha…
+│   │   └── tela.luau           os tipos do que os handlers publicam
 │   └── glacier.d.luau          tipos dos globais do motor e da ponte
 └── styles/                     app.gss (classes) e um .gss de cores por tema
 vendor/                         wgpu-hal com uma correção: ver vendor/README.md
@@ -71,6 +75,7 @@ docs/ROLAGEM.md                 a rolagem da grade: causa, correção e medidas
 ```
 cargo test          # motor, stream, downloads e player, sem rede
 glacier test        # models, handlers e telas
+glacier test --aot  # o mesmo, com as telas compiladas como no release
 PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 ```
 

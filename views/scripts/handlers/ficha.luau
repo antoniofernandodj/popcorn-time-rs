@@ -14,12 +14,15 @@ local Legendas = require("../models/legendas")
 local Marcas = require("marcas")
 local Popcorn = require("../models/popcorn")
 local Reproducao = require("reproducao")
+local Tela = require("../models/tela")
 local Validacao = require("validacao")
 
 local M = {}
 
 -- A ficha aberta. Outra abertura troca `aberta`, e a resposta da anterior cai.
 local aberta = 0
+-- O pedido em voo: quem fecha a ficha não espera mais por ele.
+local pedido: AbortController? = nil
 local item: Item.Item? = nil
 local ficha: Ficha.Ficha? = nil
 local alvos: { Ficha.Alvo } = {}
@@ -43,8 +46,8 @@ local function posicao(a: Ficha.Alvo): number
 end
 
 -- O menu mostra o nome inteiro; o botão, o que cabe ao lado das marcas.
-local function com_curto(faixas: { Ficha.Faixa }): { any }
-    local saida: { any } = {}
+local function com_curto(faixas: { Ficha.Faixa }): { Tela.OpcaoDeFaixa }
+    local saida: { Tela.OpcaoDeFaixa } = {}
     for _, f in faixas do
         table.insert(saida, {
             label = f.label,
@@ -77,7 +80,7 @@ local function publicar_faixas(): ()
 end
 
 local function publicar_versoes(): ()
-    local saida: { any } = {}
+    local saida: { Tela.VersaoDaTela } = {}
     if alvo then
         for _, v in alvo.versoes do
             table.insert(saida, {
@@ -92,7 +95,7 @@ local function publicar_versoes(): ()
 end
 
 local function publicar_alvos(): ()
-    local saida: { any } = {}
+    local saida: { Tela.Episodio } = {}
     for i, a in alvos do
         table.insert(saida, {
             id = a.id,
@@ -106,7 +109,7 @@ local function publicar_alvos(): ()
     ctx.episodios = json.array(saida)
     local a = alvo
     if not a then
-        ctx.alvo = json.object({
+        local nenhum: Tela.AlvoDaTela = {
             tem = false,
             title = "",
             info = "",
@@ -114,11 +117,12 @@ local function publicar_alvos(): ()
             retomar = "",
             onde = "",
             data = "",
-        })
+        }
+        ctx.alvo = json.object(nenhum)
         return
     end
     local visto = posicao(a)
-    ctx.alvo = json.object({
+    local na_tela: Tela.AlvoDaTela = {
         tem = #a.versoes > 0,
         title = a.title,
         info = Item.juntar({
@@ -143,7 +147,8 @@ local function publicar_alvos(): ()
                 Historico.tempo(visto)
             )
             else "",
-    })
+    }
+    ctx.alvo = json.object(na_tela)
 end
 
 local function escolher_alvo(novo: Ficha.Alvo?): ()
@@ -197,7 +202,7 @@ local function publicar_ficha(): ()
         return
     end
     local modo = Ajustes.ler().titulos
-    ctx.ficha = json.object({
+    local na_tela: Tela.FichaDaTela = {
         title = Item.titulo(f, modo),
         meta = meta(f),
         meias = Item.meias(f.rating),
@@ -215,16 +220,17 @@ local function publicar_ficha(): ()
         serie = f.tipo == "series",
         favorito = i.favorito or Marcas.tem(i.uid, "favorito"),
         assistido = i.assistido or Marcas.tem(i.uid, "assistido"),
-    })
+    }
+    ctx.ficha = json.object(na_tela)
 end
 
 function M.semear(): ()
     ctx.show_ficha = false
     ctx.ficha_carregando = false
     ctx.ficha_erro = ""
-    ctx.ficha = json.object({
+    local vazia: Tela.FichaDaTela = {
         title = "",
-        meta = json.array({}),
+        meta = json.array({} :: { string }),
         meias = 0,
         nota = "",
         overview = "",
@@ -236,8 +242,9 @@ function M.semear(): ()
         serie = false,
         favorito = false,
         assistido = false,
-    })
-    ctx.temporadas = json.array({})
+    }
+    ctx.ficha = json.object(vazia)
+    ctx.temporadas = json.array({} :: { Ficha.Temporada })
     ctx.temporada = ""
     ctx.legendas_buscando = false
     ctx.players = json.array({
@@ -266,15 +273,40 @@ local function mostrar_temporada(id: string): ()
     escolher_inicial()
 end
 
-local function carregar(minha: number, qual: Item.Item): ()
+local function cancelar(): ()
+    if pedido then
+        pedido:abort()
+        pedido = nil
+    end
+end
+
+--- A ficha do servidor, com os textos no idioma da tela.
+local function pedir_ficha(qual: Item.Item): (Ficha.Ficha?, FetchResult)
     local aba = qual.categoria
     if aba == "" then
         aba = if qual.tipo == "series" then "series" else "filmes"
     end
-    local res = ApiServers.pedir(aba, Popcorn.caminho_ficha(aba, qual.id))
-    local nova: Ficha.Ficha? = if res.ok
-        then Popcorn.ler_ficha(res.body, aba)
-        else nil
+    cancelar()
+    local sinal = abort_controller()
+    pedido = sinal
+    local caminho = Popcorn.caminho_ficha(aba, qual.id, i18n.locale())
+    local res = ApiServers.pedir(aba, caminho, sinal)
+    return if res.ok then Popcorn.ler_ficha(res.body, aba) else nil, res
+end
+
+-- A lista de onde a ficha abriu pode ter o título noutro idioma: a grade de
+-- antes da troca, ou um favorito antigo.
+local function renomear(qual: Item.Item, nova: Ficha.Ficha): ()
+    if qual.title == nova.title and qual.original == nova.original then
+        return
+    end
+    qual.title, qual.original = nova.title, nova.original
+    Marcas.renomear(qual)
+    CatalogoUI.publicar()
+end
+
+local function carregar(minha: number, qual: Item.Item): ()
+    local nova, res = pedir_ficha(qual)
     -- Fechou ou abriu outra enquanto a resposta vinha.
     if minha ~= aberta then
         return
@@ -288,6 +320,7 @@ local function carregar(minha: number, qual: Item.Item): ()
     if nova.rating <= 0 then
         nova.rating = qual.rating
     end
+    renomear(qual, nova)
     ficha = nova
     local function ao_chegar(_caminho: string): ()
         if minha == aberta then
@@ -326,6 +359,7 @@ local function carregar(minha: number, qual: Item.Item): ()
 end
 
 function M.abrir(qual: Item.Item): ()
+    cancelar()
     aberta += 1
     local minha = aberta
     item = qual
@@ -354,7 +388,7 @@ function M.abrir(qual: Item.Item): ()
         assistido = qual.assistido,
         alvos = {},
     }
-    ctx.temporadas = json.array({})
+    ctx.temporadas = json.array({} :: { Ficha.Temporada })
     ctx.temporada = ""
     ctx.ficha_erro = ""
     ctx.ficha_carregando = true
@@ -385,8 +419,51 @@ function abrir(uid: string): ()
 end
 
 function fechar_ficha(): ()
+    cancelar()
     aberta += 1
     ctx.show_ficha = false
+end
+
+--- A preferência de título mudou com a ficha aberta.
+function M.republicar(): ()
+    if ctx.show_ficha then
+        publicar_ficha()
+    end
+end
+
+--- O idioma mudou com a ficha aberta. Só os textos são trocados: o episódio e a
+--- versão escolhidos ficam.
+function M.traduzir(): ()
+    local qual = item
+    if not ctx.show_ficha or not qual then
+        return
+    end
+    if ctx.ficha_carregando then
+        M.abrir(qual)
+        return
+    end
+    publicar_ficha()
+    local minha, idioma = aberta, i18n.locale()
+    after(0, function(): ()
+        local nova = pedir_ficha(qual)
+        local f = ficha
+        if not nova or not f or minha ~= aberta or idioma ~= i18n.locale() then
+            return
+        end
+        renomear(qual, nova)
+        f.title, f.original = nova.title, nova.original
+        f.generos = nova.generos
+        f.overview = nova.overview
+        for _, a in f.alvos do
+            for _, novo in nova.alvos do
+                if novo.id == a.id then
+                    a.overview = novo.overview
+                end
+            end
+        end
+        publicar_ficha()
+        publicar_alvos()
+    end)
 end
 
 function set_temporada(id: string): ()
@@ -617,7 +694,9 @@ function buscar_legendas(): ()
     ctx.legendas_buscando = true
     -- O IMDb da série não identifica o episódio.
     local serie = f.tipo == "series"
-    local titulo = if serie then `{f.title} {a.title}` else f.title
+    -- Pelo título original o OpenSubtitles acha mais.
+    local original = Item.titulo(f, "original")
+    local titulo = if serie then `{original} {a.title}` else original
     local url = Legendas.url_busca(
         if serie then "" else f.imdb,
         titulo,

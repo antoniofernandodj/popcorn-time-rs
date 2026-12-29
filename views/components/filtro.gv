@@ -1,11 +1,14 @@
 // "Gênero  Todos ▾" da barra de abas.
+
+type Opcao from "../scripts/models/tela.luau"
+
 component {
   props {
-    prop(name = rotulo)
-    prop(name = campo)
-    prop(name = opcoes)
-    prop(name = valor)
-    prop(name = extra, default = "")
+    rotulo: string
+    campo: string
+    opcoes: {Opcao}
+    valor: string
+    extra: string = ""
   }
 
   resources {

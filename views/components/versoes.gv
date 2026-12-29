@@ -1,5 +1,12 @@
 // As qualidades do que está escolhido: 720p, 1080p…
+
+type VersaoDaTela from "../scripts/models/tela.luau"
+
 component {
+  props {
+    versoes: {VersaoDaTela}
+  }
+
   flow(class = pilulas, row_spacing = 6) {
     each @versoes as v (key = id) {
       container(

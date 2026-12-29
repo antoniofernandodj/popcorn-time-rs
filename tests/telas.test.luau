@@ -337,6 +337,48 @@ function test_seedbox__torrent_em_andamento()
     assert_complete(tela)
 end
 
+--- O índice do vídeo sai da lista do Seedbox e chega como número ao motor.
+function test_seedbox__assiste_o_video_do_pacote()
+    local tela = nova()
+    tela:eval([[
+        torrents = {
+            stream_url = function(id, indice)
+                ctx.pedido = `{id} {indice} {type(indice)}`
+                return { ok = false, error = "sem motor" }
+            end,
+        }
+    ]])
+    tela:call("abrir_painel", "seedbox")
+    tela:set(
+        "torrents",
+        json.array({
+            {
+                id = "h",
+                name = "Pacote",
+                pending = false,
+                state = "baixando",
+                error = "",
+                progress = 0,
+                barra = "b1",
+                paused = false,
+                finished = false,
+                path = "",
+                detail = "",
+                videos = json.array({
+                    { index = 3, name = "f.mp4", size = "8 MB", progress = 0 },
+                }),
+            },
+        })
+    )
+    local botao = tela:find({ kind = "button", text = "Assistir" })
+    assert(botao)
+    -- `Seedbox@…::assistir_torrent([…])`: a ação sem o componente de onde saiu.
+    local acao = string.match(botao.attrs.on_click, "::(.+)$")
+    assert(acao)
+    tela:call(acao)
+    assert_eq(tela:get("pedido"), "h 3 number")
+end
+
 function test_colecao__guarda_e_remove()
     local tela = nova()
     tela:call("abrir_painel", "colecao")
@@ -718,4 +760,196 @@ function test_ficha__troca_de_temporada()
     assert_eq(tela:get("temporada"), "2")
     assert_has_text(tela, "T2 E1")
     assert_no_text(tela, "T1 E2")
+end
+
+--- Trocar o idioma com a ficha aberta refaz a sinopse, e só ela: o episódio
+--- escolhido continua.
+function test_ficha__a_sinopse_segue_o_idioma()
+    local tela = com_serie()
+    tela:eval([[
+        ctx.urls = ""
+        fetch = function(url)
+            ctx.urls = url
+            local ingles = string.find(url, "locale=en&", 1, true) ~= nil
+            local function episodio(n)
+                return {
+                    season = 1,
+                    episode = n,
+                    title = `E{n}`,
+                    overview = "Episode",
+                    torrents = {
+                        ["720p"] = {
+                            url = "magnet:?xt=urn:btih:"
+                                .. string.rep("a", 39)
+                                .. n,
+                        },
+                    },
+                }
+            end
+            return {
+                ok = true,
+                status = 200,
+                error = "",
+                body = json.encode({
+                    imdb_id = "tt1",
+                    title = "Série",
+                    synopsis = "Original",
+                    locale = {
+                        synopsis = if ingles then "A story" else "Uma história",
+                    },
+                    episodes = json.array({ episodio(1), episodio(2) }),
+                }),
+            }
+        end
+        require("handlers/ficha").abrir(require("models/item").novo({
+            uid = "api:series:tt1",
+            id = "tt1",
+            fonte = "api",
+            categoria = "series",
+            tipo = "series",
+            title = "Série",
+        }))
+    ]])
+    assert_has(tela:get("urls"), "locale=pt-br&contentLocale=en")
+    assert_has_text(tela, "Uma história")
+    tela:call("set_episodio", "1x2")
+    assert_eq(dentro(tela, "ctx.alvo.title"), "E2")
+
+    tela:eval('escolher("idioma", "en")')
+    assert_has(tela:get("urls"), "locale=en&contentLocale=en")
+    assert_has_text(tela, "A story")
+    assert_no_text(tela, "Uma história")
+    assert_eq(dentro(tela, "ctx.alvo.title"), "E2")
+end
+
+--- A grade pede os títulos no idioma da tela, e outra vez quando ele muda. A
+--- preferência de título vale na grade e na ficha.
+function test_catalogo__titulo_no_idioma()
+    local tela = nova()
+    tela:eval([[
+        after = function(_, f)
+            f()
+        end
+        fetch = function(url)
+            local filme = {
+                imdb_id = "tt1",
+                title = "Send Help",
+                locale = {
+                    title = if string.find(url, "locale=pt-br&", 1, true)
+                        then "Socorro!"
+                        else "",
+                },
+            }
+            return {
+                ok = true,
+                status = 200,
+                error = "",
+                body = json.encode(
+                    if string.find(url, "/movies/", 1, true)
+                        then json.array({ filme })
+                        else filme
+                ),
+            }
+        end
+        require("handlers/catalogo").recarregar(0)
+    ]])
+    assert_has_text(tela, "Socorro!")
+    tela:eval('escolher("titulos", "original")')
+    assert_has_text(tela, "Send Help")
+    assert_no_text(tela, "Socorro!")
+    tela:call("abrir", "api:filmes:tt1")
+    assert_eq(dentro(tela, "ctx.ficha.title"), "Send Help")
+    tela:eval('escolher("titulos", "ambos")')
+    assert_eq(dentro(tela, "ctx.ficha.title"), "Socorro! (Send Help)")
+    tela:eval('escolher("idioma", "en")')
+    assert_eq(dentro(tela, "ctx.ficha.title"), "Send Help")
+    assert_no_text(tela, "Socorro!")
+end
+
+--- Um favorito guardado antes da tradução a recebe quando a ficha abre.
+function test_favoritos__o_titulo_se_atualiza()
+    local tela = com_salvos("favoritos", {
+        {
+            uid = "api:filmes:tt1",
+            id = "tt1",
+            fonte = "api",
+            categoria = "filmes",
+            title = "Send Help",
+        },
+    })
+    tela:eval([[
+        after = function(_, f)
+            f()
+        end
+        fetch = function()
+            return {
+                ok = true,
+                status = 200,
+                error = "",
+                body = json.encode({
+                    imdb_id = "tt1",
+                    title = "Send Help",
+                    locale = { title = "Socorro!" },
+                }),
+            }
+        end
+    ]])
+    tela:call("ir_aba", "favoritos")
+    assert_has_text(tela, "Send Help")
+    tela:call("abrir", "api:filmes:tt1")
+    tela:call("fechar_ficha")
+    assert_has_text(tela, "Socorro!")
+    assert_eq(dentro(tela, 'storage.get("favoritos")[1].title'), "Socorro!")
+end
+
+--- Em andamento, o título é o do episódio, seja qual for a preferência.
+function test_andamento__mantem_o_episodio()
+    local tela = com_salvos("historico", {
+        {
+            key = "api:tt1:1:2",
+            title = "Terapia — 2. E2",
+            position = 300,
+            duration = 1000,
+            item = {
+                uid = "api:series:tt1",
+                id = "tt1",
+                title = "Terapia",
+                original = "Shrinking",
+            },
+        },
+    })
+    tela:eval('escolher("titulos", "original")')
+    tela:eval('ctx.recorte = "andamento"')
+    tela:call("ir_aba", "assistidos")
+    assert_has(dentro(tela, "json.encode(ctx.grade)") or "", "2. E2")
+end
+
+--- Os gêneros são uma consulta: antes da resposta, só "Todos"; ao trocar de
+--- aba, os da anterior não aparecem.
+function test_filtros__generos_da_aba()
+    local tela = nova()
+    local function rotulos(): string
+        local lista = tela:vm("Filtros"):get("da_aba").data
+        return if lista then lista.aba else ""
+    end
+    assert_eq(tela:vm("Filtros"):get("da_aba").status, "loading")
+    assert_false(tela:vm("Filtros"):get("chegaram"))
+    assert_has_text(tela, "Todos")
+    tela:vm("Filtros"):resolve("da_aba", {
+        aba = "filmes",
+        lista = json.array({
+            { label = "Todos", value = "" },
+            { label = "Ação", value = "action" },
+        }),
+    })
+    assert_true(tela:vm("Filtros"):get("chegaram"))
+    tela:set("menu_genero", true)
+    assert_has_text(tela, "Ação")
+
+    tela:call("ir_aba", "series")
+    assert_eq(rotulos(), "filmes")
+    assert_false(tela:vm("Filtros"):get("chegaram"))
+    assert_no_text(tela, "Ação")
+    tela:vm("Filtros"):reject("da_aba", "HTTP 500")
+    assert_has_text(tela, "Todos")
 end

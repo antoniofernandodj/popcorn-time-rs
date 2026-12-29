@@ -9,6 +9,7 @@ local Colecao = require("../models/colecao")
 local Item = require("../models/item")
 local FichaUI = require("ficha")
 local Reproducao = require("reproducao")
+local Tela = require("../models/tela")
 
 local M = {}
 
@@ -52,12 +53,12 @@ local function publicar_trafego(): ()
 end
 
 function M.semear(): ()
-    ctx.torrents = json.array({})
+    ctx.torrents = json.array({} :: { Tela.TorrentDaTela })
     ctx.torrent_source = ""
     ctx.torrent_status = i18n.tr("Iniciando o motor…")
     ctx.colecao_tipo = "filmes"
     achados = {}
-    ctx.achados = json.array({})
+    ctx.achados = json.array(achados)
     ctx.achados_buscando = false
     ctx.achados_aviso = i18n.tr("Procure algo ou abra um .torrent / magnet…")
     guardados = Colecao.ler()

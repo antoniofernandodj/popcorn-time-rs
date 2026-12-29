@@ -500,3 +500,142 @@ function test_popcorn__versoes_sao_torrents()
     assert_eq(versoes[2].label, "480p")
     assert_eq(versoes[2].torrent, "dois.mkv")
 end
+
+--- O servidor só entende o idioma em minúsculas, e o `contentLocale` é o que
+--- mantém os torrents na resposta.
+function test_popcorn__pede_a_ficha_no_idioma()
+    assert_eq(
+        Popcorn.caminho_ficha("filmes", "tt1", "pt-BR"),
+        "/movie/tt1?locale=pt-br&contentLocale=en"
+    )
+    assert_eq(Popcorn.caminho_ficha("series", "tt1", ""), "/show/tt1")
+end
+
+local function sinopses(locale: any): (string, string)
+    local ficha = Popcorn.ler_ficha(
+        json.encode({
+            imdb_id = "tt1",
+            title = "Vincent",
+            synopsis = "A boy.",
+            locale = locale,
+            episodes = json.array({
+                {
+                    season = 1,
+                    episode = 1,
+                    overview = "First.",
+                    locale = if locale
+                        then { overview = locale.overview }
+                        else nil,
+                    torrents = {
+                        ["720p"] = {
+                            url = `magnet:?xt=urn:btih:{string.rep("a", 40)}`,
+                        },
+                    },
+                },
+            }),
+        }),
+        "series"
+    )
+    assert(ficha)
+    return ficha.overview, ficha.alvos[1].overview
+end
+
+--- Sem tradução, ou com ela vazia, fica o texto original.
+function test_popcorn__sinopse_traduzida()
+    local da_serie, do_episodio =
+        sinopses({ synopsis = "Um garoto.", overview = "Primeiro." })
+    assert_eq(da_serie, "Um garoto.")
+    assert_eq(do_episodio, "Primeiro.")
+    da_serie, do_episodio = sinopses({ synopsis = "", overview = "" })
+    assert_eq(da_serie, "A boy.")
+    assert_eq(do_episodio, "First.")
+    assert_eq((sinopses(nil)), "A boy.")
+end
+
+--- O original só é guardado quando a tradução é outra: a preferência "Traduzido
+--- (original)" não repete o mesmo nome.
+function test_popcorn__titulo_traduzido()
+    local itens = Popcorn.ler_pagina(
+        json.encode({
+            {
+                imdb_id = "tt1",
+                title = "The Housemaid",
+                locale = { title = "A Criada" },
+            },
+            { imdb_id = "tt2", title = "Crime 101", locale = { title = "" } },
+            { imdb_id = "tt3", title = "Drama", locale = { title = "Drama" } },
+            { imdb_id = "tt4", title = "Ellie" },
+        }),
+        "filmes"
+    )
+    assert(itens)
+    local lidos: { string } = {}
+    for _, item in itens do
+        table.insert(lidos, `{item.title}|{item.original}`)
+    end
+    assert_eq(
+        table.concat(lidos, ";"),
+        "A Criada|The Housemaid;Crime 101|;Drama|;Ellie|"
+    )
+    assert_eq(
+        Popcorn.caminho_pagina("filmes", 2, "", "horror", "", "pt-BR"),
+        "/movies/2?genre=horror&locale=pt-br&contentLocale=en"
+    )
+end
+
+--- O menu traduz o nome e manda ao servidor o dele.
+function test_popcorn__generos_traduzidos()
+    i18n.load("pt-BR", read_file("views/locales/pt-BR.json") or "")
+    i18n.set_locale("pt-BR")
+    local opcoes = Popcorn.ler_generos(json.encode({
+        all = { title = "All", count = 9 },
+        adventure = { title = "Adventure", count = 1 },
+        action = { title = "Action", count = 1 },
+        animation = { title = "Animation", count = 1 },
+        inedito = { title = "Zzz", count = 1 },
+    }))
+    local lidos: { string } = {}
+    for _, o in opcoes do
+        table.insert(lidos, `{o.label}={o.value}`)
+    end
+    assert_eq(
+        table.concat(lidos, ";"),
+        "Todos=;Ação=action;Animação=animation;Aventura=adventure;Zzz=inedito"
+    )
+    local ficha = Popcorn.ler_ficha(
+        json.encode({
+            imdb_id = "tt1",
+            title = "Um",
+            genres = json.array({
+                "science fiction",
+                "tv movie",
+                "sci-fi & fantasy",
+            }),
+        }),
+        "filmes"
+    )
+    assert(ficha)
+    assert_eq(
+        ficha.generos,
+        "Ficção científica, Filme para TV, Ficção científica e fantasia"
+    )
+end
+
+--- Cancelado, o pedido não segue para os outros servidores.
+function test_api_servers__cancelado_nao_tenta_o_proximo()
+    local chamadas = 0
+    local sinal = abort_controller()
+    local res = ApiServers.pedir_de(
+        { "https://a.link", "https://b.link" },
+        "/movies/1",
+        function(_url: string, opcoes: any): FetchResult
+            chamadas += 1
+            assert_true(opcoes.signal ~= nil)
+            sinal:abort()
+            return { ok = false, status = 0, body = "", error = "cancelado" }
+        end,
+        sinal
+    )
+    assert_false(res.ok)
+    assert_eq(chamadas, 1)
+end

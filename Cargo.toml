@@ -48,15 +48,19 @@ urlencoding = "2"
 # crate de UI que o projeto precisa declarar. No Android não há bandeja. Mude a
 # versão nos dois.
 [target.'cfg(not(target_os = "android"))'.dependencies]
-glacier-ui = { version = "0.199.0", features = ["tray"] }
+glacier-ui = { version = "0.199.1", features = ["tray"] }
 [target.'cfg(target_os = "android")'.dependencies]
-glacier-ui = { version = "0.199.0", features = ["android"] }
+glacier-ui = { version = "0.199.1", features = ["android"] }
 # Só para iniciar o HTTPS: ver `src/https.rs`. As versões são as que o
 # `reqwest` usa; com outra, a inicialização não valeria para ele.
 rustls-platform-verifier = "0.7"
 jni = "0.22"
 # O `logcat`: lá o `eprintln!` se perde.
 log = "0.4"
+
+# Compila as telas no release: ver `build.rs`.
+[build-dependencies]
+glacier-build = { version = "0.2", default-features = false }
 
 # Sem otimização, tratar uma capa leva ~10x mais e a grade abre aos poucos.
 [profile.dev.package.image]

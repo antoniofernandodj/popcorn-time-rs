@@ -1,4 +1,10 @@
+type TorrentDaTela from "scripts/models/tela.luau"
+
 component {
+  props {
+    torrents: {TorrentDaTela}
+  }
+
   resources {
     link(rel = import, href = "components/icone.gv", as = Icone)
   }

@@ -1,9 +1,9 @@
 // A caixa de marcar das configurações.
 component {
   props {
-    prop(name = campo)
-    prop(name = rotulo)
-    prop(name = ligada)
+    campo: string
+    rotulo: string
+    ligada: bool
   }
 
   row(class = caixa, on_press = alternar(@campo)) {

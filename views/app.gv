@@ -114,8 +114,8 @@ app(
           if @painel == "" || @painel == "seedbox" || @painel == "colecao" {
             if @media.is("desktop") {
               row(class = nav) {
-                Abas
-                Filtros
+                Abas(abas = @abas)
+                Filtros(aba = @aba, idioma = @__locale)
                 space
                 row(class = nav_icones) {
                   Busca
@@ -135,7 +135,7 @@ app(
                       valor = @aba,
                     )
                   }
-                  Abas(else)
+                  Abas(abas = @abas, else)
                   space
                   row(class = nav_icones) {
                     Busca(if = !@busca_aberta)
@@ -145,7 +145,7 @@ app(
                 if @busca_aberta {
                   Busca
                 }
-                Filtros
+                Filtros(aba = @aba, idioma = @__locale)
               }
             }
           }
@@ -153,9 +153,9 @@ app(
           stack(class = preenche) {
             column(class = preenche) {
               if @painel == "seedbox" {
-                Seedbox
+                Seedbox(torrents = @torrents)
               } else if @painel == "colecao" {
-                Colecao
+                Colecao(achados = @achados, colecao = @colecao)
               } else if @painel == "ajustes" {
                 Ajustes
               } else if @painel == "atalhos" {
@@ -163,13 +163,20 @@ app(
               } else if @painel == "sobre" {
                 Sobre
               } else if @aba == "biblioteca" {
-                Biblioteca
+                Biblioteca(library = @library)
               } else {
-                Catalogo
+                Catalogo(grade = @grade)
               }
             }
 
-            Ficha(if = @show_ficha && @painel == "")
+            Ficha(
+              ficha = @ficha,
+              alvo = @alvo,
+              temporadas = @temporadas,
+              episodios = @episodios,
+              versoes = @versoes,
+              if = @show_ficha && @painel == "",
+            )
           }
 
           row(class = tocando, if = @tocando) {

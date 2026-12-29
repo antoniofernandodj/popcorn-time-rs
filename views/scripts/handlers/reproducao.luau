@@ -335,8 +335,8 @@ function assistir_arquivo(caminho: string, titulo: string): ()
     M.tocar({ key = caminho, title = titulo, fonte = caminho })
 end
 
-function assistir_torrent(id: string, arquivo: string, titulo: string): ()
-    local res = torrents.stream_url(id, tonumber(arquivo) or 0)
+function assistir_torrent(id: string, arquivo: number, titulo: string): ()
+    local res = torrents.stream_url(id, arquivo)
     if not res.ok then
         falhar(res.error)
         return
@@ -357,7 +357,7 @@ function M.continuar(key: string): ()
     -- A porta do stream muda a cada execução: a URL gravada não vale mais.
     local id, arquivo = string.match(key, "^torrent:(%x+):(%d+)$")
     if id and arquivo then
-        assistir_torrent(id, arquivo, entrada.title)
+        assistir_torrent(id, tonumber(arquivo) or 0, entrada.title)
     else
         M.tocar({
             key = key,

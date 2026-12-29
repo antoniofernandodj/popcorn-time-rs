@@ -1,5 +1,12 @@
 // As abas do catálogo.
+
+type Aba from "../scripts/models/tela.luau"
+
 component {
+  props {
+    abas: {Aba}
+  }
+
   row {
     each @abas as a (key = id) {
       stack(class = aba, on_press = ir_aba(@a.id)) {

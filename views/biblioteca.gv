@@ -1,4 +1,10 @@
+type Item from "scripts/models/biblioteca.luau"
+
 component {
+  props {
+    library: {Item}
+  }
+
   resources {
     link(rel = import, href = "components/icone.gv", as = Icone)
   }

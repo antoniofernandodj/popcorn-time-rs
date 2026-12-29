@@ -1,7 +1,7 @@
 component {
   props {
-    prop(name = meias)
-    prop(name = dica)
+    meias: number
+    dica: string
   }
 
   stack(width = 91, height = 16, tooltip = @dica, if = @meias > 0) {

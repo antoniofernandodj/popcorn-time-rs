@@ -1,8 +1,12 @@
 // Favorito e assistido, na ficha. Na de série, o olho vale para todos os
 // episódios.
+
+type FichaDaTela from "../scripts/models/tela.luau"
+
 component {
   props {
-    prop(name = serie, type = bool, default = false)
+    ficha: FichaDaTela
+    serie: bool = false
   }
 
   row(class = ficha_marcas) {

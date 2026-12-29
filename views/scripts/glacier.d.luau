@@ -597,6 +597,19 @@ export type ViewModel = {
     -- Se os campos citados (ou todos) passam na validação, sem marcar
     -- tentativa.
     valid: (self: ViewModel, ...string) -> boolean,
+    -- Refaz uma consulta de `queries`, com o dado atual ainda na tela.
+    reload: (self: ViewModel, query: string) -> (),
+}
+export type ViewModelQuery = {
+    -- Campos do `state`, `computed` ou props: a mudança de um deles refaz a
+    -- consulta.
+    keys: { string }?,
+    -- Quanto esperar, em ms, depois da última mudança de uma chave.
+    debounce: number?,
+    -- Devolve o dado, ou a resposta de um `fetch`/`http` (vale o corpo
+    -- decodificado; sem `ok`, é erro). Não escreve no estado. Repasse o
+    -- `signal`: ele cancela o pedido velho.
+    run: (vm: any, signal: AbortController) -> any,
 }
 export type ViewModelDecl = {
     state: { [string]: any }?,
@@ -607,6 +620,10 @@ export type ViewModelDecl = {
     validate: { [string]: (vm: ViewModel) -> string? }?,
     -- Uma função, ou `{ run, can, validate }`.
     commands: { [string]: any }?,
+    -- Leituras assíncronas: `@nome.status` ("loading" | "error" | "ready"),
+    -- `@nome.data`, `@nome.error` e `@nome.refreshing`;
+    -- `on_click = nome.reload()` refaz (glacier-ui 0.196.0).
+    queries: { [string]: ViewModelQuery }?,
     -- Um `app_store` (ou uma lista): cada campo vira um computed de mesmo nome.
     store: any?,
 }
@@ -698,6 +715,11 @@ export type TestViewModel = {
     call: (self: TestViewModel, command: string, ...any) -> (),
     can: (self: TestViewModel, command: string) -> boolean,
     errors: (self: TestViewModel) -> { [string]: string },
+    -- A resposta de uma consulta (`queries`), sem rede, e o `nome.reload()` da
+    -- tela.
+    resolve: (self: TestViewModel, query: string, data: any) -> (),
+    reject: (self: TestViewModel, query: string, message: string) -> (),
+    reload: (self: TestViewModel, query: string) -> (),
     answer: (self: TestViewModel, value: any) -> (),
     toasts: (self: TestViewModel) -> { { kind: string, message: string } },
 }
@@ -716,6 +738,10 @@ export type RenderQuery = {
     text: string?,
     class: string?,
     id: string?,
+    -- O papel e o nome que o leitor de tela anuncia: { role = "button",
+    -- name = "Salvar" }.
+    role: string?,
+    name: string?,
 }
 declare function assert_eq(got: any, expected: any): ()
 declare function assert_ne(got: any, unexpected: any): ()

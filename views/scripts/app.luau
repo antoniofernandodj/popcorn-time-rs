@@ -31,6 +31,8 @@ FichaUI.ao_baixar = function(): ()
     TorrentsUI.sincronizar()
 end
 AjustesUI.ao_mudar_abas = Nav.montar_abas
+AjustesUI.ao_mudar_idioma = FichaUI.traduzir
+AjustesUI.ao_mudar_titulos = FichaUI.republicar
 
 --- A escolha num menu suspenso: um filtro da tela ou uma configuração.
 function escolher(campo: string, valor: string): ()

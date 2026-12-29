@@ -77,11 +77,13 @@ end
 export type Pedido = (url: string, opcoes: any?) -> FetchResult
 
 --- `GET caminho` no primeiro servidor que responder. O sorteio é a carga; o
---- laço é o failover. `pedir` existe para os testes injetarem um fetch falso.
+--- laço é o failover. `pedir` existe para os testes injetarem um fetch falso, e
+--- `sinal` cancela: um pedido cancelado não passa ao próximo servidor.
 function Api.pedir_de(
     lista: { string },
     caminho: string,
-    pedir: Pedido?
+    pedir: Pedido?,
+    sinal: AbortController?
 ): (FetchResult, string?)
     local func: Pedido = pedir or fetch
     local ultimo: FetchResult = {
@@ -96,12 +98,15 @@ function Api.pedir_de(
     for _, base in Api.embaralhar(lista) do
         local res = func(
             `{base}{caminho_seguro}`,
-            { timeout = 30000, max_redirects = 3 }
+            { timeout = 30000, max_redirects = 3, signal = sinal }
         )
         if res.ok then
             return res, base
         end
         ultimo = res
+        if sinal and sinal:aborted() then
+            break
+        end
     end
     return ultimo, nil
 end
@@ -110,9 +115,9 @@ end
 function Api.pedir(
     aba: string,
     caminho: string,
-    pedir: Pedido?
+    sinal: AbortController?
 ): (FetchResult, string?)
-    return Api.pedir_de(Api.listar(aba), caminho, pedir)
+    return Api.pedir_de(Api.listar(aba), caminho, nil, sinal)
 end
 
 --- Confere cada servidor pelo `/status` e reordena o campo: os que respondem
