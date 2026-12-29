@@ -48,9 +48,9 @@ urlencoding = "2"
 # crate de UI que o projeto precisa declarar. No Android não há bandeja. Mude a
 # versão nos dois.
 [target.'cfg(not(target_os = "android"))'.dependencies]
-glacier-ui = { version = "0.198.0", features = ["tray"] }
+glacier-ui = { version = "0.199.0", features = ["tray"] }
 [target.'cfg(target_os = "android")'.dependencies]
-glacier-ui = { version = "0.198.0", features = ["android"] }
+glacier-ui = { version = "0.199.0", features = ["android"] }
 # Só para iniciar o HTTPS: ver `src/https.rs`. As versões são as que o
 # `reqwest` usa; com outra, a inicialização não valeria para ele.
 rustls-platform-verifier = "0.7"

@@ -62,20 +62,21 @@ function fechar_painel(): ()
     ctx.painel = ""
 end
 
---- Esc: fecha o que estiver por cima, um de cada vez.
-function voltar(): ()
+--- Fecha o que estiver por cima, um de cada vez. `false` se não havia nada.
+function voltar(): boolean
     if ctx.painel == "atalhos" or ctx.painel == "sobre" then
         ctx.painel = "ajustes"
     elseif ctx.painel ~= "" then
         ctx.painel = ""
     elseif ctx.show_ficha then
         FichaUI.fechar()
-    elseif ctx.busca_aberta then
-        CatalogoUI.fechar_busca()
+    else
+        return CatalogoUI.fechar_busca()
     end
+    return true
 end
 
-local REMOTO: { [string]: () -> () } = {
+local REMOTO: { [string]: () -> ...any } = {
     movieslist = function(): ()
         ir_aba("filmes")
     end,
@@ -106,6 +107,8 @@ local REMOTO: { [string]: () -> () } = {
         end
     end,
 }
+
+M.voltar = voltar
 
 function M.atender_remoto(): ()
     for _, evento in json.decode(remoto.events()) do

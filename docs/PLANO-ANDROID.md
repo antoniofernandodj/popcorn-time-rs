@@ -5,7 +5,7 @@ aparelho. As outras são plano.
 Data: 27/12/2026.
 
 O objetivo é gerar um APK que abre num aparelho, mostra o catálogo e baixa um
-torrent. A reprodução, a digitação e o botão Voltar vêm depois.
+torrent. A reprodução e a digitação vêm depois.
 
 ## O que já se sabe
 
@@ -46,10 +46,10 @@ name = "popcorn_time_rs"
 crate-type = ["cdylib", "rlib"]
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
-glacier-ui = { version = "0.198.0", features = ["tray"] }
+glacier-ui = { version = "0.199.0", features = ["tray"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-glacier-ui = { version = "0.198.0", features = ["android"] }
+glacier-ui = { version = "0.199.0", features = ["android"] }
 
 # Junto do `wgpu-hal` que já está lá.
 [patch.crates-io.iced_winit]
@@ -155,8 +155,9 @@ O `make apk` já existe, e o `make apk-emulador` gera o x86_64. Faltam o
 2. **Digitação.** Num Samsung, só os campos de senha recebiam texto, segundo as
    notas do preset Android do glacier. A solução provável é trocar o
    `NativeActivity` pelo `GameActivity`, no glacier. Afeta a busca e os ajustes.
-3. **Botão Voltar.** O glacier precisa entregá-lo ao app, para fechar o painel
-   ou a ficha antes de sair.
+3. **Botão Voltar.** Pronto, com o glacier-ui 0.199: o `on_back` de
+   `views/scripts/app.luau` fecha o que estiver aberto e, sem nada aberto, o
+   app vai para o segundo plano.
 
 O que é só de tela (esconder opções de desktop, toque, rotação) está no
 [TODO](../TODO.md).

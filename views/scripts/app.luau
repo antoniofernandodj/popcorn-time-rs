@@ -1,6 +1,6 @@
 --!strict
--- `init` é chamado pelo MOTOR, pelo nome — o luau-lsp não tem como ver essa
--- chamada e o reporta como código morto.
+-- `init` e `on_back` são chamados pelo MOTOR, pelo nome — o luau-lsp não tem
+-- como ver essas chamadas e os reporta como código morto.
 --!nolint FunctionUnused
 
 local Ajustes = require("models/ajustes")
@@ -83,6 +83,12 @@ local function acompanhar(): ()
     if not limitado then
         limitado = AjustesUI.aplicar_limites()
     end
+end
+
+--- O motor chama: o Voltar do Android, o Backspace e o "voltar" do mouse. Com
+--- `false`, o Android leva o app ao segundo plano.
+function on_back(): boolean
+    return Nav.voltar()
 end
 
 function init(): ()

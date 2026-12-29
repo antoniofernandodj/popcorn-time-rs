@@ -41,8 +41,8 @@ imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
       não cobrem nada, arrastar rola sem abrir o filme, tocar abre ao soltar, e
       a tela volta inteira depois de minimizar.
 - [ ] O toque não deixa o `:hover` preso nas capas.
-- [ ] O botão Voltar do Android fecha painel e ficha: o motor (0.198) ainda não
-      o entrega ao app.
+- [ ] O botão Voltar do Android fecha menu, painel, ficha e busca, um por vez,
+      e depois sai para o segundo plano: conferir no celular.
 - [ ] Reproduzir sem o VLC como processo (`src/player.rs`), e abrir pastas e
       sites sem o `xdg-open` (`src/services.rs`).
 - [ ] Esconder no Android o que é só do desktop: moldura, sempre visível,
@@ -60,7 +60,7 @@ O plano para gerar o APK está em
 - [x] Fase 2: o projeto Gradle e o manifesto, com `allowBackup=false`.
 - [ ] Fase 3: inicializar o HTTPS do `reqwest` pela classe `App`.
 - [ ] Fase 4: o primeiro APK aberto num aparelho.
-- [ ] Fase 5: reprodução pelo VLC do Android, digitação e botão Voltar.
+- [ ] Fase 5: reprodução pelo VLC do Android e digitação.
 
 ## Atalhos de teclado
 

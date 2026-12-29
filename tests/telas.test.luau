@@ -70,6 +70,39 @@ function test_paineis__alternam_e_esc_volta()
     assert_eq(tela:get("painel"), "")
 end
 
+--- O que o `on_back` diz ao motor: `true` se fechou algo.
+local function voltou(tela: TestComponent): boolean
+    tela:eval("ctx.voltou = on_back()")
+    return tela:get("voltou") == "true"
+end
+
+--- O Voltar do Android fecha um nível por vez. Sem nada a fechar, diz isso ao
+--- motor, que leva o app ao segundo plano.
+function test_voltar__do_android_fecha_e_depois_sai()
+    local tela = nova()
+    assert_eq(voltou(tela), false)
+    tela:call("abrir_busca")
+    tela:call("abrir_painel", "sobre")
+    assert_eq(voltou(tela), true)
+    assert_eq(tela:get("painel"), "ajustes")
+    assert_eq(voltou(tela), true)
+    assert_eq(tela:get("painel"), "")
+    assert_eq(voltou(tela), true)
+    assert_eq(tela:get("busca_aberta"), "false")
+    assert_eq(voltou(tela), false)
+end
+
+--- Com a busca sempre aberta (Configurações), o Voltar só limpa o texto: se
+--- ela contasse como algo a fechar, ele nunca sairia do app.
+function test_voltar__a_busca_sempre_aberta_nao_prende()
+    local tela = nova()
+    tela:call("alternar", "busca_aberta")
+    tela:eval('ctx.busca_aberta = true; ctx.query = "zorro"')
+    assert_eq(voltou(tela), true)
+    assert_eq(tela:get("query"), "")
+    assert_eq(voltou(tela), false)
+end
+
 --- Os argumentos das ações vão entre aspas: sem elas o botão recebe nil, e o de
 --- Configurações deixou de funcionar assim.
 function test_marcacao__argumentos_entre_aspas()

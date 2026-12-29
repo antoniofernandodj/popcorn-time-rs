@@ -372,12 +372,17 @@ function abrir_busca(): ()
     ctx.busca_aberta = true
 end
 
-function fechar_busca(): ()
-    ctx.busca_aberta = Ajustes.ler().busca_aberta
+--- `false` se já estava fechada, ou sempre aberta (Configurações) e vazia.
+function fechar_busca(): boolean
+    local sempre = Ajustes.ler().busca_aberta
+    local mudou = ctx.busca_aberta ~= sempre
+    ctx.busca_aberta = sempre
     if ctx.query ~= "" then
         ctx.query = ""
         M.recarregar(0)
+        mudou = true
     end
+    return mudou
 end
 
 local function filtro(chave: string): (string) -> ()
