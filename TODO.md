@@ -40,9 +40,6 @@ imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
 - [ ] Conferir no celular o que só foi visto no emulador: as barras e o teclado
       não cobrem nada, arrastar rola sem abrir o filme, tocar abre ao soltar, e
       a tela volta inteira depois de minimizar.
-- [ ] Conferir no celular que a capa e a dica da barra de baixo não ficam
-      destacadas depois do toque. Corrigido na tag `0.14.1-android4` do
-      `iced_winit` e visto só no emulador.
 - [ ] O botão Voltar do Android fecha menu, painel, ficha e busca, um por vez,
       e depois sai para o segundo plano: conferir no celular.
 - [ ] Abrir a pasta de cache num Samsung (Meus Arquivos) e, em outro aparelho,
