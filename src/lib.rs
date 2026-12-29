@@ -16,7 +16,12 @@ mod embutidas;
 #[cfg(target_os = "android")]
 mod https;
 mod imagens;
+mod midia;
 mod pastas;
+#[cfg(not(target_os = "android"))]
+mod player;
+#[cfg(target_os = "android")]
+#[path = "player_android.rs"]
 mod player;
 mod remoto;
 mod services;

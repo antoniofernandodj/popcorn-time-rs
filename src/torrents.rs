@@ -594,6 +594,14 @@ pub fn url_do_stream(id: &str, arquivo: usize) -> Result<String, String> {
     Ok(format!("http://127.0.0.1:{porta}/stream/{id}/{arquivo}"))
 }
 
+/// A URL de um vídeo que já está no disco. Ver `stream::publicar`.
+#[cfg(target_os = "android")]
+pub fn url_do_arquivo(caminho: PathBuf) -> Result<String, String> {
+    let (_, porta) = sessao()?;
+    let rota = crate::stream::publicar(caminho);
+    Ok(format!("http://127.0.0.1:{porta}{rota}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

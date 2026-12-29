@@ -10,6 +10,9 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
+pub use crate::midia::Pedido;
+use crate::midia::validar;
+
 const SCRIPT_DO_MPV: &str = r#"
 local function avisar()
     local pos = mp.get_property_number("time-pos")
@@ -39,23 +42,6 @@ fn tipo(programa: &str) -> Tipo {
     } else {
         Tipo::Mpv
     }
-}
-
-#[derive(Default)]
-pub struct Pedido {
-    pub fonte: String,
-    /// Identifica a mídia no histórico; volta em `status()`.
-    pub chave: String,
-    pub titulo: String,
-    pub legenda: Option<String>,
-    pub inicio: f64,
-    pub programa: String,
-    pub tela_cheia: bool,
-    /// O áudio sai codificado, para o receiver decodificar.
-    pub passthrough: bool,
-    /// Posições (a partir de 0) entre as faixas embutidas de cada tipo.
-    pub faixa_audio: Option<u32>,
-    pub faixa_legenda: Option<u32>,
 }
 
 type Entrada = Arc<Mutex<ChildStdin>>;
@@ -410,24 +396,6 @@ fn ler_posicao(linha: &str) -> Option<(f64, f64)> {
     Some((posicao.parse().ok()?, duracao.trim().parse().ok()?))
 }
 
-/// Só `http(s)` e arquivos que existem: os players aceitam outros protocolos, e
-/// alguns abrem dispositivos ou montam grafos de filtros.
-fn validar(fonte: &str) -> Result<String, String> {
-    let fonte = fonte.trim();
-    if fonte.is_empty() {
-        return Err("nenhuma fonte selecionada".into());
-    }
-    if fonte.starts_with("http://") || fonte.starts_with("https://") {
-        return Ok(fonte.to_string());
-    }
-    if Path::new(fonte).is_file() {
-        return std::path::absolute(fonte)
-            .map(|p| p.to_string_lossy().into_owned())
-            .map_err(|e| e.to_string());
-    }
-    Err(format!("arquivo não encontrado: {fonte}"))
-}
-
 fn gravar_script() -> Result<PathBuf, String> {
     let pasta = &crate::pastas::pastas().dados;
     let caminho = pasta.join("posicao.lua");
@@ -523,14 +491,5 @@ mod tests {
                    [0c] http stream error: outro";
         assert_eq!(erro_do_vlc(log), Some("HTTP 404 error"));
         assert_eq!(erro_do_vlc("[0a] main playlist: end of playlist"), None);
-    }
-
-    #[test]
-    fn recusa_o_que_nao_e_midia() {
-        assert!(validar("").is_err());
-        assert!(validar("magnet:?xt=urn:btih:x").is_err());
-        assert!(validar("av://lavfi:testsrc").is_err());
-        assert!(validar("/nao/existe.mp4").is_err());
-        assert!(validar("https://exemplo.org/a.mp4").is_ok());
     }
 }

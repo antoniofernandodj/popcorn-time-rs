@@ -55,6 +55,8 @@ glacier-ui = { version = "0.199.0", features = ["android"] }
 # `reqwest` usa; com outra, a inicialização não valeria para ele.
 rustls-platform-verifier = "0.7"
 jni = "0.22"
+# O `logcat`: lá o `eprintln!` se perde.
+log = "0.4"
 
 # Sem otimização, tratar uma capa leva ~10x mais e a grade abre aos poucos.
 [profile.dev.package.image]

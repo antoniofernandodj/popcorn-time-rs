@@ -148,10 +148,18 @@ O `make apk` já existe, e o `make apk-emulador` gera o x86_64. Faltam o
 
 ## Fase 5: depois do primeiro APK
 
-1. **Reprodução.** Abrir o VLC por [intent][vlc], com o endereço do servidor
-   local do app (`src/stream.rs`), no lugar do processo de `src/player.rs`.
-   Exige um serviço em primeiro plano: sem ele, o Android pode matar o app
-   enquanto o VLC toca, e o vídeo para.
+1. **Reprodução.** Pronta: a `MainActivity` abre o VLC por [intent][vlc], com o
+   endereço do servidor local (`src/stream.rs`), a pedido de
+   `src/player_android.rs`. O `ServicoDoPlayer` roda enquanto isso: sem ele, o
+   Android congela o app em uns 15 s depois de outro app abrir, e o vídeo para.
+   O que o VLC impõe:
+   - A posição só vem quando ele fecha. No fim do vídeo ela vem zerada, e o app
+     deduz o fim por ter entregue o último byte.
+   - Voltar ao Popcorn pelo ícone fecha o VLC sem contar a posição: vale a
+     anterior. Pelos apps recentes, o VLC continua aberto.
+   - Legenda externa só de um arquivo que ele possa ler. O app a copia para
+     `Android/media`, e o VLC precisa da permissão de acesso aos arquivos.
+   - Não dá para escolher a faixa de áudio nem a de legenda pelo app.
 2. **Digitação.** Num Samsung, só os campos de senha recebiam texto, segundo as
    notas do preset Android do glacier. A solução provável é trocar o
    `NativeActivity` pelo `GameActivity`, no glacier. Afeta a busca e os ajustes.

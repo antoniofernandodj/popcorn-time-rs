@@ -38,7 +38,9 @@ src/
 ├── https.rs                    inicia os certificados HTTPS no Android
 ├── pastas.rs                   onde o app grava, no desktop e no Android
 ├── services.rs                 a ponte Rust→Luau, um global por domínio
+├── midia.rs                    o pedido ao player, comum às plataformas
 ├── player.rs                   VLC ou mpv: posição, pausa, faixas
+├── player_android.rs           o mesmo no Android, com o app do VLC
 ├── torrents.rs                 o motor BitTorrent
 ├── stream.rs                   HTTP em 127.0.0.1: torrent → player
 ├── downloads.rs                downloads HTTP retomáveis
@@ -80,6 +82,9 @@ make apk-emulador   # o mesmo em x86_64, para o emulador
 Instala antes o que faltar do SDK e do NDK (`make apk-deps`). Pede o Java 17. O
 projeto Gradle fica em `android/`, e o que falta está em
 [docs/PLANO-ANDROID.md](docs/PLANO-ANDROID.md).
+
+Para assistir, o aparelho precisa do app do VLC, o normal da loja. Pausar,
+avançar e trocar de faixa é nele, que só conta a posição ao fechar.
 
 ## Como as peças se ligam
 

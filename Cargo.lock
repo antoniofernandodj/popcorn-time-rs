@@ -4952,6 +4952,7 @@ dependencies = [
  "image",
  "jni",
  "librqbit",
+ "log",
  "reqwest",
  "rustls-platform-verifier",
  "serde_json",

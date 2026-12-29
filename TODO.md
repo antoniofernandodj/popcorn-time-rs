@@ -47,10 +47,13 @@ imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
       soltou.
 - [ ] O botão Voltar do Android fecha menu, painel, ficha e busca, um por vez,
       e depois sai para o segundo plano: conferir no celular.
-- [ ] Reproduzir sem o VLC como processo (`src/player.rs`), e abrir pastas e
-      sites sem o `xdg-open` (`src/services.rs`).
+- [ ] Abrir pastas e sites sem o `xdg-open` (`src/services.rs`).
+- [ ] Assistir no celular com o app do VLC: abre, retoma, marca como assistido e
+      segue tocando com outros apps abertos. Visto só no emulador.
+- [ ] Baixar em segundo plano: sem um vídeo tocando, o Android congela o app em
+      uns 15 s depois de outro app abrir, e o download para até voltar.
 - [ ] Esconder no Android o que é só do desktop: moldura, sempre visível,
-      bandeja, atalhos de teclado e os botões de pasta.
+      bandeja, atalhos de teclado, botões de pasta e a escolha do player.
 - [ ] Os dados ficam onde `src/pastas.rs` diz: dados no `filesDir`, cache no
       `cacheDir`. Conferir num aparelho que os torrents abrem.
 - [ ] Os filmes caem na pasta externa do app, e o Android a apaga ao
@@ -64,7 +67,7 @@ O plano para gerar o APK está em
 - [x] Fase 2: o projeto Gradle e o manifesto, com `allowBackup=false`.
 - [ ] Fase 3: inicializar o HTTPS do `reqwest` pela classe `App`.
 - [ ] Fase 4: o primeiro APK aberto num aparelho.
-- [ ] Fase 5: reprodução pelo VLC do Android e digitação.
+- [ ] Fase 5: digitação (a reprodução pelo VLC está pronta).
 
 ## Atalhos de teclado
 
