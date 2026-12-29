@@ -74,7 +74,7 @@ wgpu-hal = { path = "vendor/wgpu-hal" }
 # ela não servir, o cargo só avisa e usa o publicado.
 [patch.crates-io.iced_winit]
 git = "https://github.com/antoniofernandodj/iced_winit"
-tag = "0.14.1-android3"
+tag = "0.14.1-android4"
 
 # O app lê `views/` em runtime (é o que dá o hot-reload), então o .deb leva a
 # pasta junto. O binário instalado é chamado pelo wrapper que o

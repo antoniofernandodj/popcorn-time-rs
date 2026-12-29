@@ -2743,7 +2743,7 @@ dependencies = [
 [[package]]
 name = "iced_winit"
 version = "0.14.1"
-source = "git+https://github.com/antoniofernandodj/iced_winit?tag=0.14.1-android3#1de73f2e40410ff9db18fc965f0da882d44956d8"
+source = "git+https://github.com/antoniofernandodj/iced_winit?tag=0.14.1-android4#2023e350a1e4069dee7d64584b7326146f63a9d3"
 dependencies = [
  "iced_debug",
  "iced_program",

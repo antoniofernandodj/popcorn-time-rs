@@ -54,7 +54,7 @@ glacier-ui = { version = "0.199.0", features = ["android"] }
 # Junto do `wgpu-hal` que já está lá.
 [patch.crates-io.iced_winit]
 git = "https://github.com/antoniofernandodj/iced_winit"
-tag = "0.14.1-android3"
+tag = "0.14.1-android4"
 ```
 
 - Rodar `cargo update -p iced_winit`. Sem isso o `Cargo.lock` segura a 0.14.0,

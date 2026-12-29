@@ -40,11 +40,9 @@ imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
 - [ ] Conferir no celular o que só foi visto no emulador: as barras e o teclado
       não cobrem nada, arrastar rola sem abrir o filme, tocar abre ao soltar, e
       a tela volta inteira depois de minimizar.
-- [ ] Corrigir a capa que fica destacada depois do toque: ao abrir um filme e
-      voltar, ela segue com o `:hover` (borda, olho e coração). O mesmo ocorre
-      com a dica dos botões da barra de baixo, como a de Configurações. Visto no
-      emulador; o conserto deve ser no motor, que mantém o ponteiro onde o dedo
-      soltou.
+- [ ] Conferir no celular que a capa e a dica da barra de baixo não ficam
+      destacadas depois do toque. Corrigido na tag `0.14.1-android4` do
+      `iced_winit` e visto só no emulador.
 - [ ] O botão Voltar do Android fecha menu, painel, ficha e busca, um por vez,
       e depois sai para o segundo plano: conferir no celular.
 - [ ] Abrir a pasta de cache num Samsung (Meus Arquivos) e, em outro aparelho,
