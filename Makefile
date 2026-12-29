@@ -187,6 +187,7 @@ SDKMANAGER   := $(ANDROID_HOME)/cmdline-tools/latest/bin/sdkmanager
 APK_TARGET   := aarch64-linux-android
 APK_GRADLE   := android/app/build/outputs/apk/debug/app-debug.apk
 APK          := dist/$(APP)-$(VERSION)-android-arm64.apk
+APK_EMU      := dist/$(APP)-$(VERSION)-android-x86_64.apk
 
 # As versões moram no `gradle.properties`, para o Gradle e o make concordarem.
 apk_prop = $(shell sed -n 's/^popcorn\.$(1)=//p' android/gradle.properties)
@@ -230,6 +231,17 @@ apk: apk-deps ## Gera o APK do Android (arm64, assinado com a chave de debug)
 	@echo ""
 	@echo "$(GREEN)APK:$(RESET)"
 	@ls -lh $(APK)
+
+.PHONY: apk-emulador
+apk-emulador: apk-deps ## Gera o APK x86_64, para o emulador do Android
+	@rustup target list --installed | grep -q '^x86_64-linux-android$$' || \
+		rustup target add x86_64-linux-android
+	@rm -f $(APK_GRADLE)
+	cd android && $(APK_ENV) ./gradlew --console=plain \
+		-Ppopcorn.abi=x86_64 assembleDebug
+	@mkdir -p dist
+	@cp $(APK_GRADLE) $(APK_EMU)
+	@ls -lh $(APK_EMU)
 
 # ── Conferência de pacote ─────────────────────────────────────────────────────
 

@@ -8,8 +8,10 @@ fun propriedade(nome: String) = providers.gradleProperty(nome).get()
 val raiz = rootDir.parentFile
 val versaoNdk = propriedade("popcorn.ndk")
 val plataforma = propriedade("popcorn.plataforma").toInt()
+val abi = propriedade("popcorn.abi")
 val minimo = 26
-val bibliotecas = layout.buildDirectory.dir("rust/jniLibs")
+// Uma pasta por ABI: um APK não leva a biblioteca do outro.
+val bibliotecas = layout.buildDirectory.dir("rust/$abi")
 
 // A versão é a do Cargo.toml: 1.2.3 vira o código 10203.
 val versao = raiz.resolve("Cargo.toml").readLines()
@@ -37,7 +39,7 @@ android {
         targetSdk = 34
         versionCode = codigo
         versionName = versao
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += abi }
         manifestPlaceholders["configChanges"] = listOf(
             "orientation",
             "screenSize",
@@ -46,6 +48,17 @@ android {
             "keyboardHidden",
             "density",
             "uiMode",
+            "colorMode",
+            "fontScale",
+            "fontWeightAdjustment",
+            "grammaticalGender",
+            "keyboard",
+            "layoutDirection",
+            "locale",
+            "mcc",
+            "mnc",
+            "navigation",
+            "touchscreen",
         ).joinToString("|")
     }
 
@@ -74,7 +87,7 @@ val compilarRust by tasks.registering(Exec::class) {
     )
     commandLine(
         "cargo", "ndk",
-        "--target", "arm64-v8a",
+        "--target", abi,
         "--platform", "$minimo",
         // O Luau é C++: sem a `libc++_shared.so` no APK, o app não abre.
         "--link-libcxx-shared",

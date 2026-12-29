@@ -9,7 +9,6 @@ use glacier_ui::iced::window;
 use glacier_ui::tray::{TrayConfig, TrayItem};
 use serde_json::Value;
 
-mod area;
 mod biblioteca;
 mod downloads;
 #[cfg(any(target_os = "android", test))]

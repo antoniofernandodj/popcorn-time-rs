@@ -35,7 +35,6 @@ src/
 ├── main.rs                     só chama o `run` da biblioteca
 ├── lib.rs                      sobe o runner, a bandeja e instala a ponte
 ├── embutidas.rs                `views/` dentro da biblioteca, para o Android
-├── area.rs                     o espaço das barras do Android e do teclado
 ├── https.rs                    inicia os certificados HTTPS no Android
 ├── pastas.rs                   onde o app grava, no desktop e no Android
 ├── services.rs                 a ponte Rust→Luau, um global por domínio
@@ -75,6 +74,7 @@ PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 
 ```
 make apk            # gera dist/popcorn-time-rs-<versão>-android-arm64.apk
+make apk-emulador   # o mesmo em x86_64, para o emulador
 ```
 
 Instala antes o que faltar do SDK e do NDK (`make apk-deps`). Pede o Java 17. O

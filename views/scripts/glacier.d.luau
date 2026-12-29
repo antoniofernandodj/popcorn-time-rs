@@ -761,12 +761,6 @@ declare imagens: {
     clear: (cache: string) -> CommandResult,
 }
 
--- O espaço das barras do Android e do teclado, como um `padding`. Vazio
--- enquanto o sistema não o informou.
-declare area: {
-    recuo: () -> string,
-}
-
 declare remoto: {
     start: (port: number, user: string, password: string) -> CommandResult,
     stop: () -> (),

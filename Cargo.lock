@@ -2062,9 +2062,9 @@ dependencies = [
 
 [[package]]
 name = "glacier-ui"
-version = "0.197.1"
+version = "0.198.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e94503156e8a9a50029a1b77fde59f26cf1e4488ad012dcd991b3bc1fb4bae9d"
+checksum = "f2ccc52a36925fe92e1774a685560463149c29bc3a7173d599bf81cf79b07faf"
 dependencies = [
  "android_logger",
  "base64 0.22.1",
@@ -2742,7 +2742,7 @@ dependencies = [
 [[package]]
 name = "iced_winit"
 version = "0.14.1"
-source = "git+https://github.com/antoniofernandodj/iced_winit?tag=0.14.1-android2#77ea89f3ce4f38cc6a80f6022876c65662b2a20b"
+source = "git+https://github.com/antoniofernandodj/iced_winit?tag=0.14.1-android3#1de73f2e40410ff9db18fc965f0da882d44956d8"
 dependencies = [
  "iced_debug",
  "iced_program",

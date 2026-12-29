@@ -46,15 +46,15 @@ name = "popcorn_time_rs"
 crate-type = ["cdylib", "rlib"]
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
-glacier-ui = { version = "0.197.1", features = ["tray"] }
+glacier-ui = { version = "0.198.0", features = ["tray"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-glacier-ui = { version = "0.197.1", features = ["android"] }
+glacier-ui = { version = "0.198.0", features = ["android"] }
 
 # Junto do `wgpu-hal` que já está lá.
 [patch.crates-io.iced_winit]
 git = "https://github.com/antoniofernandodj/iced_winit"
-tag = "0.14.1-android2"
+tag = "0.14.1-android3"
 ```
 
 - Rodar `cargo update -p iced_winit`. Sem isso o `Cargo.lock` segura a 0.14.0,
@@ -104,11 +104,12 @@ junto com a `libc++_shared.so`, de que o Luau (C++) precisa.
 </manifest>
 ```
 
-O `configChanges` leva, separados por `|`: `orientation`, `screenSize`,
-`smallestScreenSize`, `screenLayout`, `keyboardHidden`, `density` e `uiMode`.
-Sem eles, girar o aparelho reinicia o app do zero.
+O `configChanges` leva tudo o que recriaria a tela: girar, mudar a fonte, o
+idioma ou o tema do sistema. A lista está em `android/app/build.gradle.kts`.
 
-- `MainActivity` herda de `NativeActivity`.
+- `MainActivity` herda de `NativeActivity`. Se a tela for destruída mesmo assim,
+  o `onDestroy` encerra o processo: o `NativeActivity` esperaria para sempre o
+  fim do `android_main`, que o winit não encerra.
 - `allowBackup="false"`: o backup do Google [inclui o `filesDir` e a pasta
   externa][backup], ou seja, as senhas das configurações e os filmes.
 
@@ -129,11 +130,13 @@ crate diz `rustls`, que não existe no repositório.
 
 O `fetch` do Luau não depende disto: o glacier leva os certificados embutidos.
 
-**Pronto quando:** uma capa e um download HTTPS funcionam no aparelho.
+**Pronto quando:** uma capa e um download HTTPS funcionam no aparelho. As capas
+já aparecem no emulador (Android 14).
 
 ## Fase 4: o primeiro APK num aparelho
 
-O `make apk` já existe. Faltam o `make apk-instalar` e o `make apk-log`.
+O `make apk` já existe, e o `make apk-emulador` gera o x86_64. Faltam o
+`make apk-instalar` e o `make apk-log`.
 
 **Pronto quando, num aparelho:**
 

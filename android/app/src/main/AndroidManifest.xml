@@ -9,7 +9,8 @@
       android:icon="@mipmap/icone"
       android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
       android:allowBackup="false">
-    <!-- Sem o configChanges, girar o aparelho reinicia o app do zero. O valor
+    <!-- Sem o configChanges, girar o aparelho ou mudar o tamanho da fonte do
+         sistema recria a tela, e o app não sobrevive a isso. O valor
          vem do build.gradle.kts, que o monta em linhas curtas. -->
     <activity
         android:name=".MainActivity"
