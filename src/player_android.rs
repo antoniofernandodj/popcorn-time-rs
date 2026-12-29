@@ -7,19 +7,16 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use jni::errors::ThrowRuntimeExAndDefault;
 use jni::objects::{JObject, JString};
-use jni::refs::Global;
 use jni::sys::{jint, jlong};
-use jni::{EnvUnowned, JValue, JavaVM, jni_mangle, jni_sig, jni_str};
+use jni::{EnvUnowned, JValue, jni_mangle, jni_sig, jni_str};
 
 pub use crate::midia::Pedido;
 use crate::midia::{Fim, fim, validar};
+use crate::tela::na_tela;
 
 const LEGENDA_MAXIMA: usize = 5_000_000;
 const ESPERA_DA_LEGENDA: Duration = Duration::from_secs(15);
-
-static TELA: Mutex<Option<Global<JObject<'static>>>> = Mutex::new(None);
 
 #[derive(Default)]
 struct Sessao {
@@ -215,27 +212,6 @@ async fn baixar(url: &str) -> anyhow::Result<PathBuf> {
     let caminho = pasta.join(format!("remota.{extensao}"));
     tokio::fs::write(&caminho, corpo).await?;
     Ok(caminho)
-}
-
-fn na_tela(
-    f: impl FnOnce(&mut jni::Env, &JObject) -> jni::errors::Result<()>,
-) -> jni::errors::Result<()> {
-    let tela = TELA.lock().unwrap_or_else(|e| e.into_inner());
-    let Some(tela) = tela.as_ref() else {
-        return Err(jni::errors::Error::NullPtr("MainActivity"));
-    };
-    JavaVM::singleton()?.attach_current_thread(|env| f(env, tela.as_ref()))
-}
-
-/// `MainActivity.registrar()`, ao criar a tela.
-#[jni_mangle("io.github.antoniofernandodj.popcorntimers.MainActivity")]
-pub fn registrar<'a>(mut env: EnvUnowned<'a>, tela: JObject<'a>) {
-    env.with_env(|env| -> jni::errors::Result<()> {
-        let tela = env.new_global_ref(tela)?;
-        *TELA.lock().unwrap_or_else(|e| e.into_inner()) = Some(tela);
-        Ok(())
-    })
-    .resolve::<ThrowRuntimeExAndDefault>();
 }
 
 /// `MainActivity.aoFechar(numero, codigo, posicao, duracao)`.

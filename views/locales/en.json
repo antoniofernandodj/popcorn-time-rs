@@ -148,7 +148,10 @@
     "o_catalogo_vem_das_api_servers": "The same API Servers as Popcorn Time. The app picks one at random for each request and, if it fails, tries the next. You can change the list in Settings.",
     "torrents": "Torrents",
     "o_motor_e_o_librqbit_embutido": "The engine is librqbit, embedded in the app. Downloading by torrent also uploads: other peers see your IP. Use sources you have the right to access.",
-    "o_video_abre_no_vlc_ou": "Videos open in VLC or mpv, which must be installed."
+    "o_video_abre_no_vlc_ou": "Videos open in VLC or mpv, which must be installed.",
+    "no_android": "On Android",
+    "android_vlc": "Videos open in the VLC app from the store. To get back to the film, use the recent apps: opening Popcorn from its icon closes VLC. A downloaded subtitle only shows if VLC has permission to access all files.",
+    "android_pastas": "Folders open in My Files on Samsung devices. On others, install Cx File Explorer or Solid Explorer. Android only lets other apps open the cache folder: the downloads and videos folders stay hidden."
   },
   "%d Temporadas": "%d Seasons",
   "%d vídeos na biblioteca": "%d videos in the library",

@@ -1,9 +1,13 @@
 package io.github.antoniofernandodj.popcorntimers
 
+import android.Manifest
 import android.app.NativeActivity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
+import android.os.Build
+import android.os.Build.VERSION_CODES.TIRAMISU
 import android.os.Bundle
 import android.os.Process
 import java.io.File
@@ -15,16 +19,24 @@ private const val VLC = "org.videolan.vlc"
 private const val SEM_VLC = -100
 
 /**
- * Carrega a biblioteca do `lib_name` do manifesto; o resto é Rust. Só o VLC é
- * aberto por aqui, a pedido de `src/player_android.rs`.
+ * Carrega a biblioteca do `lib_name` do manifesto; o resto é Rust. Por aqui
+ * só passa o que precisa do Java: o VLC, a pedido de `src/player_android.rs`, o
+ * serviço de fundo, de `src/fundo.rs`, e outros apps, de `src/services.rs`.
  */
 class MainActivity : NativeActivity() {
     /** O vídeo aberto: o fim atrasado de um anterior não para o serviço. */
     private var atual = 0
+    private var perguntou = false
 
     override fun onCreate(estado: Bundle?) {
         registrar()
         super.onCreate(estado)
+    }
+
+    /** O serviço que não pôde começar com o app fora da tela começa aqui. */
+    override fun onResume() {
+        super.onResume()
+        ServicoDeFundo.atualizar(this)
     }
 
     /**
@@ -35,6 +47,30 @@ class MainActivity : NativeActivity() {
         Process.killProcess(Process.myPid())
         super.onDestroy()
     }
+
+    /** O Rust chama, de outra thread, quando os downloads mudam. */
+    fun baixando(quantos: Int, porcento: Int, nome: String) = runOnUiThread {
+        ServicoDeFundo.baixando(this, quantos, porcento, nome)
+        if (quantos > 0) pedirNotificacao()
+    }
+
+    /** Sem ela o download continua, só que sem mostrar o progresso. */
+    private fun pedirNotificacao() {
+        if (perguntou || Build.VERSION.SDK_INT < TIRAMISU) return
+        perguntou = true
+        val permissao = Manifest.permission.POST_NOTIFICATIONS
+        val falta = checkSelfPermission(permissao) != PERMISSION_GRANTED
+        // Verdadeiro depois de uma recusa: não insiste.
+        if (falta && !shouldShowRequestPermissionRationale(permissao)) {
+            requestPermissions(arrayOf(permissao), 0)
+        }
+    }
+
+    /** O Rust chama, de outra thread. Devolve o erro, ou vazio. */
+    fun abrirPasta(caminho: String): String = mostrarPasta(caminho)
+
+    /** O Rust chama, de outra thread. Devolve o erro, ou vazio. */
+    fun abrirSite(endereco: String): String = mostrarSite(endereco)
 
     /** O Rust chama, de outra thread. `inicio` vem em milissegundos. */
     fun abrirVideo(
@@ -55,9 +91,9 @@ class MainActivity : NativeActivity() {
         runOnUiThread {
             atual = numero
             // Antes do VLC: depois, com o app atrás, o Android recusa.
-            ServicoDoPlayer.iniciar(this)
+            ServicoDeFundo.tocando(this, true)
             if (!abrirNoVlc(pedido, numero)) {
-                ServicoDoPlayer.parar(this)
+                ServicoDeFundo.tocando(this, false)
                 aoFechar(numero, SEM_VLC, 0, 0)
             }
         }
@@ -99,7 +135,7 @@ class MainActivity : NativeActivity() {
     @Deprecated("O NativeActivity não tem a alternativa do AndroidX.")
     override fun onActivityResult(numero: Int, codigo: Int, dados: Intent?) {
         super.onActivityResult(numero, codigo, dados)
-        if (numero == atual) ServicoDoPlayer.parar(this)
+        if (numero == atual) ServicoDeFundo.tocando(this, false)
         aoFechar(
             numero,
             codigo,

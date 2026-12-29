@@ -13,6 +13,8 @@ mod biblioteca;
 mod downloads;
 #[cfg(any(target_os = "android", test))]
 mod embutidas;
+#[cfg(any(target_os = "android", test))]
+mod fundo;
 #[cfg(target_os = "android")]
 mod https;
 mod imagens;
@@ -26,6 +28,8 @@ mod player;
 mod remoto;
 mod services;
 mod stream;
+#[cfg(target_os = "android")]
+mod tela;
 mod torrents;
 
 // Sem `.main`, o runner abre `views/app.gv`, cuja raiz é o `app(...)`. Só passa

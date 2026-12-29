@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="canal_do_player">Reprodução</string>
+  <string name="canal_de_fundo">Downloads e reprodução</string>
   <string name="enviando_ao_vlc">Enviando o vídeo ao VLC</string>
+  <string name="baixando_um">Baixando %1$s</string>
+  <string name="baixando_varios">Baixando %1$d itens</string>
+  <string name="sem_gerenciador">
+    Não achei um gerenciador de arquivos. Instale o CX Explorador de
+    Arquivos ou o Solid Explorer.
+  </string>
+  <string name="pasta_oculta">
+    O Android não deixa outros apps abrirem esta pasta.
+  </string>
+  <string name="sem_navegador">Não achei um navegador.</string>
 </resources>

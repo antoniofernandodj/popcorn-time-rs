@@ -3,6 +3,8 @@
 //! No Android não há `HOME`, e o `dirs` devolve caminhos relativos a `/`, que é
 //! somente leitura. Lá tudo parte do `filesDir`, que o Glacier conhece.
 
+#[cfg(any(target_os = "android", test))]
+use std::path::Path;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -53,8 +55,13 @@ fn do_sistema() -> Pastas {
 /// Sem ela (armazenamento não montado), os vídeos vão para a memória interna.
 #[cfg(any(target_os = "android", test))]
 fn do_android(dados: PathBuf, externa: Option<PathBuf>) -> Pastas {
-    // O `cacheDir` é irmão do `filesDir`. O sistema o limpa se faltar espaço.
-    let cache = dados.with_file_name("cache").join(APP);
+    // O `cacheDir`, irmão do `filesDir`, só serve sem armazenamento externo:
+    // nenhum gerenciador de arquivos o abre.
+    let cache = externa
+        .as_deref()
+        .and_then(publica)
+        .map(|p| p.join("cache"))
+        .unwrap_or_else(|| dados.with_file_name("cache").join(APP));
     let grandes = externa.unwrap_or_else(|| dados.clone());
     Pastas {
         cache,
@@ -62,6 +69,18 @@ fn do_android(dados: PathBuf, externa: Option<PathBuf>) -> Pastas {
         downloads: grandes.join("downloads"),
         dados,
     }
+}
+
+/// `…/Android/data/<app>/files` → `…/Android/media/<app>`, que também é do app
+/// e não pede permissão, mas que os outros apps podem ler.
+#[cfg(any(target_os = "android", test))]
+fn publica(externa: &Path) -> Option<PathBuf> {
+    let app = externa.parent()?;
+    let data = app.parent()?;
+    if !data.ends_with("Android/data") {
+        return None;
+    }
+    Some(data.with_file_name("media").join(app.file_name()?))
 }
 
 fn casa() -> Option<PathBuf> {
@@ -85,8 +104,6 @@ pub fn expandir(caminho: &str) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::*;
 
     #[test]
@@ -115,11 +132,14 @@ mod tests {
 
         let p = do_android(raiz.join("files"), Some(fora.into()));
         assert_eq!(p.dados, raiz.join("files"));
-        assert_eq!(p.cache, raiz.join("cache").join(APP));
+        let media = Path::new("/storage/emulated/0/Android/media/com.x");
+        assert_eq!(p.cache, media.join("cache"));
         assert_eq!(p.videos, fora.join("videos"));
         assert_eq!(p.downloads, fora.join("downloads"));
 
         let p = do_android(raiz.join("files"), None);
         assert_eq!(p.downloads, raiz.join("files/downloads"));
+        assert_eq!(p.cache, raiz.join("cache").join(APP));
+        assert_eq!(publica(Path::new("/mnt/x/files")), None);
     }
 }

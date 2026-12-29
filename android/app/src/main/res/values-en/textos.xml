@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="canal_do_player">Playback</string>
+  <string name="canal_de_fundo">Downloads and playback</string>
   <string name="enviando_ao_vlc">Streaming the video to VLC</string>
+  <string name="baixando_um">Downloading %1$s</string>
+  <string name="baixando_varios">Downloading %1$d items</string>
+  <string name="sem_gerenciador">
+    No file manager found. Install Cx File Explorer or Solid Explorer.
+  </string>
+  <string name="pasta_oculta">
+    Android does not let other apps open this folder.
+  </string>
+  <string name="sem_navegador">No browser found.</string>
 </resources>

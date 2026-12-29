@@ -35,6 +35,8 @@ src/
 ├── main.rs                     só chama o `run` da biblioteca
 ├── lib.rs                      sobe o runner, a bandeja e instala a ponte
 ├── embutidas.rs                `views/` dentro da biblioteca, para o Android
+├── fundo.rs                    downloads com o app fora da tela, no Android
+├── tela.rs                     a ponte com a `MainActivity` do Android
 ├── https.rs                    inicia os certificados HTTPS no Android
 ├── pastas.rs                   onde o app grava, no desktop e no Android
 ├── services.rs                 a ponte Rust→Luau, um global por domínio
@@ -85,6 +87,17 @@ projeto Gradle fica em `android/`, e o que falta está em
 
 Para assistir, o aparelho precisa do app do VLC, o normal da loja. Pausar,
 avançar e trocar de faixa é nele, que só conta a posição ao fechar.
+
+As pastas abrem no gerenciador de arquivos, nesta ordem:
+
+1. o Meus Arquivos, nos aparelhos Samsung;
+2. o CX Explorador de Arquivos;
+3. o Solid Explorer;
+4. o do próprio sistema.
+
+Sem nenhum deles, instale o CX ou o Solid. O Android só deixa outros apps abrir
+o cache, que por isso fica em `Android/media`; os downloads e os vídeos ficam em
+`Android/data`, escondidos. As mesmas instruções estão na tela Sobre.
 
 ## Como as peças se ligam
 

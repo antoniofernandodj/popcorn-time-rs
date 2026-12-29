@@ -85,6 +85,8 @@ pub fn iniciar(downloads: PathBuf, opcoes: Opcoes) -> Result<String, String> {
     let _ = std::fs::create_dir_all(dados);
     crate::downloads::restaurar(dados.join("downloads.json"));
     let dht = cache.join("dht.json");
+    #[cfg(target_os = "android")]
+    crate::fundo::vigiar();
     iniciar_em(downloads, dados.join("sessao"), dht, opcoes)
 }
 

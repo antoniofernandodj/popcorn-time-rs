@@ -9,7 +9,6 @@
 //! acompanha por `player.status()` e `torrents.list()`, que devolvem JSON.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use glacier_ui::mlua::{self, Lua, Table};
 
@@ -255,7 +254,10 @@ fn ler_pedido(
 fn abrir_pasta(pasta: &Path) -> Resultado {
     std::fs::create_dir_all(pasta)
         .map_err(|e| format!("não abri {}: {e}", pasta.display()))?;
+    #[cfg(not(target_os = "android"))]
     abrir_no_sistema(pasta.as_os_str())?;
+    #[cfg(target_os = "android")]
+    crate::tela::abrir(jni::jni_str!("abrirPasta"), &pasta.to_string_lossy())?;
     Ok(pasta.display().to_string())
 }
 
@@ -266,11 +268,17 @@ fn abrir_url(url: &str) -> Resultado {
     if !valida {
         return Err("endereço inválido".into());
     }
+    #[cfg(not(target_os = "android"))]
     abrir_no_sistema(url.as_ref())?;
+    #[cfg(target_os = "android")]
+    crate::tela::abrir(jni::jni_str!("abrirSite"), url)?;
     Ok(url.to_string())
 }
 
+#[cfg(not(target_os = "android"))]
 fn abrir_no_sistema(alvo: &std::ffi::OsStr) -> Result<(), String> {
+    use std::process::{Command, Stdio};
+
     let programa = if cfg!(windows) {
         "explorer"
     } else if cfg!(target_os = "macos") {

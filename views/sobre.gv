@@ -23,6 +23,9 @@ component {
           t("ui.o_video_abre_no_vlc_ou"),
           class = pagina_texto,
         )
+        text(t("ui.no_android"), class = pagina_secao)
+        text(t("ui.android_vlc"), class = pagina_texto)
+        text(t("ui.android_pastas"), class = pagina_texto)
       }
     }
 

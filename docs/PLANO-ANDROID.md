@@ -150,7 +150,7 @@ O `make apk` já existe, e o `make apk-emulador` gera o x86_64. Faltam o
 
 1. **Reprodução.** Pronta: a `MainActivity` abre o VLC por [intent][vlc], com o
    endereço do servidor local (`src/stream.rs`), a pedido de
-   `src/player_android.rs`. O `ServicoDoPlayer` roda enquanto isso: sem ele, o
+   `src/player_android.rs`. O `ServicoDeFundo` roda enquanto isso: sem ele, o
    Android congela o app em uns 15 s depois de outro app abrir, e o vídeo para.
    O que o VLC impõe:
    - A posição só vem quando ele fecha. No fim do vídeo ela vem zerada, e o app
@@ -160,10 +160,14 @@ O `make apk` já existe, e o `make apk-emulador` gera o x86_64. Faltam o
    - Legenda externa só de um arquivo que ele possa ler. O app a copia para
      `Android/media`, e o VLC precisa da permissão de acesso aos arquivos.
    - Não dá para escolher a faixa de áudio nem a de legenda pelo app.
-2. **Digitação.** Num Samsung, só os campos de senha recebiam texto, segundo as
+2. **Download em segundo plano.** Pronto: `src/fundo.rs` olha os downloads a
+   cada 2 s e mantém o `ServicoDeFundo` enquanto algum baixa, com o progresso na
+   notificação. Só compartilhar não o mantém. Fechar o app pelos recentes
+   encerra tudo; os torrents seguem ao abrir de novo.
+3. **Digitação.** Num Samsung, só os campos de senha recebiam texto, segundo as
    notas do preset Android do glacier. A solução provável é trocar o
    `NativeActivity` pelo `GameActivity`, no glacier. Afeta a busca e os ajustes.
-3. **Botão Voltar.** Pronto, com o glacier-ui 0.199: o `on_back` de
+4. **Botão Voltar.** Pronto, com o glacier-ui 0.199: o `on_back` de
    `views/scripts/app.luau` fecha o que estiver aberto e, sem nada aberto, o
    app vai para o segundo plano.
 

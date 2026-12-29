@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET" />
-  <!-- O serviço que mantém o app vivo enquanto o VLC toca. -->
+  <!-- O serviço que mantém o app vivo enquanto algo baixa ou o VLC toca. -->
   <uses-permission
       android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission
       android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission
+      android:name="android.permission.POST_NOTIFICATIONS" />
 
   <!-- Sem backup: ele levaria as senhas das configurações e os filmes. -->
   <application
@@ -32,7 +35,7 @@
       </intent-filter>
     </activity>
     <service
-        android:name=".ServicoDoPlayer"
+        android:name=".ServicoDeFundo"
         android:exported="false"
         android:foregroundServiceType="dataSync" />
   </application>

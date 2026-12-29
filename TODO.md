@@ -47,15 +47,18 @@ imagem e em testes (`tests/telas_pequenas.test.luau`), nunca num aparelho.
       soltou.
 - [ ] O botão Voltar do Android fecha menu, painel, ficha e busca, um por vez,
       e depois sai para o segundo plano: conferir no celular.
-- [ ] Abrir pastas e sites sem o `xdg-open` (`src/services.rs`).
+- [ ] Abrir a pasta de cache num Samsung (Meus Arquivos) e, em outro aparelho,
+      no CX e no Solid. No emulador só dá para ver o gerenciador do sistema.
+- [ ] Mostrar também as pastas de downloads e de vídeos: hoje ficam na
+      `Android/data`, que os gerenciadores não abrem.
 - [ ] Assistir no celular com o app do VLC: abre, retoma, marca como assistido e
       segue tocando com outros apps abertos. Visto só no emulador.
-- [ ] Baixar em segundo plano: sem um vídeo tocando, o Android congela o app em
-      uns 15 s depois de outro app abrir, e o download para até voltar.
+- [ ] Baixar em segundo plano no celular, com a tela apagada por bastante tempo.
+      Visto só no emulador. Alguns fabricantes matam apps mesmo com o serviço.
 - [ ] Esconder no Android o que é só do desktop: moldura, sempre visível,
       bandeja, atalhos de teclado, botões de pasta e a escolha do player.
-- [ ] Os dados ficam onde `src/pastas.rs` diz: dados no `filesDir`, cache no
-      `cacheDir`. Conferir num aparelho que os torrents abrem.
+- [ ] Os dados ficam onde `src/pastas.rs` diz: dados no `filesDir`, cache na
+      `Android/media`. Conferir num aparelho que os torrents abrem.
 - [ ] Os filmes caem na pasta externa do app, e o Android a apaga ao
       desinstalar.
 
