@@ -2,15 +2,17 @@
 --!nolint FunctionUnused
 -- O celular e a janela estreita: o que muda de lugar, e o tamanho das capas.
 
+local Apoio = require("apoio")
+
+local ler, gravar = Apoio.ler, Apoio.gravar
+local comando = Apoio.comando
+
 local EM_PE = { 360, 740 }
 local DEITADO = { 800, 360 }
 local DESKTOP = { 1280, 800 }
 
 local function nova(medida: { number }): TestComponent
-    local tela = component("views/app.gv")
-    tela:set_viewport(medida[1], medida[2])
-    tela:call("init")
-    return tela
+    return Apoio.nova({ medida = medida })
 end
 
 local function tem(tela: TestComponent, classe: string): boolean
@@ -40,12 +42,13 @@ end
 
 function test_barra__o_menu_troca_de_aba()
     local tela = nova(EM_PE)
-    tela:call("abrir_painel", "seedbox")
-    tela:set("menu_aba", true)
-    tela:eval('escolher("aba", "favoritos")')
-    assert_eq(tela:get("aba"), "favoritos")
-    assert_eq(tela:get("painel"), "")
-    assert_eq(tela:get("menu_aba"), "false")
+    comando(tela, "Janela", "abrir_painel", "seedbox")
+    local menu = tela:vm("Filtro")
+    menu:set("aberto", true)
+    menu:call("escolher", "favoritos")
+    assert_eq(ler(tela, "navegacao", "aba"), "favoritos")
+    assert_eq(ler(tela, "navegacao", "painel"), "")
+    assert_false(tela:vm("Filtro"):get("aberto"))
 end
 
 --- A busca aberta ganha uma linha: um campo só, sem a lupa ao lado.
@@ -54,7 +57,7 @@ function test_barra__a_busca_ocupa_uma_linha()
         local tela = nova(medida)
         assert_eq(#tela:find_all({ class = "busca" }), 1)
         assert_false(tem(tela, "busca_nav"))
-        tela:call("abrir_busca")
+        comando(tela, "Janela", "abrir_busca")
         assert_eq(#tela:find_all({ class = "busca" }), 1)
         assert_eq(#tela:find_all({ class = "busca_nav" }), 1)
     end
@@ -66,12 +69,12 @@ function test_telas__abrem_inteiras_em_qualquer_medida()
     for _, medida in { EM_PE, DEITADO } do
         local tela = nova(medida)
         for _, painel in PAINEIS do
-            tela:set("painel", painel)
+            gravar(tela, "navegacao", "painel", painel)
             assert_complete(tela)
         end
-        tela:set("painel", "")
+        gravar(tela, "navegacao", "painel", "")
         for _, aba in { "favoritos", "biblioteca", "filmes" } do
-            tela:call("ir_aba", aba)
+            comando(tela, "Janela", "ir_aba", aba)
             assert_complete(tela)
         end
     end
@@ -87,7 +90,7 @@ function test_ficha__compacta_so_onde_as_colunas_nao_cabem()
     }, function(medida: { number }, compacta: boolean)
         for _, serie in { false, true } do
             local tela = nova(medida)
-            tela:set("ficha", {
+            gravar(tela, "ficha", "ficha", {
                 title = "Zorro",
                 meta = json.array({ "1940" }),
                 imdb = "",
@@ -102,7 +105,7 @@ function test_ficha__compacta_so_onde_as_colunas_nao_cabem()
                 favorito = false,
                 assistido = false,
             })
-            tela:set("show_ficha", true)
+            gravar(tela, "ficha", "aberta", true)
             assert_has_text(tela, "Zorro")
             assert_has_text(tela, "Uma sinopse.")
             assert_eq(tem(tela, "compacta"), compacta)
@@ -135,7 +138,7 @@ function test_capas__enchem_a_linha_no_celular()
         local tela = nova(EM_PE)
         com_largura(tela, largura)
         tela:eval('require("handlers/catalogo").dimensionar()')
-        local capa = tonumber(tela:get("capa_l")) or 0
+        local capa = ler(tela, "grade", "capa_l")
         local sobra = largura - 20 - capa * colunas - 8 * (colunas - 1)
         assert_true(sobra >= 0 and sobra < colunas)
     end)
@@ -146,9 +149,9 @@ function test_capas__acompanham_a_largura()
     local tela = nova(EM_PE)
     com_largura(tela, 360)
     tela:eval('require("handlers/catalogo").acompanhar()')
-    assert_eq(tela:get("capa_l"), "108")
+    assert_eq(ler(tela, "grade", "capa_l"), 108)
     com_largura(tela, 1280)
     tela:eval('require("handlers/catalogo").acompanhar()')
-    assert_eq(tela:get("capa_l"), "134")
-    assert_eq(tela:get("capa_a"), "197")
+    assert_eq(ler(tela, "grade", "capa_l"), 134)
+    assert_eq(ler(tela, "grade", "capa_a"), 197)
 end

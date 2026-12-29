@@ -3,14 +3,14 @@
 
 type FichaDaTela from "../scripts/models/tela.luau"
 
-component {
+component(scope = parent) {
   props {
     ficha: FichaDaTela
     serie: bool = false
   }
 
   row(class = ficha_marcas) {
-    row(class = marca, on_press = ficha_favorito()) {
+    row(class = marca, on_press = favoritar()) {
       svg(
         source = "views/assets/icones/coracao.svg",
         width = 20,
@@ -24,7 +24,7 @@ component {
       )
       text(t("ui.adicionar_aos_favoritos"), class = marca_texto, else)
     }
-    row(class = marca, on_press = ficha_assistido()) {
+    row(class = marca, on_press = marcar_assistido()) {
       svg(
         source = "views/assets/icones/olho.svg",
         width = 22,

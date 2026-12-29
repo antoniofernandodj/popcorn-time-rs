@@ -2,7 +2,7 @@
 
 type Aba from "../scripts/models/tela.luau"
 
-component {
+component(scope = parent) {
   props {
     abas: {Aba}
   }

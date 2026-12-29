@@ -53,15 +53,17 @@ src/
 ├── remoto.rs                   o controle remoto (JSON-RPC com senha)
 └── biblioteca.rs               varredura dos vídeos locais
 views/
-├── app.gv                      janela, titlebar, abas, atalhos, barra do player
+├── app.gv                      o aplicativo: fontes, temas, o diálogo remover
+├── janela.gv                   titlebar, abas, atalhos, barra do player
 ├── catalogo.gv ficha.gv        a grade e a ficha (filme e série)
 ├── biblioteca.gv seedbox.gv colecao.gv ajustes.gv atalhos.gv sobre.gv
 ├── components/                 icone, capa, filtro, escolha, caixa, faixa…
 ├── assets/                     ícones (SVG) e fontes
 ├── locales/                    pt-BR.json e en.json
 ├── scripts/
-│   ├── app.luau                `init`: semeia o ctx e liga o acompanhamento
-│   ├── handlers/               as ações de cada tela
+│   ├── app.luau                `init`: semeia os stores e liga o acompanhamento
+│   ├── stores.luau             o estado que as telas mostram, por assunto
+│   ├── handlers/               o que cada comando faz; gravam nos stores
 │   ├── models/                 puros: popcorn, api_servers, ficha…
 │   │   └── tela.luau           os tipos do que os handlers publicam
 │   └── glacier.d.luau          tipos dos globais do motor e da ponte
@@ -108,8 +110,11 @@ o cache, que por isso fica em `Android/media`; os downloads e os vídeos ficam e
 
 - **Um registro só.** O runner abre `views/app.gv` sozinho; os outros templates
   entram por `link(rel = import)` e são carregados em cascata.
-- **Model/View/Handler.** Os dados ficam em `scripts/models/*.luau`; as telas
-  em `views/*.gv`; as ações e o estado global em `scripts/app.luau`.
+- **View, ViewModel, handler, model.** A tela (`views/*.gv`) lê o estado e chama
+  comandos; o `viewmodel { … }` dela diz de que stores lê e entrega o comando a
+  um handler (`scripts/handlers/`), que faz o trabalho e grava nos stores
+  (`scripts/stores.luau`). Os models (`scripts/models/`) não conhecem nem um nem
+  outro. O `ctx` global do motor não é usado.
 - **Pontes específicas em Rust.** Cada global cobre um domínio; não há shell
   genérico exposto ao script. Nada ali espera a rede: o script pede, e um
   `every(1000, …)` lê o estado de volta.
@@ -117,7 +122,7 @@ o cache, que por isso fica em `Android/media`; os downloads e os vídeos ficam e
   o `librqbit` não tem, e costumam ficar sem peers. Baixar um pela Coleção busca
   o mesmo vídeo direto do site.
 - **Argumento de ação vai entre aspas**: `abrir_painel("ajustes")`. Sem elas o
-  Glacier procura a chave `ajustes` no contexto e o handler recebe `nil`.
+  Glacier procura a chave `ajustes`, que não existe, e o comando recebe `nil`.
 - **Uma cor nova entra em todos os temas.** Cada `.gss` de tema declara os
   mesmos tokens; o `app.gss` só usa `var(--…)`.
 - **Não chame um global de `media`.** Esse nome é do Glacier (viewport).
@@ -152,8 +157,7 @@ app(
   O **`title`** é da `screen` e acompanha a navegação (recarrega a quente).
 - **A moldura** é decidida em `lib.rs`, que lê "Moldura nativa" das
   configurações antes de abrir a janela; sem ela, o template desenha a titlebar.
-  As ações `window:*` do `app.gv` são built-in do motor: não há handler para
-  elas no Luau.
+  As ações `window.…` do `janela.gv` são do motor: não há comando para elas.
 - **`id`** dá nome ao diretório de dados (`~/.local/share/<id>`,
   `%APPDATA%\<id>`), a raiz gravável do global `storage` do Luau — fora dos
   assets, read-only num app instalado.
@@ -211,15 +215,12 @@ variável de cada volta, e um objeto vira `{i.campo}`.
 - pacote pai → prefixo `../`: `require("../models/servicos")`
 - do script de entrada → caminho: `require("handlers/nav")`
 
-O `app.luau` não define lógica própria: ele carrega cada pacote de `handlers/`
-para que as funções globais deles estejam registradas antes de qualquer clique.
-`init()` é chamada pelo motor quando a tela entra.
+O `app.luau` liga os handlers entre si e define o que o motor chama pelo nome:
+`init()`, quando a tela entra, e `on_back()`. Para o linter elas parecem não
+usadas, daí o `--!nolint FunctionUnused` no topo.
 
-Os handlers parecem não usados para o linter (nada os chama de dentro do Luau) —
-daí o `--!nolint FunctionUnused` no topo.
-
-`require` é cacheado pelo **caminho resolvido**, então todos os handlers recebem
-a mesma tabela do Model: o que um muda, os outros veem.
+`require` é cacheado pelo **caminho resolvido**, então o handler que um
+ViewModel carrega é o mesmo que o `app.luau` ligou.
 
 ## `fetch` não trava a UI
 
@@ -259,9 +260,9 @@ redesenha. Só o Rust de `src/` exige recompilar.
 
 ## Tipos no editor
 
-Os globais que o motor injeta têm tipo em `views/scripts/glacier.d.luau`, e as
-chaves do `ctx` em `views/scripts/ctx.d.luau` (gerado por `glacier check
---tipos`). O `.vscode/settings.json` do projeto já apresenta os dois ao
+Os globais que o motor injeta têm tipo em `views/scripts/glacier.d.luau`, e o
+`vm` de cada ViewModel em `views/scripts/ctx.d.luau` (gerado por `make
+tipos`). O `.vscode/settings.json` do projeto já apresenta os dois ao
 [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp); na linha de comando é:
 
 ```
@@ -271,7 +272,8 @@ luau-lsp analyze \
   views/scripts
 ```
 
-Ou, simplesmente, `make luau`.
+Ou, simplesmente, `make luau`, que confere também os `viewmodel { … }` escritos
+nos `.gv`.
 
 Para realce e ir-para-definição nos `.gv`/`.gss`, instale as extensões de VS
 Code com `glacier install-extensions`.

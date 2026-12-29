@@ -38,8 +38,9 @@
     // Pastas extras onde um `require` dentro de um teste procura módulos, além
     // de `views/scripts` e `views`, que o projeto sempre enxerga. Caminhos
     // relativos à raiz do projeto. `services/` traz um módulo de exemplo
-    // (`services/saudacao.luau`), usado por `tests/saudacao.test.luau`.
-    "luau_path": ["services"]
+    // (`services/saudacao.luau`), usado por `tests/saudacao.test.luau`; em
+    // `tests/`, o `apoio.luau` é o que os testes das telas têm em comum.
+    "luau_path": ["services", "tests"]
   },
 
   // Nomes para conjuntos de ajustes: `glacier serve desktop -c release`.

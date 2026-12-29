@@ -13,7 +13,7 @@ component {
     return {
       state = { fixado = false },
       commands = {
-        fixar = function(vm)
+        fixar = function(vm: ComponentsStatCardVm)
           vm.fixado = not vm.fixado
         end,
       },

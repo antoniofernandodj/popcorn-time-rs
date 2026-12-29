@@ -152,6 +152,7 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
         lua.create_function(|lua, ()| {
             let saida = lua.create_table()?;
             let p = pastas();
+            saida.set("data", p.dados.to_string_lossy())?;
             saida.set("videos", p.videos.to_string_lossy())?;
             saida.set("cache", p.cache.to_string_lossy())?;
             saida.set("downloads", p.downloads.to_string_lossy())?;

@@ -1,5 +1,4 @@
 --!strict
---!nolint FunctionUnused
 -- O player: abrir de onde parou, acompanhar a posição e gravar o histórico.
 
 local Ajustes = require("../models/ajustes")
@@ -8,6 +7,7 @@ local Historico = require("../models/historico")
 local Item = require("../models/item")
 local Legendas = require("../models/legendas")
 local Marcas = require("marcas")
+local Stores = require("../stores")
 local Torrent = require("../models/torrent")
 local Validacao = require("validacao")
 
@@ -42,7 +42,7 @@ function M.historico(): { Historico.Entrada }
 end
 
 local function publicar_biblioteca(): ()
-    ctx.library = Biblioteca.montar(arquivos, historico)
+    Stores.biblioteca.set("videos", Biblioteca.montar(arquivos, historico))
 end
 
 function M.carregar_biblioteca(): ()
@@ -53,12 +53,7 @@ end
 
 function M.semear(): ()
     historico = Historico.ler()
-    ctx.tocando = false
-    ctx.tocando_titulo = ""
-    ctx.tocando_tempo = ""
-    ctx.tocando_pausado = false
-    ctx.tocando_controles = false
-    ctx.barra_tocando = 0
+    Stores.reproducao.reset()
     publicar_biblioteca()
 end
 
@@ -154,11 +149,13 @@ local function abrir(nova: Midia, fonte: string): boolean
     }
     sessao = json.decode(player.status()).session
     gravado_em = os.time()
-    ctx.tocando = true
-    ctx.tocando_titulo = nova.title
-    ctx.tocando_tempo = i18n.tr("abrindo…")
-    ctx.tocando_pausado = false
-    ctx.barra_tocando = 0
+    Stores.reproducao.set({
+        tocando = true,
+        titulo = nova.title,
+        tempo = i18n.tr("abrindo…"),
+        pausado = false,
+        progresso = 0,
+    })
     return true
 end
 
@@ -173,7 +170,7 @@ local function desistir(): ()
         relogio = nil
     end
     if not atual then
-        ctx.tocando = false
+        Stores.reproducao.set("tocando", false)
     end
 end
 
@@ -187,15 +184,17 @@ function M.acompanhar_torrent(): ()
     if s.state == "buscando" or s.state == "verificando" then
         -- Com outra mídia tocando, a barra continua sendo a dela.
         if not atual then
-            ctx.tocando = true
-            ctx.tocando_controles = false
-            ctx.tocando_titulo = nova.title
-            ctx.tocando_tempo = i18n.tr(
-                if s.state == "buscando"
-                    then "buscando metadados"
-                    else "verificando arquivos"
-            )
-            ctx.barra_tocando = 0
+            Stores.reproducao.set({
+                tocando = true,
+                controles = false,
+                titulo = nova.title,
+                tempo = i18n.tr(
+                    if s.state == "buscando"
+                        then "buscando metadados"
+                        else "verificando arquivos"
+                ),
+                progresso = 0,
+            })
         end
         return
     end
@@ -250,7 +249,7 @@ end
 local function terminar(entrada: Historico.Entrada, erro: string): ()
     local m = midia
     atual, midia = nil, nil
-    ctx.tocando = false
+    Stores.reproducao.set("tocando", false)
     if erro ~= "" then
         falhar(erro)
     elseif entrada.duration > 0 then
@@ -283,16 +282,19 @@ function M.acompanhar(): ()
     if s.session ~= sessao then
         return
     end
-    ctx.tocando_controles = s.controls
-    if s.paused ~= ctx.tocando_pausado then
-        ctx.tocando_pausado = s.paused
+    Stores.reproducao.set("controles", s.controls)
+    if s.paused ~= Stores.reproducao.pausado then
+        Stores.reproducao.set("pausado", s.paused)
     end
     if s.duration > 0 then
         entrada.position = s.position
         entrada.duration = s.duration
-        ctx.tocando_tempo =
-            `{Historico.tempo(s.position)} / {Historico.tempo(s.duration)}`
-        ctx.barra_tocando = Historico.porcento(entrada)
+        Stores.reproducao.set({
+            tempo = `{Historico.tempo(s.position)} / {Historico.tempo(
+                s.duration
+            )}`,
+            progresso = Historico.porcento(entrada),
+        })
     end
     if not s.active then
         terminar(entrada, s.error)
@@ -301,23 +303,23 @@ function M.acompanhar(): ()
     end
 end
 
-function parar_player(): ()
+function M.parar(): ()
     desistir()
     player.stop()
 end
 
-function pausar_player(): ()
+function M.pausar(): ()
     local res = player.toggle_pause()
     if not res.ok then
         falhar(res.error)
     end
 end
 
-function avancar_player(segundos: any): ()
+function M.avancar(segundos: any): ()
     player.seek(tonumber(segundos) or 0)
 end
 
-function reproduzir_biblioteca(id: string): ()
+function M.reproduzir_biblioteca(id: string): ()
     for _, arquivo in arquivos do
         if arquivo.id == id then
             M.tocar({
@@ -331,11 +333,11 @@ function reproduzir_biblioteca(id: string): ()
 end
 
 --- Um download HTTP concluído: a mesma chave da Biblioteca, o caminho.
-function assistir_arquivo(caminho: string, titulo: string): ()
+function M.assistir_arquivo(caminho: string, titulo: string): ()
     M.tocar({ key = caminho, title = titulo, fonte = caminho })
 end
 
-function assistir_torrent(id: string, arquivo: number, titulo: string): ()
+function M.assistir_torrent(id: string, arquivo: number, titulo: string): ()
     local res = torrents.stream_url(id, arquivo)
     if not res.ok then
         falhar(res.error)
@@ -357,7 +359,7 @@ function M.continuar(key: string): ()
     -- A porta do stream muda a cada execução: a URL gravada não vale mais.
     local id, arquivo = string.match(key, "^torrent:(%x+):(%d+)$")
     if id and arquivo then
-        assistir_torrent(id, tonumber(arquivo) or 0, entrada.title)
+        M.assistir_torrent(id, tonumber(arquivo) or 0, entrada.title)
     else
         M.tocar({
             key = key,
@@ -382,7 +384,7 @@ function M.limpar(): ()
     M.ao_mudar("")
 end
 
-function recarregar_biblioteca(): ()
+function M.recarregar_biblioteca(): ()
     M.carregar_biblioteca()
     toast({
         message = string.format(i18n.tr("%d vídeos na biblioteca"), #arquivos),

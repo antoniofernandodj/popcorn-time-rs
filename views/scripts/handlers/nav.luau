@@ -1,10 +1,10 @@
 --!strict
---!nolint FunctionUnused
 -- Abas, painéis e os comandos do controle remoto.
 
 local Ajustes = require("../models/ajustes")
 local CatalogoUI = require("catalogo")
 local FichaUI = require("ficha")
+local Stores = require("../stores")
 local Tela = require("../models/tela")
 
 local M = {}
@@ -33,43 +33,51 @@ function M.montar_abas(): ()
             )
         end
     end
-    ctx.abas = json.array(saida)
+    Stores.navegacao.set("abas", json.array(saida))
 end
 
 function M.semear(): ()
     local a = Ajustes.ler()
     M.montar_abas()
-    ctx.painel = ""
-    -- A tela inicial pode ter sido escondida depois de escolhida.
-    ctx.aba = if table.find(ABAS, a.tela_inicial)
-            and a[`aba_{a.tela_inicial}`]
-        then a.tela_inicial
-        else "filmes"
+    Stores.navegacao.set({
+        painel = "",
+        -- A tela inicial pode ter sido escondida depois de escolhida.
+        aba = if table.find(ABAS, a.tela_inicial)
+                and a[`aba_{a.tela_inicial}`]
+            then a.tela_inicial
+            else "filmes",
+    })
 end
 
-function ir_aba(aba: string): ()
-    ctx.painel = ""
+function M.ir_aba(aba: string): ()
+    Stores.navegacao.set("painel", "")
     FichaUI.fechar()
     CatalogoUI.trocar_aba(aba)
 end
 
-M.filtros = { aba = ir_aba }
+M.filtros = { aba = M.ir_aba }
 
-function abrir_painel(nome: string): ()
-    ctx.painel = if ctx.painel == nome then "" else nome
+function M.abrir_painel(nome: string): ()
+    Stores.navegacao.set(
+        "painel",
+        if Stores.navegacao.painel == nome then "" else nome
+    )
 end
 
-function fechar_painel(): ()
-    ctx.painel = ""
+function M.fechar_painel(): ()
+    Stores.navegacao.set("painel", "")
 end
 
 --- Fecha o que estiver por cima, um de cada vez. `false` se não havia nada.
-function voltar(): boolean
-    if ctx.painel == "atalhos" or ctx.painel == "sobre" then
-        ctx.painel = "ajustes"
-    elseif ctx.painel ~= "" then
-        ctx.painel = ""
-    elseif ctx.show_ficha then
+function M.voltar(): boolean
+    if
+        Stores.navegacao.painel == "atalhos"
+        or Stores.navegacao.painel == "sobre"
+    then
+        Stores.navegacao.set("painel", "ajustes")
+    elseif Stores.navegacao.painel ~= "" then
+        Stores.navegacao.set("painel", "")
+    elseif Stores.ficha.aberta then
         FichaUI.fechar()
     else
         return CatalogoUI.fechar_busca()
@@ -79,37 +87,37 @@ end
 
 local REMOTO: { [string]: () -> ...any } = {
     movieslist = function(): ()
-        ir_aba("filmes")
+        M.ir_aba("filmes")
     end,
     showslist = function(): ()
-        ir_aba("series")
+        M.ir_aba("series")
     end,
     animelist = function(): ()
-        ir_aba("anime")
+        M.ir_aba("anime")
     end,
     showfavourites = function(): ()
-        ir_aba("favoritos")
+        M.ir_aba("favoritos")
     end,
     showwatched = function(): ()
-        ir_aba("assistidos")
+        M.ir_aba("assistidos")
     end,
     showsettings = function(): ()
-        ctx.painel = "ajustes"
+        Stores.navegacao.set("painel", "ajustes")
     end,
-    back = voltar,
+    back = function(): ()
+        M.voltar()
+    end,
     togglefavourite = function(): ()
-        if ctx.show_ficha then
+        if Stores.ficha.aberta then
             FichaUI.favorito()
         end
     end,
     togglewatched = function(): ()
-        if ctx.show_ficha then
+        if Stores.ficha.aberta then
             FichaUI.assistido()
         end
     end,
 }
-
-M.voltar = voltar
 
 function M.atender_remoto(): ()
     for _, evento in json.decode(remoto.events()) do

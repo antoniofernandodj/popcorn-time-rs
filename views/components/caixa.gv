@@ -1,5 +1,5 @@
 // A caixa de marcar das configurações.
-component {
+component(scope = parent) {
   props {
     campo: string
     rotulo: string

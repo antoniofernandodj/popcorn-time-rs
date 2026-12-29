@@ -1,8 +1,38 @@
-type Cartao from "scripts/models/tela.luau"
-
 component {
-  props {
-    grade: {Cartao}
+  viewmodel {
+    --!strict
+    local CatalogoUI = require("scripts/handlers/catalogo")
+    local FichaUI = require("scripts/handlers/ficha")
+    local Stores = require("scripts/stores")
+
+    return {
+      store = Stores.grade,
+      computed = {
+        mostrar_nota = function(_vm): boolean
+          return Stores.ajustes.mostrar_nota
+        end,
+        favorito_sempre = function(_vm): boolean
+          return Stores.ajustes.favorito_sempre
+        end,
+      },
+      commands = {
+        abrir_ficha = function(_vm, uid: string)
+          FichaUI.abrir_da_grade(uid)
+        end,
+        alternar_favorito = function(_vm, uid: string)
+          CatalogoUI.alternar_favorito(uid)
+        end,
+        alternar_assistido = function(_vm, uid: string)
+          CatalogoUI.alternar_assistido(uid)
+        end,
+        carregar_mais = function(_vm)
+          CatalogoUI.carregar_mais()
+        end,
+        tentar_de_novo = function(_vm)
+          CatalogoUI.tentar_de_novo()
+        end,
+      },
+    }
   }
 
   resources {
@@ -16,7 +46,7 @@ component {
 
   // A primeira página não rola: sem o `scrollable`, a lista nova sempre abre no
   // topo.
-  if @grade_carregando && len(@grade) == 0 {
+  if @carregando && len(@cartoes) == 0 {
     container(class = grade_rolagem) {
       column(class = grade) {
         flow(
@@ -35,7 +65,7 @@ component {
     scrollable(
       class = grade_rolagem,
       on_end = carregar_mais(),
-      :has_more = @grade_mais && !@grade_carregando && @grade_erro == "",
+      :has_more = @mais && !@carregando && @erro == "",
     ) {
       column(class = grade) {
         // Os esqueletos têm o tamanho das capas, que entram no lugar deles.
@@ -44,15 +74,15 @@ component {
           row_spacing = 19,
           virtualize = @capa_cartao,
           item_width = @capa_l,
-          if = len(@grade) > 0,
+          if = len(@cartoes) > 0,
         ) {
-          each @grade as item (key = uid) {
+          each @cartoes as item (key = uid) {
             Capa(
               item = @item,
               largura = @capa_l,
               altura = @capa_a,
-              nota = @cfg_mostrar_nota,
-              coracao = @cfg_favorito_sempre,
+              nota = @mostrar_nota,
+              coracao = @favorito_sempre,
             )
           }
           each @esqueletos as e (key = id) {
@@ -60,16 +90,19 @@ component {
           }
         }
 
-        if @grade_erro != "" {
-          column(class = mensagem, :class.mensagem--rodape = len(@grade) > 0) {
-            text(@grade_erro, class = mensagem_dica)
+        if @erro != "" {
+          column(
+            class = mensagem,
+            :class.mensagem--rodape = len(@cartoes) > 0,
+          ) {
+            text(@erro, class = mensagem_dica)
             button(
               t("ui.tentar_de_novo"),
               class = botao,
               on_click = tentar_de_novo(),
             )
           }
-        } else if len(@grade) == 0 {
+        } else if len(@cartoes) == 0 {
           column(class = mensagem) {
             text(t("ui.nada_por_aqui"), class = mensagem_texto)
           }

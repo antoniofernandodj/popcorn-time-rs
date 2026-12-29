@@ -1,4 +1,17 @@
 component {
+  viewmodel {
+    --!strict
+    local Nav = require("scripts/handlers/nav")
+
+    return {
+      commands = {
+        voltar = function(_vm)
+          Nav.voltar()
+        end,
+      },
+    }
+  }
+
   stack(class = preenche) {
     scrollable(class = preenche) {
       column(class = pagina) {

@@ -3,6 +3,22 @@
 type OpcaoDeFaixa from "../scripts/models/tela.luau"
 
 component {
+  viewmodel {
+    --!strict
+    local Escolhas = require("../scripts/handlers/escolhas")
+
+    return {
+      -- O menu desta instância.
+      state = { aberto = false },
+      commands = {
+        escolher = function(vm: ComponentsFaixaVm, valor: string)
+          vm.aberto = false
+          Escolhas.escolher(vm.props.campo, valor)
+        end,
+      },
+    }
+  }
+
   props {
     rotulo: string
     campo: string
@@ -15,7 +31,7 @@ component {
   }
 
   popover(
-    :value = "menu_{campo}",
+    ::value = @aberto,
     placement = top,
     align = end,
     panel_width = 280,
@@ -32,6 +48,6 @@ component {
         class = marca_svg,
       )
     }
-    Opcoes(campo = @campo, opcoes = @opcoes, valor = @valor)
+    Opcoes(opcoes = @opcoes, valor = @valor)
   }
 }

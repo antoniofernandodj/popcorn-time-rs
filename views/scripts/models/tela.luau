@@ -12,6 +12,10 @@ export type OpcaoDeFaixa = { label: string, value: string, curto: string }
 --- `value` é para o menu do celular.
 export type Aba = { id: string, value: string, label: string }
 
+--- O que uma barra de progresso já encheu e o que falta: os dois somam 100, e
+--- são inteiros porque viram o peso de uma largura.
+export type Barra = { feito: number, falta: number }
+
 --- Um título da grade.
 export type Cartao = {
     uid: string,
@@ -26,8 +30,9 @@ export type Cartao = {
     dica_favorito: string,
     dica_assistido: string,
     escuro: boolean,
-    -- A chave do contexto que a barra de progresso lê, ou vazio.
-    barra: string,
+    -- Na lista "Em andamento", quanto já foi visto, de 0 a 100.
+    andamento: boolean,
+    barra: Barra,
 }
 
 export type Episodio = {
@@ -92,11 +97,19 @@ export type TorrentDaTela = {
     detail: string,
     path: string,
     progress: number,
+    barra: Barra,
     pending: boolean,
     paused: boolean,
     finished: boolean,
     videos: { VideoDoTorrent },
-    barra: string,
 }
 
-return {}
+local M = {}
+
+--- A barra de um valor de 0 a 100.
+function M.barra(valor: number): Barra
+    local feito = math.clamp(math.floor(valor), 0, 100)
+    return { feito = feito, falta = 100 - feito }
+end
+
+return M

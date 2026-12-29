@@ -2,7 +2,7 @@
 
 type FichaDaTela from "../scripts/models/tela.luau"
 
-component {
+component(scope = parent) {
   props {
     ficha: FichaDaTela
   }

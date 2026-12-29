@@ -3,6 +3,22 @@
 type Opcao from "../scripts/models/tela.luau"
 
 component {
+  viewmodel {
+    --!strict
+    local Escolhas = require("../scripts/handlers/escolhas")
+
+    return {
+      -- O menu desta instância.
+      state = { aberto = false },
+      commands = {
+        escolher = function(vm: ComponentsEscolhaVm, valor: string)
+          vm.aberto = false
+          Escolhas.escolher(vm.props.campo, valor)
+        end,
+      },
+    }
+  }
+
   props {
     campo: string
     opcoes: {Opcao}
@@ -15,7 +31,7 @@ component {
   }
 
   popover(
-    :value = "menu_{campo}",
+    ::value = @aberto,
     panel_width = anchor,
     offset = 0,
     width = @largura,
@@ -31,6 +47,6 @@ component {
         class = caixa_rotulo,
       )
     }
-    Opcoes(campo = @campo, opcoes = @opcoes, valor = @valor)
+    Opcoes(opcoes = @opcoes, valor = @valor)
   }
 }

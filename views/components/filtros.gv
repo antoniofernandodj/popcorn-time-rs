@@ -6,25 +6,32 @@ component {
     --!strict
     local ApiServers = require("../scripts/models/api_servers")
     local Popcorn = require("../scripts/models/popcorn")
+    local Stores = require("../scripts/stores")
     local Tela = require("../scripts/models/tela")
 
     type DaAba = { aba: string, lista: { Tela.Opcao } }
 
     return {
-      state = {},
+      store = Stores.of(Stores.navegacao, Stores.filtros, Stores.opcoes),
       computed = {
         -- Enquanto os da aba nova não chegam, os da anterior não servem. É um
         -- booleano porque uma tabela seria "outra" a cada passada do motor.
-        chegaram = function(vm: ViewModel): boolean
+        chegaram = function(vm: ComponentsFiltrosVm): boolean
           local dados = vm.da_aba.data
-          return dados ~= nil and dados.aba == vm.props.aba
+          return dados ~= nil and dados.aba == vm.aba
+        end,
+        contagem = function(_vm): string
+          return Stores.grade.contagem
         end,
       },
       queries = {
         da_aba = {
           keys = { "aba", "idioma" },
-          run = function(vm: ViewModel, signal: AbortController): DaAba
-            local aba = vm.props.aba
+          run = function(
+            vm: ComponentsFiltrosVm,
+            signal: AbortController
+          ): DaAba
+            local aba = vm.aba
             local corpo = "{}"
             if aba == "filmes" or aba == "series" then
               local res =
@@ -42,7 +49,6 @@ component {
   }
 
   props {
-    aba: string
     idioma: string
   }
 
@@ -61,7 +67,7 @@ component {
         campo = genero,
         :opcoes = @chegaram ? @da_aba.data.lista : @sem_generos,
         valor = @genero,
-        extra = @grade_contagem, if = @aba != "anime",
+        extra = @contagem, if = @aba != "anime",
       )
       Filtro(
         :rotulo = t("ui.filtrar_por"),

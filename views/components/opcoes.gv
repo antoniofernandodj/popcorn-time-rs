@@ -1,10 +1,10 @@
-// A lista de um menu suspenso. `campo` diz ao script o que foi escolhido.
+// A lista de um menu suspenso. O `escolher` é de quem a usa, que fecha o menu
+// e diz ao script o que foi escolhido.
 
 type Opcao from "../scripts/models/tela.luau"
 
-component {
+component(scope = parent) {
   props {
-    campo: string
     opcoes: {Opcao}
     valor: string
   }
@@ -15,7 +15,7 @@ component {
         each @opcoes as o {
           container(
             class = menu_opcao, :class.menu_opcao--on = @o.value == @valor,
-            on_press = escolher(@campo, @o.value),
+            on_press = escolher(@o.value),
           ) {
             text(
               @o.label,

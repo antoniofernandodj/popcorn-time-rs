@@ -1,16 +1,57 @@
-type AlvoDaTela from "scripts/models/tela.luau"
-type Episodio from "scripts/models/tela.luau"
-type FichaDaTela from "scripts/models/tela.luau"
-type VersaoDaTela from "scripts/models/tela.luau"
-type Temporada from "scripts/models/ficha.luau"
-
 component {
-  props {
-    ficha: FichaDaTela
-    alvo: AlvoDaTela
-    temporadas: {Temporada}
-    episodios: {Episodio}
-    versoes: {VersaoDaTela}
+  viewmodel {
+    --!strict
+    local FichaUI = require("scripts/handlers/ficha")
+    local Stores = require("scripts/stores")
+
+    return {
+      store = Stores.of(Stores.ficha, Stores.opcoes),
+      computed = {
+        transparencia = function(_vm): string
+          return Stores.ajustes.transparencia
+        end,
+        -- O OpenSubtitles só responde com uma chave.
+        procura_legendas = function(_vm): boolean
+          return Stores.ajustes.os_chave ~= ""
+        end,
+      },
+      commands = {
+        segurar_clique = function(_vm) end,
+        fechar = function(_vm)
+          FichaUI.fechar()
+        end,
+        assistir = function(_vm)
+          FichaUI.assistir()
+        end,
+        baixar = function(_vm)
+          FichaUI.baixar_escolhido()
+        end,
+        favoritar = function(_vm)
+          FichaUI.favorito()
+        end,
+        marcar_assistido = function(_vm)
+          FichaUI.assistido()
+        end,
+        buscar_legendas = function(_vm)
+          FichaUI.buscar_legendas()
+        end,
+        episodio_assistido = function(_vm, id: string)
+          FichaUI.episodio_assistido(id)
+        end,
+        set_temporada = function(_vm, id: string)
+          FichaUI.set_temporada(id)
+        end,
+        set_episodio = function(_vm, id: string)
+          FichaUI.set_episodio(id)
+        end,
+        set_versao = function(_vm, id: string)
+          FichaUI.set_versao(id)
+        end,
+        abrir_site = function(_vm, url: string)
+          FichaUI.abrir_site(url)
+        end,
+      },
+    }
   }
 
   resources {
@@ -33,7 +74,7 @@ component {
         if = @ficha.fundo != "",
       )
     }
-    container(class = "ficha_veu veu--{cfg_transparencia}")
+    container(class = "ficha_veu veu--{transparencia}")
 
     // Estreita, em pé ou com pouca altura: as colunas não cabem lado a lado.
     if @media.is("compacto") || @media.portrait || @media.height < 500 {
@@ -58,8 +99,8 @@ component {
             }
           }
 
-          spinner(size = 28, if = @ficha_carregando)
-          text(@ficha_erro, class = ficha_erro, if = @ficha_erro != "")
+          spinner(size = 28, if = @carregando)
+          text(@erro, class = ficha_erro, if = @erro != "")
           text(@alvo.retomar, class = retomar, if = @alvo.retomar != "")
 
           row(class = acoes) {
@@ -76,7 +117,11 @@ component {
           }
 
           row(class = acoes) {
-            Assistir(players = @players, player = @player_usar, if = @alvo.tem)
+            Assistir(
+              players = @op_player,
+              player = @player_usar,
+              if = @alvo.tem,
+            )
             button(
               t("ui.assistir_trailer"),
               class = botao,
@@ -148,8 +193,8 @@ component {
 
           column(class = episodios) {
             text(t("ui.episodios"), class = coluna_titulo)
-            spinner(size = 28, if = @ficha_carregando)
-            text(@ficha_erro, class = ficha_erro, if = @ficha_erro != "")
+            spinner(size = 28, if = @carregando)
+            text(@erro, class = ficha_erro, if = @erro != "")
             scrollable(class = preenche) {
               column(class = vao, virtualize = 34) {
                 each @episodios as e (key = id) {
@@ -211,7 +256,7 @@ component {
                   class = botao_svg,
                 )
               }
-              Assistir(players = @players, player = @player_usar)
+              Assistir(players = @op_player, player = @player_usar)
             }
           }
         }
@@ -220,7 +265,7 @@ component {
       container(
         class = fechar,
         anchor = top-right,
-        on_press = fechar_ficha(),
+        on_press = fechar(),
       ) {
         svg(
           source = "views/assets/icones/fechar.svg",

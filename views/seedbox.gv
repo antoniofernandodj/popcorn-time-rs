@@ -1,22 +1,56 @@
-type TorrentDaTela from "scripts/models/tela.luau"
-
 component {
-  props {
-    torrents: {TorrentDaTela}
+  viewmodel {
+    --!strict
+    local Reproducao = require("scripts/handlers/reproducao")
+    local Stores = require("scripts/stores")
+    local TorrentsUI = require("scripts/handlers/torrents")
+
+    return {
+      store = Stores.seedbox,
+      commands = {
+        pausar_torrent = function(_vm, id: string)
+          TorrentsUI.pausar_torrent(id)
+        end,
+        retomar_torrent = function(_vm, id: string)
+          TorrentsUI.retomar_torrent(id)
+        end,
+        remover_torrent = function(_vm, id: string)
+          TorrentsUI.remover_torrent(id)
+        end,
+        pausar_todos = function(_vm)
+          TorrentsUI.pausar_todos()
+        end,
+        retomar_todos = function(_vm)
+          TorrentsUI.retomar_todos()
+        end,
+        assistir_arquivo = function(_vm, caminho: string, titulo: string)
+          Reproducao.assistir_arquivo(caminho, titulo)
+        end,
+        assistir_torrent = function(
+          _vm,
+          id: string,
+          arquivo: number,
+          titulo: string
+        )
+          Reproducao.assistir_torrent(id, arquivo, titulo)
+        end,
+      },
+    }
   }
 
   resources {
+    link(rel = import, href = "components/barra.gv", as = Barra)
     link(rel = import, href = "components/icone.gv", as = Icone)
   }
 
   column(class = mensagem, if = len(@torrents) == 0) {
     text(t("ui.a_lista_de_downloads_esta_vazia"), class = mensagem_texto)
-    text(@torrent_status, class = mensagem_dica)
+    text(@status, class = mensagem_dica)
   }
 
   column(class = painel, else) {
     row(class = painel_topo) {
-      text(@torrent_status, class = linha_info)
+      text(@status, class = linha_info)
       Icone(nome = tocar, :dica = t("ui.retomar_todos"), acao = retomar_todos())
       Icone(nome = pausar, :dica = t("ui.pausar_todos"), acao = pausar_todos())
     }
@@ -60,7 +94,7 @@ component {
             text(@item.error, class = linha_erro, if = @item.error != "")
 
             if !@item.pending {
-              progressbar(:value = "{item.barra}", max = 100, height = 4)
+              Barra(barra = @item.barra, altura = 4)
               text("{item.progress}%  •  {item.detail}", class = linha_info)
             }
 

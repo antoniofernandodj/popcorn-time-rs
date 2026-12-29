@@ -1,5 +1,4 @@
 --!strict
---!nolint FunctionUnused
 -- O Seedbox (torrents e downloads em andamento) e a coleção de torrents. O Rust
 -- é a fonte da verdade; aqui só se lê e se pede.
 
@@ -7,9 +6,10 @@ local Ajustes = require("../models/ajustes")
 local Archive = require("../models/archive")
 local Colecao = require("../models/colecao")
 local Item = require("../models/item")
+local Tela = require("../models/tela")
 local FichaUI = require("ficha")
 local Reproducao = require("reproducao")
-local Tela = require("../models/tela")
+local Stores = require("../stores")
 
 local M = {}
 
@@ -39,7 +39,7 @@ local function avisar(res: CommandResult, sucesso: string?): boolean
 end
 
 local function publicar_colecao(): ()
-    ctx.colecao = json.array(guardados)
+    Stores.colecao.set("guardados", json.array(guardados))
 end
 
 local function gib(bytes: number): string
@@ -48,19 +48,21 @@ end
 
 local function publicar_trafego(): ()
     local down, up = antes.down + agora.down, antes.up + agora.up
-    ctx.trafego = `{gib(down)} ↓   {gib(up)} ↑`
-    ctx.taxa = if down > 0 then string.format("%.2f", up / down) else "0.00"
+    Stores.sistema.set({
+        trafego = `{gib(down)} ↓   {gib(up)} ↑`,
+        taxa = if down > 0 then string.format("%.2f", up / down) else "0.00",
+    })
 end
 
 function M.semear(): ()
-    ctx.torrents = json.array({} :: { Tela.TorrentDaTela })
-    ctx.torrent_source = ""
-    ctx.torrent_status = i18n.tr("Iniciando o motor…")
-    ctx.colecao_tipo = "filmes"
+    Stores.seedbox.reset()
+    Stores.seedbox.set("status", i18n.tr("Iniciando o motor…"))
     achados = {}
-    ctx.achados = json.array(achados)
-    ctx.achados_buscando = false
-    ctx.achados_aviso = i18n.tr("Procure algo ou abra um .torrent / magnet…")
+    Stores.colecao.reset()
+    Stores.colecao.set(
+        "aviso",
+        i18n.tr("Procure algo ou abra um .torrent / magnet…")
+    )
     guardados = Colecao.ler()
     publicar_colecao()
     local salvo = storage.get("trafego")
@@ -90,11 +92,9 @@ function M.sincronizar(): ()
     ultimo = bruto
     local dados = json.decode(bruto)
     local prontos, pendentes = 0, 0
-    for i, item in dados.items do
+    for _, item in dados.items do
         json.array(item.videos)
-        -- O `progressbar` lê uma chave do contexto, não um campo do item.
-        item.barra = `barra_download_{i}`
-        ctx[item.barra] = item.progress
+        item.barra = Tela.barra(item.progress)
         if table.find(ESTADOS, item.state) then
             item.state = i18n.tr(item.state)
         end
@@ -111,14 +111,16 @@ function M.sincronizar(): ()
         situacao = nova
         Reproducao.carregar_biblioteca()
     end
-    ctx.torrents = json.array(dados.items)
-    ctx.torrent_status = if dados.error ~= ""
-        then dados.error
-        elseif not dados.ready then i18n.tr("Iniciando o motor…")
-        else i18n.tr(
-            "Com o app aberto, os torrents baixados são compartilhados "
-                .. "com outros peers."
-        )
+    Stores.seedbox.set({
+        torrents = json.array(dados.items),
+        status = if dados.error ~= ""
+            then dados.error
+            elseif not dados.ready then i18n.tr("Iniciando o motor…")
+            else i18n.tr(
+                "Com o app aberto, os torrents baixados são compartilhados "
+                    .. "com outros peers."
+            ),
+    })
 
     if dados.down ~= agora.down or dados.up ~= agora.up then
         agora = { down = dados.down, up = dados.up }
@@ -160,7 +162,7 @@ local function baixar_do_archive(id: string): boolean
     if #ficha.alvos == 1 then
         FichaUI.baixar(ficha, versao)
     else
-        ctx.painel = ""
+        Stores.navegacao.set("painel", "")
         FichaUI.abrir(Item.novo(ficha :: any))
     end
     return true
@@ -180,7 +182,7 @@ local function adicionar(fonte: string): boolean
         return false
     end
     if Ajustes.ler().abrir_seedbox then
-        ctx.painel = "seedbox"
+        Stores.navegacao.set("painel", "seedbox")
     end
     M.sincronizar()
     return true
@@ -193,41 +195,43 @@ local function guardar(fonte: string, nome: string?): ()
 end
 
 --- Um magnet, URL ou caminho baixa; qualquer outro texto é uma busca.
-function procurar_torrents(): ()
-    local texto = string.match(ctx.torrent_source, "^%s*(.-)%s*$") or ""
+function M.procurar_torrents(): ()
+    local texto = string.match(Stores.colecao.fonte, "^%s*(.-)%s*$") or ""
     if texto == "" then
         return
     end
     if Colecao.valida(texto) then
         if adicionar(texto) then
-            ctx.torrent_source = ""
+            Stores.colecao.set("fonte", "")
         end
         return
     end
-    ctx.achados_buscando = true
+    Stores.colecao.set("buscando", true)
     local res = fetch(
-        Archive.url_torrents(texto, ctx.colecao_tipo),
+        Archive.url_torrents(texto, Stores.colecao.tipo),
         { timeout = 30000, max_redirects = 3 }
     )
-    ctx.achados_buscando = false
+    Stores.colecao.set("buscando", false)
     achados = (if res.ok then Archive.ler_torrents(res.body) else nil) or {}
-    ctx.achados = json.array(achados)
-    ctx.achados_aviso = if res.ok
-        then i18n.tr("Nenhum resultado…")
-        else i18n.tr("Não consegui falar com o Internet Archive.")
+    Stores.colecao.set({
+        achados = json.array(achados),
+        aviso = if res.ok
+            then i18n.tr("Nenhum resultado…")
+            else i18n.tr("Não consegui falar com o Internet Archive."),
+    })
 end
 
 M.filtros = {
     colecao_tipo = function(valor: string): ()
-        ctx.colecao_tipo = valor
-        if not Colecao.valida(ctx.torrent_source) then
-            after(0, procurar_torrents)
+        Stores.colecao.set("tipo", valor)
+        if not Colecao.valida(Stores.colecao.fonte) then
+            after(0, M.procurar_torrents)
         end
     end,
 }
 
-function guardar_torrent(): ()
-    local fonte = string.match(ctx.torrent_source, "^%s*(.-)%s*$") or ""
+function M.guardar_torrent(): ()
+    local fonte = string.match(Stores.colecao.fonte, "^%s*(.-)%s*$") or ""
     if not Colecao.valida(fonte) then
         toast({
             message = i18n.tr(
@@ -238,10 +242,10 @@ function guardar_torrent(): ()
         return
     end
     guardar(fonte)
-    ctx.torrent_source = ""
+    Stores.colecao.set("fonte", "")
 end
 
-function escolher_torrent(): ()
+function M.escolher_torrent(): ()
     local caminho = open_file({
         title = i18n.tr("Escolha o .torrent"),
         filters = { { name = "Torrent", extensions = { "torrent" } } },
@@ -249,14 +253,14 @@ function escolher_torrent(): ()
     if not caminho then
         return
     end
-    if ctx.painel ~= "colecao" then
+    if Stores.navegacao.painel ~= "colecao" then
         adicionar(caminho)
         return
     end
     -- Uma cópia: o original pode sair da pasta de onde veio.
     local bytes = read_file(caminho)
     local nome = Colecao.nome(caminho)
-    local copia = `{ctx.__data_dir}/colecao/{string.gsub(
+    local copia = `{biblioteca.folders().data}/colecao/{string.gsub(
         nome,
         "[^%w%-%._ ]",
         "_"
@@ -271,7 +275,7 @@ function escolher_torrent(): ()
     end
 end
 
-function guardar_achado(id: string): ()
+function M.guardar_achado(id: string): ()
     for _, a in achados do
         if a.id == id then
             guardar(a.id, a.title)
@@ -283,11 +287,11 @@ function guardar_achado(id: string): ()
     end
 end
 
-function abrir_guardado(id: string): ()
+function M.abrir_guardado(id: string): ()
     adicionar(id)
 end
 
-function renomear_guardado(id: string): ()
+function M.renomear_guardado(id: string): ()
     for _, g in guardados do
         if g.id == id then
             local nome = prompt({ title = i18n.tr("Renomear"), value = g.nome })
@@ -301,24 +305,24 @@ function renomear_guardado(id: string): ()
     end
 end
 
-function remover_guardado(id: string): ()
+function M.remover_guardado(id: string): ()
     guardados = Colecao.remover(guardados, id)
     Colecao.gravar(guardados)
     publicar_colecao()
 end
 
-function pausar_torrent(id: string): ()
+function M.pausar_torrent(id: string): ()
     avisar(motor(id).pause(id))
     M.sincronizar()
 end
 
-function retomar_torrent(id: string): ()
+function M.retomar_torrent(id: string): ()
     avisar(motor(id).resume(id))
     M.sincronizar()
 end
 
 local function em_todos(acao: string): ()
-    for _, item in ctx.torrents do
+    for _, item in Stores.seedbox.torrents do
         if not item.pending and not item.finished then
             motor(item.id)[acao](item.id)
         end
@@ -326,16 +330,16 @@ local function em_todos(acao: string): ()
     M.sincronizar()
 end
 
-function pausar_todos(): ()
+function M.pausar_todos(): ()
     em_todos("pause")
 end
 
-function retomar_todos(): ()
+function M.retomar_todos(): ()
     em_todos("resume")
 end
 
 --- Tira da lista; o destino dos arquivos é o que está em Configurações.
-function remover_torrent(id: string): ()
+function M.remover_torrent(id: string): ()
     local modo = Ajustes.ler().apagar_ao_remover
     local apagar = modo == "sempre"
     if modo == "perguntar" and not string.match(id, "^pendente%-") then

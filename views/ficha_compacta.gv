@@ -1,5 +1,5 @@
 // A ficha numa coluna só: tudo rola, menos o que toca o título, que fica
-// embaixo, ao alcance do polegar.
+// embaixo, ao alcance do polegar. Os comandos são os da `Ficha`.
 
 type AlvoDaTela from "scripts/models/tela.luau"
 type Episodio from "scripts/models/tela.luau"
@@ -7,7 +7,7 @@ type FichaDaTela from "scripts/models/tela.luau"
 type VersaoDaTela from "scripts/models/tela.luau"
 type Temporada from "scripts/models/ficha.luau"
 
-component {
+component(scope = parent) {
   props {
     ficha: FichaDaTela
     alvo: AlvoDaTela
@@ -29,7 +29,7 @@ component {
   column(class = compacta) {
     row(class = compacta_topo) {
       text(@ficha.title, class = compacta_titulo)
-      Icone(nome = fechar, lado = 18, acao = fechar_ficha())
+      Icone(nome = fechar, lado = 18, acao = fechar())
     }
 
     scrollable(class = preenche) {
@@ -48,8 +48,8 @@ component {
         }
 
         text(@ficha.overview, class = sinopse, if = @ficha.overview != "")
-        spinner(size = 28, if = @ficha_carregando)
-        text(@ficha_erro, class = ficha_erro, if = @ficha_erro != "")
+        spinner(size = 28, if = @carregando)
+        text(@erro, class = ficha_erro, if = @erro != "")
 
         if @ficha.serie {
           scrollable(
@@ -131,7 +131,7 @@ component {
         Legendas(alvo = @alvo)
       }
       flow(class = compacta_acoes, row_spacing = 10) {
-        Assistir(players = @players, player = @player_usar, if = @alvo.tem)
+        Assistir(players = @op_player, player = @player_usar, if = @alvo.tem)
         button(
           t("ui.baixar"),
           class = botao,

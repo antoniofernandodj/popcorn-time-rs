@@ -2,7 +2,7 @@
 
 type VersaoDaTela from "../scripts/models/tela.luau"
 
-component {
+component(scope = parent) {
   props {
     versoes: {VersaoDaTela}
   }

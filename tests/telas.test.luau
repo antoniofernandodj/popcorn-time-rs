@@ -2,26 +2,16 @@
 --!nolint FunctionUnused
 -- Handlers e telas, sem janela e sem rede.
 
-local function nova(): TestComponent
-    local tela = component("views/app.gv")
-    tela:call("init")
-    return tela
-end
+local Apoio = require("apoio")
+local Tela = require("models/tela")
 
---- Uma tela que já abre com estes títulos salvos em `lista`. O `storage` da
---- tela é o da VM dela, então quem grava é o `eval`.
+local nova, ler, gravar = Apoio.nova, Apoio.ler, Apoio.gravar
+local comando, escolher = Apoio.comando, Apoio.escolher
+local alternar, dentro = Apoio.alternar, Apoio.dentro
+
+--- Uma tela que já abre com estes títulos salvos em `lista`.
 local function com_salvos(lista: string, itens: { any }): TestComponent
-    local tela = component("views/app.gv")
-    tela:set("semente", json.array(itens))
-    tela:eval(`storage.set("{lista}", ctx.semente)`)
-    tela:call("init")
-    return tela
-end
-
---- O que uma expressão vale dentro da tela, como texto.
-local function dentro(tela: TestComponent, expressao: string): string?
-    tela:eval(`ctx.lido = tostring({expressao})`)
-    return tela:get("lido")
+    return nova({ salvos = { [lista] = json.array(itens) } })
 end
 
 function test_abas__cada_uma_abre_inteira()
@@ -34,8 +24,8 @@ function test_abas__cada_uma_abre_inteira()
         { "assistidos" },
         { "biblioteca" },
     }, function(aba: string)
-        tela:call("ir_aba", aba)
-        assert_eq(tela:get("aba"), aba)
+        comando(tela, "Janela", "ir_aba", aba)
+        assert_eq(ler(tela, "navegacao", "aba"), aba)
         assert_complete(tela)
     end)
 end
@@ -49,25 +39,25 @@ function test_paineis__cada_um_abre_inteiro()
         { "atalhos", "Atalhos de teclado" },
         { "sobre", "Popcorn Time Rs" },
     }, function(painel: string, texto: string)
-        tela:call("abrir_painel", painel)
-        assert_eq(tela:get("painel"), painel)
+        comando(tela, "Janela", "abrir_painel", painel)
+        assert_eq(ler(tela, "navegacao", "painel"), painel)
         assert_has_text(tela, texto)
         assert_complete(tela)
-        tela:call("fechar_painel")
+        gravar(tela, "navegacao", "painel", "")
     end)
 end
 
 --- O mesmo botão abre e fecha; Esc volta um nível por vez.
 function test_paineis__alternam_e_esc_volta()
     local tela = nova()
-    tela:call("abrir_painel", "seedbox")
-    tela:call("abrir_painel", "seedbox")
-    assert_eq(tela:get("painel"), "")
-    tela:call("abrir_painel", "atalhos")
-    tela:call("voltar")
-    assert_eq(tela:get("painel"), "ajustes")
-    tela:call("voltar")
-    assert_eq(tela:get("painel"), "")
+    comando(tela, "Janela", "abrir_painel", "seedbox")
+    comando(tela, "Janela", "abrir_painel", "seedbox")
+    assert_eq(ler(tela, "navegacao", "painel"), "")
+    comando(tela, "Janela", "abrir_painel", "atalhos")
+    comando(tela, "Janela", "voltar")
+    assert_eq(ler(tela, "navegacao", "painel"), "ajustes")
+    comando(tela, "Janela", "voltar")
+    assert_eq(ler(tela, "navegacao", "painel"), "")
 end
 
 --- O que o `on_back` diz ao motor: `true` se fechou algo.
@@ -81,14 +71,14 @@ end
 function test_voltar__do_android_fecha_e_depois_sai()
     local tela = nova()
     assert_eq(voltou(tela), false)
-    tela:call("abrir_busca")
-    tela:call("abrir_painel", "sobre")
+    comando(tela, "Janela", "abrir_busca")
+    comando(tela, "Janela", "abrir_painel", "sobre")
     assert_eq(voltou(tela), true)
-    assert_eq(tela:get("painel"), "ajustes")
+    assert_eq(ler(tela, "navegacao", "painel"), "ajustes")
     assert_eq(voltou(tela), true)
-    assert_eq(tela:get("painel"), "")
+    assert_eq(ler(tela, "navegacao", "painel"), "")
     assert_eq(voltou(tela), true)
-    assert_eq(tela:get("busca_aberta"), "false")
+    assert_eq(ler(tela, "filtros", "busca_aberta"), false)
     assert_eq(voltou(tela), false)
 end
 
@@ -96,10 +86,11 @@ end
 --- ela contasse como algo a fechar, ele nunca sairia do app.
 function test_voltar__a_busca_sempre_aberta_nao_prende()
     local tela = nova()
-    tela:call("alternar", "busca_aberta")
-    tela:eval('ctx.busca_aberta = true; ctx.query = "zorro"')
+    alternar(tela, "busca_aberta")
+    gravar(tela, "filtros", "busca_aberta", true)
+    gravar(tela, "filtros", "query", "zorro")
     assert_eq(voltou(tela), true)
-    assert_eq(tela:get("query"), "")
+    assert_eq(ler(tela, "filtros", "query"), "")
     assert_eq(voltou(tela), false)
 end
 
@@ -113,11 +104,10 @@ function test_marcacao__argumentos_entre_aspas()
         "escolher_pasta",
         "digitar",
         "alternar",
-        "escolher",
     }
     for _, arquivo in
         {
-            "app",
+            "janela",
             "ajustes",
             "catalogo",
             "colecao",
@@ -130,6 +120,8 @@ function test_marcacao__argumentos_entre_aspas()
     do
         local fonte = read_file(`views/{arquivo}.gv`)
         assert(fonte, arquivo)
+        -- Só o markup: no ViewModel, o argumento é o parâmetro do comando.
+        fonte = string.gsub(fonte, "\n  viewmodel {.-\n  }\n", "\n")
         for _, acao in acoes do
             for argumento in string.gmatch(fonte, `[^%w_]{acao}%(([^),]*)`) do
                 if not string.match(argumento, '^["@]') then
@@ -142,29 +134,50 @@ end
 
 function test_ajustes__caixa_e_menu_gravam()
     local tela = nova()
-    assert_eq(tela:get("cfg_mostrar_nota"), "true")
-    tela:call("alternar", "mostrar_nota")
-    assert_eq(tela:get("cfg_mostrar_nota"), "false")
-    tela:eval('escolher("tema", "claro")')
-    assert_eq(tela:get("cfg_tema"), "claro")
-    assert_eq(tela:get("menu_tema"), "false")
+    assert_eq(ler(tela, "ajustes", "mostrar_nota"), true)
+    alternar(tela, "mostrar_nota")
+    assert_eq(ler(tela, "ajustes", "mostrar_nota"), false)
+    escolher(tela, "tema", "claro")
+    assert_eq(ler(tela, "ajustes", "tema"), "claro")
     assert_eq(dentro(tela, 'storage.get("ajustes").mostrar_nota'), "false")
     assert_eq(dentro(tela, 'storage.get("ajustes").tema'), "claro")
+end
+
+--- O campo grava no store, e o comando dele leva o texto ao disco.
+function test_ajustes__campo_de_texto_grava()
+    local tela = nova()
+    comando(tela, "Janela", "abrir_painel", "ajustes")
+    gravar(tela, "ajustes", "os_usuario", "ana")
+    comando(tela, "Ajustes", "digitar", "os_usuario")
+    assert_eq(dentro(tela, 'storage.get("ajustes").os_usuario'), "ana")
+end
+
+--- Cada menu tem o seu estado: abrir um não abre os outros, e a escolha o
+--- fecha.
+function test_ajustes__o_menu_fecha_na_escolha()
+    local tela = nova()
+    comando(tela, "Janela", "abrir_painel", "ajustes")
+    local menu = tela:vm("Escolha")
+    menu:set("aberto", true)
+    assert_false(tela:vm("Escolha", 2):get("aberto"))
+    menu:call("escolher", "claro")
+    assert_false(tela:vm("Escolha"):get("aberto"))
+    assert_eq(ler(tela, "ajustes", "tema"), "claro")
 end
 
 --- Os três campos de API Server e a atualização automática são configurações.
 function test_ajustes__api_servers()
     local tela = nova()
-    tela:call("abrir_painel", "ajustes")
+    comando(tela, "Janela", "abrir_painel", "ajustes")
     assert_has_text(tela, "API Server(s)")
     assert_has_text(tela, "Movies API Server(s)")
     assert_has_text(tela, "Series API Server(s)")
     assert_has_text(tela, "Anime API Server(s)")
-    assert_eq(tela:get("cfg_api_auto_atualizar"), "false")
-    tela:call("alternar", "api_auto_atualizar")
-    assert_eq(tela:get("cfg_api_auto_atualizar"), "true")
+    assert_eq(ler(tela, "ajustes", "api_auto_atualizar"), false)
+    alternar(tela, "api_auto_atualizar")
+    assert_eq(ler(tela, "ajustes", "api_auto_atualizar"), true)
     assert_eq(dentro(tela, 'storage.get("ajustes").api_auto_atualizar'), "true")
-    assert_has(tela:get("cfg_api_filmes"), "fusme.link")
+    assert_has(ler(tela, "ajustes", "api_filmes"), "fusme.link")
 end
 
 --- A atualização automática põe primeiro o servidor que respondeu.
@@ -197,14 +210,14 @@ end
 function test_ajustes__esconde_a_aba()
     local tela = nova()
     assert_has_text(tela, "Anime")
-    tela:call("alternar", "aba_anime")
+    alternar(tela, "aba_anime")
     tela:eval('require("handlers/nav").montar_abas()')
     assert_no_text(tela, "Anime")
 end
 
 function test_ajustes__idioma_troca_a_tela()
     local tela = nova()
-    tela:eval('escolher("idioma", "en")')
+    escolher(tela, "idioma", "en")
     tela:call("init")
     assert_has_text(tela, "Movies")
     assert_no_text(tela, "Filmes")
@@ -213,24 +226,25 @@ end
 --- Com `tela_inicial` numa aba escondida, abre em Filmes.
 function test_ajustes__tela_inicial()
     local tela = nova()
-    tela:eval('escolher("tela_inicial", "favoritos")')
+    escolher(tela, "tela_inicial", "favoritos")
     tela:call("init")
-    assert_eq(tela:get("aba"), "favoritos")
-    tela:call("alternar", "aba_favoritos")
+    assert_eq(ler(tela, "navegacao", "aba"), "favoritos")
+    alternar(tela, "aba_favoritos")
     tela:call("init")
-    assert_eq(tela:get("aba"), "filmes")
+    assert_eq(ler(tela, "navegacao", "aba"), "filmes")
 end
 
 --- "Redefinir" pede confirmação; recusar não muda nada.
 function test_ajustes__restaurar_confirma()
     local tela = nova()
-    tela:call("alternar", "mostrar_nota")
-    tela:call("restaurar_ajustes")
+    comando(tela, "Janela", "abrir_painel", "ajustes")
+    alternar(tela, "mostrar_nota")
+    comando(tela, "Ajustes", "restaurar_ajustes")
     tela:answer(false)
-    assert_eq(tela:get("cfg_mostrar_nota"), "false")
-    tela:call("restaurar_ajustes")
+    assert_eq(ler(tela, "ajustes", "mostrar_nota"), false)
+    comando(tela, "Ajustes", "restaurar_ajustes")
     tela:answer(true)
-    assert_eq(tela:get("cfg_mostrar_nota"), "true")
+    assert_eq(ler(tela, "ajustes", "mostrar_nota"), true)
 end
 
 function test_favoritos__filtra_por_tipo()
@@ -250,11 +264,11 @@ function test_favoritos__filtra_por_tipo()
             tipo = "series",
         },
     })
-    tela:call("ir_aba", "favoritos")
+    comando(tela, "Janela", "ir_aba", "favoritos")
     tela:eval('require("handlers/catalogo").mostrar_local()')
     assert_has_text(tela, "Zorro")
     assert_has_text(tela, "Pioneiros")
-    tela:set("tipo", "series")
+    gravar(tela, "filtros", "tipo", "series")
     tela:eval('require("handlers/catalogo").mostrar_local()')
     assert_no_text(tela, "Zorro")
     assert_has_text(tela, "Pioneiros")
@@ -271,16 +285,16 @@ function test_ficha__abre_e_fecha()
             year = "1940",
         },
     })
-    tela:call("ir_aba", "favoritos")
+    comando(tela, "Janela", "ir_aba", "favoritos")
     tela:eval('require("handlers/catalogo").mostrar_local()')
-    tela:call("abrir", "ia:a")
-    assert_eq(tela:get("show_ficha"), "true")
-    assert_eq(tela:get("ficha_carregando"), "true")
+    comando(tela, "Catalogo", "abrir_ficha", "ia:a")
+    assert_eq(ler(tela, "ficha", "aberta"), true)
+    assert_eq(ler(tela, "ficha", "carregando"), true)
     assert_has_text(tela, "1940")
-    tela:call("segurar_clique")
-    assert_eq(tela:get("show_ficha"), "true")
-    tela:call("voltar")
-    assert_eq(tela:get("show_ficha"), "false")
+    comando(tela, "Ficha", "segurar_clique")
+    assert_eq(ler(tela, "ficha", "aberta"), true)
+    comando(tela, "Janela", "voltar")
+    assert_eq(ler(tela, "ficha", "aberta"), false)
 end
 
 function test_ficha__favorito_entra_e_sai_da_lista()
@@ -293,18 +307,27 @@ function test_ficha__favorito_entra_e_sai_da_lista()
             assistido = true,
         },
     })
-    tela:call("ir_aba", "assistidos")
+    comando(tela, "Janela", "ir_aba", "assistidos")
     tela:eval('require("handlers/catalogo").mostrar_local()')
-    tela:call("alternar_favorito", "ia:a")
+    comando(tela, "Catalogo", "alternar_favorito", "ia:a")
     assert_eq(dentro(tela, 'storage.get("favoritos")[1].uid'), "ia:a")
-    tela:call("alternar_favorito", "ia:a")
+    comando(tela, "Catalogo", "alternar_favorito", "ia:a")
     assert_eq(dentro(tela, '#storage.get("favoritos")'), "0")
+end
+
+--- O peso da parte cheia da primeira barra de progresso à vista.
+local function progresso(tela: TestComponent): string
+    local feito = tela:find({ class = "feito" })
+    assert(feito, "a parte cheia da barra")
+    return feito.style.width
 end
 
 function test_seedbox__torrent_em_andamento()
     local tela = nova()
-    tela:call("abrir_painel", "seedbox")
-    tela:set(
+    comando(tela, "Janela", "abrir_painel", "seedbox")
+    gravar(
+        tela,
+        "seedbox",
         "torrents",
         json.array({
             {
@@ -314,7 +337,7 @@ function test_seedbox__torrent_em_andamento()
                 state = "baixando",
                 error = "",
                 progress = 12.5,
-                barra = "b1",
+                barra = Tela.barra(12.5),
                 paused = false,
                 finished = false,
                 path = "",
@@ -330,11 +353,27 @@ function test_seedbox__torrent_em_andamento()
             },
         })
     )
-    tela:set("b1", 12.5)
     assert_has_text(tela, "Filme")
     assert_has_text(tela, "baixando")
+    assert_eq(progresso(tela), "fill 12")
+    -- O laço de um segundo troca a lista, e a barra acompanha.
+    local lista = ler(tela, "seedbox", "torrents")
+    lista[1].barra = Tela.barra(40)
+    gravar(tela, "seedbox", "torrents", json.array(lista))
+    assert_eq(progresso(tela), "fill 40")
     assert_has_button(tela, "Assistir")
     assert_complete(tela)
+end
+
+--- O `progressbar` lê uma chave: com o valor no lugar do nome, fica vazio e
+--- nada acusa.
+function test_barra_do_player__le_o_progresso()
+    local tela = nova()
+    gravar(tela, "reproducao", "tocando", true)
+    gravar(tela, "reproducao", "progresso", 30)
+    local barra = tela:find({ kind = "progressbar" })
+    assert(barra, "progressbar")
+    assert_eq(tela:get(barra.attrs.value_var), "30")
 end
 
 --- O índice do vídeo sai da lista do Seedbox e chega como número ao motor.
@@ -348,8 +387,10 @@ function test_seedbox__assiste_o_video_do_pacote()
             end,
         }
     ]])
-    tela:call("abrir_painel", "seedbox")
-    tela:set(
+    comando(tela, "Janela", "abrir_painel", "seedbox")
+    gravar(
+        tela,
+        "seedbox",
         "torrents",
         json.array({
             {
@@ -359,7 +400,6 @@ function test_seedbox__assiste_o_video_do_pacote()
                 state = "baixando",
                 error = "",
                 progress = 0,
-                barra = "b1",
                 paused = false,
                 finished = false,
                 path = "",
@@ -372,23 +412,29 @@ function test_seedbox__assiste_o_video_do_pacote()
     )
     local botao = tela:find({ kind = "button", text = "Assistir" })
     assert(botao)
-    -- `Seedbox@…::assistir_torrent([…])`: a ação sem o componente de onde saiu.
-    local acao = string.match(botao.attrs.on_click, "::(.+)$")
-    assert(acao)
-    tela:call(acao)
+    -- `Seedbox@…::assistir_torrent([…])`: o comando e os argumentos dele.
+    local acao, argumentos =
+        string.match(botao.attrs.on_click, "::([%w_]+)%((.+)%)$")
+    assert(acao and argumentos, botao.attrs.on_click)
+    comando(tela, "Seedbox", acao, table.unpack(json.decode(argumentos)))
     assert_eq(tela:get("pedido"), "h 3 number")
 end
 
 function test_colecao__guarda_e_remove()
     local tela = nova()
-    tela:call("abrir_painel", "colecao")
-    tela:set("torrent_source", "magnet:?xt=urn:btih:abc&dn=Um+Filme")
-    tela:call("guardar_torrent")
+    comando(tela, "Janela", "abrir_painel", "colecao")
+    gravar(tela, "colecao", "fonte", "magnet:?xt=urn:btih:abc&dn=Um+Filme")
+    comando(tela, "Colecao", "guardar_torrent")
     assert_has_text(tela, "Um Filme")
-    tela:call("remover_guardado", "magnet:?xt=urn:btih:abc&dn=Um+Filme")
+    comando(
+        tela,
+        "Colecao",
+        "remover_guardado",
+        "magnet:?xt=urn:btih:abc&dn=Um+Filme"
+    )
     assert_no_text(tela, "Um Filme")
-    tela:set("torrent_source", "chaplin")
-    tela:call("guardar_torrent")
+    gravar(tela, "colecao", "fonte", "chaplin")
+    comando(tela, "Colecao", "guardar_torrent")
     assert_eq(tela:toasts()[1].kind, "error")
 end
 
@@ -512,10 +558,10 @@ end
 --- chega ao player. Ele já foi direto, e nada abria.
 function test_ficha__assistir_espera_o_torrent()
     local tela = com_serie()
-    tela:call("assistir")
+    comando(tela, "Ficha", "assistir")
     assert_eq(tela:get("pedidos"), "add 1;")
-    assert_eq(tela:get("tocando"), "true")
-    assert_eq(tela:get("tocando_tempo"), "buscando metadados")
+    assert_eq(ler(tela, "reproducao", "tocando"), true)
+    assert_eq(ler(tela, "reproducao", "tempo"), "buscando metadados")
     tela:set("estado", "pronto")
     tela:eval('require("handlers/reproducao").acompanhar_torrent()')
     assert_eq(
@@ -527,16 +573,16 @@ end
 
 function test_ficha__torrent_que_falha_avisa_e_parar_desiste()
     local tela = com_serie()
-    tela:call("assistir")
+    comando(tela, "Ficha", "assistir")
     tela:set("estado", "erro")
     tela:eval('require("handlers/reproducao").acompanhar_torrent()')
-    assert_eq(tela:get("tocando"), "false")
+    assert_eq(ler(tela, "reproducao", "tocando"), false)
     assert_eq(tela:toasts()[1].message, "sem peers")
 
     tela = com_serie()
-    tela:call("assistir")
-    tela:call("parar_player")
-    assert_eq(tela:get("tocando"), "false")
+    comando(tela, "Ficha", "assistir")
+    comando(tela, "Janela", "parar")
+    assert_eq(ler(tela, "reproducao", "tocando"), false)
     tela:set("estado", "pronto")
     tela:eval('require("handlers/reproducao").acompanhar_torrent()')
     assert_eq(tela:get("pedidos"), "add 1;parou;")
@@ -546,7 +592,7 @@ end
 --- torrent da sessão em vez de tocar e semear o arquivo errado.
 function test_ficha__torrent_sem_video_e_removido()
     local tela = com_serie()
-    tela:call("assistir")
+    comando(tela, "Ficha", "assistir")
     tela:set("estado", "pronto")
     tela:eval("ctx.videos = json.array({})")
     tela:eval('require("handlers/reproducao").acompanhar_torrent()')
@@ -555,19 +601,19 @@ function test_ficha__torrent_sem_video_e_removido()
         tela:toasts()[1].message,
         "Este item não tem vídeo que dê para reproduzir."
     )
-    assert_eq(tela:get("tocando"), "false")
+    assert_eq(ler(tela, "reproducao", "tocando"), false)
 end
 
 function test_ficha__baixar_vai_para_o_motor_de_torrent()
     local tela = com_serie()
-    tela:call("baixar")
+    comando(tela, "Ficha", "baixar")
     assert_eq(tela:get("pedidos"), "add 1;")
     assert_eq(tela:toasts()[1].kind, "success")
 end
 
 function test_ficha__baixar_confere_o_torrent_e_remove_o_errado()
     local tela = com_serie()
-    tela:call("baixar")
+    comando(tela, "Ficha", "baixar")
     assert_eq(tela:get("pedidos"), "add 1;")
     tela:set("estado", "pronto")
     tela:eval("ctx.videos = json.array({})")
@@ -582,7 +628,7 @@ end
 
 function test_ficha__baixar_deixa_o_torrent_certo()
     local tela = com_serie()
-    tela:call("baixar")
+    comando(tela, "Ficha", "baixar")
     tela:set("estado", "pronto")
     tela:eval('require("handlers/validacao").acompanhar()')
     assert_eq(tela:get("pedidos"), "add 1;")
@@ -604,7 +650,7 @@ function test_ficha__torrent_de_outro_episodio_e_removido()
         { "baixar", "validacao", "acompanhar", "add 1;remove abc true;" },
     }, function(acao, modulo, tique, pedidos)
         local tela = com_serie()
-        tela:call(acao)
+        comando(tela, "Ficha", acao)
         tela:set("estado", "pronto")
         tela:eval(SEM_O_EPISODIO)
         tela:eval(`require("handlers/{modulo}").{tique}()`)
@@ -631,11 +677,15 @@ function test_ficha__torrent_que_ja_estava_nao_e_removido()
             tela:eval(SEM_O_EPISODIO)
             if estado == "ausente" then
                 tela:eval([[
-                    local antigo = { id = "abc", videos = json.array({}) }
+                    local antigo = {
+                        id = "abc",
+                        progress = 0,
+                        videos = json.array({}),
+                    }
                     ctx.na_sessao = json.array({ antigo })
                 ]])
             end
-            tela:call(acao)
+            comando(tela, "Ficha", acao)
             tela:set("estado", "pronto")
             tela:eval(`require("handlers/{modulo}").{tique}()`)
             assert_eq(
@@ -655,8 +705,8 @@ end
 --- torrent.
 function test_ficha__assistir_duas_vezes_ainda_remove_o_errado()
     local tela = com_serie()
-    tela:call("assistir")
-    tela:call("assistir")
+    comando(tela, "Ficha", "assistir")
+    comando(tela, "Ficha", "assistir")
     tela:set("estado", "pronto")
     tela:eval(SEM_O_EPISODIO)
     tela:eval('require("handlers/reproducao").acompanhar_torrent()')
@@ -688,7 +738,7 @@ end
 local function olhos(tela: TestComponent): string
     tela:eval([[
         local saida = {}
-        for _, e in ctx.episodios do
+        for _, e in require("stores").ficha.episodios do
             table.insert(saida, `{e.id}={e.assistido}`)
         end
         ctx.olhos = table.concat(saida, " ")
@@ -712,12 +762,12 @@ local REABRIR = [[
 function test_ficha__olho_do_episodio_marca_e_desmarca()
     local tela = com_serie()
     assert_eq(olhos(tela), "1x1=false 1x2=false")
-    tela:call("episodio_assistido", "1x1")
+    comando(tela, "Ficha", "episodio_assistido", "1x1")
     assert_eq(olhos(tela), "1x1=true 1x2=false")
     tela:eval(REABRIR)
     assert_eq(olhos(tela), "1x1=true 1x2=false")
-    assert_has(dentro(tela, "ctx.alvo.title") or "", "E2")
-    tela:call("episodio_assistido", "1x1")
+    assert_has(ler(tela, "ficha", "alvo.title") or "", "E2")
+    comando(tela, "Ficha", "episodio_assistido", "1x1")
     tela:eval(REABRIR)
     assert_eq(olhos(tela), "1x1=false 1x2=false")
 end
@@ -738,7 +788,7 @@ function test_ficha__olho_desmarca_o_que_o_player_marcou()
     ]])
     tela:eval(REABRIR)
     assert_eq(olhos(tela), "1x1=true 1x2=false")
-    tela:call("episodio_assistido", "1x1")
+    comando(tela, "Ficha", "episodio_assistido", "1x1")
     assert_eq(olhos(tela), "1x1=false 1x2=false")
     assert_eq(dentro(tela, '#storage.get("historico")'), "0")
 end
@@ -746,8 +796,9 @@ end
 --- "Limpar os assistidos" leva os episódios junto.
 function test_ajustes__limpar_assistidos_leva_os_episodios()
     local tela = com_serie()
-    tela:call("episodio_assistido", "1x1")
-    tela:call("limpar_assistidos")
+    comando(tela, "Ficha", "episodio_assistido", "1x1")
+    comando(tela, "Janela", "abrir_painel", "ajustes")
+    comando(tela, "Ajustes", "limpar_assistidos")
     tela:answer(true)
     tela:eval(REABRIR)
     assert_eq(olhos(tela), "1x1=false 1x2=false")
@@ -756,8 +807,8 @@ end
 function test_ficha__troca_de_temporada()
     local tela = com_serie()
     assert_has_text(tela, "T1 E2")
-    tela:call("set_temporada", "2")
-    assert_eq(tela:get("temporada"), "2")
+    comando(tela, "Ficha", "set_temporada", "2")
+    assert_eq(ler(tela, "ficha", "temporada"), "2")
     assert_has_text(tela, "T2 E1")
     assert_no_text(tela, "T1 E2")
 end
@@ -812,14 +863,14 @@ function test_ficha__a_sinopse_segue_o_idioma()
     ]])
     assert_has(tela:get("urls"), "locale=pt-br&contentLocale=en")
     assert_has_text(tela, "Uma história")
-    tela:call("set_episodio", "1x2")
-    assert_eq(dentro(tela, "ctx.alvo.title"), "E2")
+    comando(tela, "Ficha", "set_episodio", "1x2")
+    assert_eq(ler(tela, "ficha", "alvo.title"), "E2")
 
-    tela:eval('escolher("idioma", "en")')
+    escolher(tela, "idioma", "en")
     assert_has(tela:get("urls"), "locale=en&contentLocale=en")
     assert_has_text(tela, "A story")
     assert_no_text(tela, "Uma história")
-    assert_eq(dentro(tela, "ctx.alvo.title"), "E2")
+    assert_eq(ler(tela, "ficha", "alvo.title"), "E2")
 end
 
 --- A grade pede os títulos no idioma da tela, e outra vez quando ele muda. A
@@ -854,15 +905,15 @@ function test_catalogo__titulo_no_idioma()
         require("handlers/catalogo").recarregar(0)
     ]])
     assert_has_text(tela, "Socorro!")
-    tela:eval('escolher("titulos", "original")')
+    escolher(tela, "titulos", "original")
     assert_has_text(tela, "Send Help")
     assert_no_text(tela, "Socorro!")
-    tela:call("abrir", "api:filmes:tt1")
-    assert_eq(dentro(tela, "ctx.ficha.title"), "Send Help")
-    tela:eval('escolher("titulos", "ambos")')
-    assert_eq(dentro(tela, "ctx.ficha.title"), "Socorro! (Send Help)")
-    tela:eval('escolher("idioma", "en")')
-    assert_eq(dentro(tela, "ctx.ficha.title"), "Send Help")
+    comando(tela, "Catalogo", "abrir_ficha", "api:filmes:tt1")
+    assert_eq(ler(tela, "ficha", "ficha.title"), "Send Help")
+    escolher(tela, "titulos", "ambos")
+    assert_eq(ler(tela, "ficha", "ficha.title"), "Socorro! (Send Help)")
+    escolher(tela, "idioma", "en")
+    assert_eq(ler(tela, "ficha", "ficha.title"), "Send Help")
     assert_no_text(tela, "Socorro!")
 end
 
@@ -894,15 +945,16 @@ function test_favoritos__o_titulo_se_atualiza()
             }
         end
     ]])
-    tela:call("ir_aba", "favoritos")
+    comando(tela, "Janela", "ir_aba", "favoritos")
     assert_has_text(tela, "Send Help")
-    tela:call("abrir", "api:filmes:tt1")
-    tela:call("fechar_ficha")
+    comando(tela, "Catalogo", "abrir_ficha", "api:filmes:tt1")
+    comando(tela, "Ficha", "fechar")
     assert_has_text(tela, "Socorro!")
     assert_eq(dentro(tela, 'storage.get("favoritos")[1].title'), "Socorro!")
 end
 
---- Em andamento, o título é o do episódio, seja qual for a preferência.
+--- Em andamento, o título é o do episódio, seja qual for a preferência, e a
+--- barra diz quanto já foi visto.
 function test_andamento__mantem_o_episodio()
     local tela = com_salvos("historico", {
         {
@@ -918,10 +970,11 @@ function test_andamento__mantem_o_episodio()
             },
         },
     })
-    tela:eval('escolher("titulos", "original")')
-    tela:eval('ctx.recorte = "andamento"')
-    tela:call("ir_aba", "assistidos")
-    assert_has(dentro(tela, "json.encode(ctx.grade)") or "", "2. E2")
+    escolher(tela, "titulos", "original")
+    gravar(tela, "filtros", "recorte", "andamento")
+    comando(tela, "Janela", "ir_aba", "assistidos")
+    assert_has(ler(tela, "grade", "cartoes[1].title"), "2. E2")
+    assert_eq(progresso(tela), "fill 30")
 end
 
 --- Os gêneros são uma consulta: antes da resposta, só "Todos"; ao trocar de
@@ -943,10 +996,11 @@ function test_filtros__generos_da_aba()
         }),
     })
     assert_true(tela:vm("Filtros"):get("chegaram"))
-    tela:set("menu_genero", true)
+    -- O primeiro menu da barra é o de gêneros.
+    tela:vm("Filtro"):set("aberto", true)
     assert_has_text(tela, "Ação")
 
-    tela:call("ir_aba", "series")
+    comando(tela, "Janela", "ir_aba", "series")
     assert_eq(rotulos(), "filmes")
     assert_false(tela:vm("Filtros"):get("chegaram"))
     assert_no_text(tela, "Ação")

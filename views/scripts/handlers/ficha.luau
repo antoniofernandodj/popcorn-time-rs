@@ -1,5 +1,4 @@
 --!strict
---!nolint FunctionUnused
 -- A ficha de um filme ou série: carregar, escolher o que tocar, baixar e
 -- marcar.
 
@@ -14,6 +13,7 @@ local Legendas = require("../models/legendas")
 local Marcas = require("marcas")
 local Popcorn = require("../models/popcorn")
 local Reproducao = require("reproducao")
+local Stores = require("../stores")
 local Tela = require("../models/tela")
 local Validacao = require("validacao")
 
@@ -72,11 +72,13 @@ local function publicar_faixas(): ()
     for _, faixa in achadas do
         table.insert(legendas, faixa)
     end
-    ctx.legendas = com_curto(legendas)
-    ctx.legenda = Ficha.preferida(legendas, a.legenda_idioma) or ""
-    ctx.audios = com_curto(audios)
-    ctx.audio = Ficha.preferida(audios, a.audio_idioma)
-        or (if audios[1] then audios[1].value else "")
+    Stores.ficha.set({
+        legendas = com_curto(legendas),
+        legenda = Ficha.preferida(legendas, a.legenda_idioma) or "",
+        audios = com_curto(audios),
+        audio = Ficha.preferida(audios, a.audio_idioma)
+            or (if audios[1] then audios[1].value else ""),
+    })
 end
 
 local function publicar_versoes(): ()
@@ -91,7 +93,7 @@ local function publicar_versoes(): ()
             })
         end
     end
-    ctx.versoes = json.array(saida)
+    Stores.ficha.set("versoes", json.array(saida))
 end
 
 local function publicar_alvos(): ()
@@ -106,19 +108,10 @@ local function publicar_alvos(): ()
             par = i % 2 == 1,
         })
     end
-    ctx.episodios = json.array(saida)
+    Stores.ficha.set("episodios", json.array(saida))
     local a = alvo
     if not a then
-        local nenhum: Tela.AlvoDaTela = {
-            tem = false,
-            title = "",
-            info = "",
-            overview = "",
-            retomar = "",
-            onde = "",
-            data = "",
-        }
-        ctx.alvo = json.object(nenhum)
+        Stores.ficha.reset("alvo")
         return
     end
     local visto = posicao(a)
@@ -148,7 +141,7 @@ local function publicar_alvos(): ()
             )
             else "",
     }
-    ctx.alvo = json.object(na_tela)
+    Stores.ficha.set("alvo", json.object(na_tela))
 end
 
 local function escolher_alvo(novo: Ficha.Alvo?): ()
@@ -221,37 +214,11 @@ local function publicar_ficha(): ()
         favorito = i.favorito or Marcas.tem(i.uid, "favorito"),
         assistido = i.assistido or Marcas.tem(i.uid, "assistido"),
     }
-    ctx.ficha = json.object(na_tela)
+    Stores.ficha.set("ficha", json.object(na_tela))
 end
 
 function M.semear(): ()
-    ctx.show_ficha = false
-    ctx.ficha_carregando = false
-    ctx.ficha_erro = ""
-    local vazia: Tela.FichaDaTela = {
-        title = "",
-        meta = json.array({} :: { string }),
-        meias = 0,
-        nota = "",
-        overview = "",
-        poster = "",
-        cartaz = "",
-        fundo = "",
-        imdb = "",
-        trailer = "",
-        serie = false,
-        favorito = false,
-        assistido = false,
-    }
-    ctx.ficha = json.object(vazia)
-    ctx.temporadas = json.array({} :: { Ficha.Temporada })
-    ctx.temporada = ""
-    ctx.legendas_buscando = false
-    ctx.players = json.array({
-        { label = "VLC", value = "vlc" },
-        { label = "mpv", value = "mpv" },
-    })
-    ctx.player_usar = ""
+    Stores.ficha.reset()
     escolher_alvo(nil)
 end
 
@@ -263,7 +230,7 @@ end
 
 --- A ficha já traz todas as temporadas: trocar é só filtrar.
 local function mostrar_temporada(id: string): ()
-    ctx.temporada = id
+    Stores.ficha.set("temporada", id)
     alvos = {}
     for _, a in todos_alvos do
         if a.temporada == id then
@@ -312,8 +279,10 @@ local function carregar(minha: number, qual: Item.Item): ()
         return
     end
     if not nova then
-        ctx.ficha_carregando = false
-        ctx.ficha_erro = erro_de_rede(res)
+        Stores.ficha.set({
+            carregando = false,
+            erro = erro_de_rede(res),
+        })
         return
     end
     -- O Archive só dá a nota na busca.
@@ -341,20 +310,21 @@ local function carregar(minha: number, qual: Item.Item): ()
 
     todos_alvos = nova.alvos
     if nova.tipo == "series" then
-        ctx.temporadas = Popcorn.temporadas(todos_alvos)
-        mostrar_temporada(
-            if ctx.temporadas[1] then ctx.temporadas[1].id else ""
-        )
+        local temporadas = Popcorn.temporadas(todos_alvos)
+        Stores.ficha.set("temporadas", temporadas)
+        mostrar_temporada(if temporadas[1] then temporadas[1].id else "")
     else
         alvos = nova.alvos
         escolher_inicial()
     end
     if #alvos == 0 or #alvos[1].versoes == 0 then
-        ctx.ficha_erro =
+        Stores.ficha.set(
+            "erro",
             i18n.tr("Este item não tem vídeo que dê para reproduzir.")
+        )
     end
     if minha == aberta then
-        ctx.ficha_carregando = false
+        Stores.ficha.set("carregando", false)
     end
 end
 
@@ -388,20 +358,23 @@ function M.abrir(qual: Item.Item): ()
         assistido = qual.assistido,
         alvos = {},
     }
-    ctx.temporadas = json.array({} :: { Ficha.Temporada })
-    ctx.temporada = ""
-    ctx.ficha_erro = ""
-    ctx.ficha_carregando = true
-    ctx.player_usar = Ajustes.ler().player
+    Stores.ficha.set({
+        temporadas = json.array({} :: { Ficha.Temporada }),
+        temporada = "",
+        erro = "",
+        carregando = true,
+        player_usar = Ajustes.ler().player,
+    })
     escolher_alvo(nil)
     publicar_ficha()
-    ctx.show_ficha = true
+    Stores.ficha.set("aberta", true)
     after(0, function(): ()
         carregar(minha, qual)
     end)
 end
 
-function abrir(uid: string): ()
+--- O clique numa capa da grade.
+function M.abrir_da_grade(uid: string): ()
     local key = string.match(uid, "^hist:(.+)$")
     if key then
         local entrada = Historico.achar(Reproducao.historico(), key)
@@ -418,15 +391,15 @@ function abrir(uid: string): ()
     end
 end
 
-function fechar_ficha(): ()
+function M.fechar(): ()
     cancelar()
     aberta += 1
-    ctx.show_ficha = false
+    Stores.ficha.set("aberta", false)
 end
 
 --- A preferência de título mudou com a ficha aberta.
 function M.republicar(): ()
-    if ctx.show_ficha then
+    if Stores.ficha.aberta then
         publicar_ficha()
     end
 end
@@ -435,10 +408,10 @@ end
 --- versão escolhidos ficam.
 function M.traduzir(): ()
     local qual = item
-    if not ctx.show_ficha or not qual then
+    if not Stores.ficha.aberta or not qual then
         return
     end
-    if ctx.ficha_carregando then
+    if Stores.ficha.carregando then
         M.abrir(qual)
         return
     end
@@ -466,13 +439,13 @@ function M.traduzir(): ()
     end)
 end
 
-function set_temporada(id: string): ()
-    if ctx.temporada ~= id then
+function M.set_temporada(id: string): ()
+    if Stores.ficha.temporada ~= id then
         mostrar_temporada(id)
     end
 end
 
-function set_episodio(id: string): ()
+function M.set_episodio(id: string): ()
     for _, a in alvos do
         if a.id == id then
             escolher_alvo(a)
@@ -480,7 +453,7 @@ function set_episodio(id: string): ()
     end
 end
 
-function set_versao(id: string): ()
+function M.set_versao(id: string): ()
     if alvo then
         for _, v in alvo.versoes do
             if v.id == id then
@@ -493,9 +466,9 @@ function set_versao(id: string): ()
     end
 end
 
-local function guardar(chave: string): (string) -> ()
+local function guardar(campo: string): (string) -> ()
     return function(valor: string): ()
-        ctx[chave] = valor
+        Stores.ficha.set(campo, valor)
     end
 end
 
@@ -505,10 +478,7 @@ M.filtros = {
     player_usar = guardar("player_usar"),
 }
 
---- A ficha cobre a grade: um clique no vazio dela não pode chegar lá.
-function segurar_clique(): () end
-
-function abrir_site(url: string): ()
+function M.abrir_site(url: string): ()
     local res = biblioteca.open_url(url)
     if not res.ok then
         toast({ message = tostring(res.error), kind = "error" })
@@ -564,7 +534,7 @@ local function tocar(
     })
 end
 
-function assistir(): ()
+function M.assistir(): ()
     local f, i, a, v = ficha, item, alvo, versao
     if f and i and a and v then
         tocar(
@@ -573,9 +543,9 @@ function assistir(): ()
             alvos,
             a,
             v,
-            ctx.legenda,
-            ctx.audio,
-            ctx.player_usar
+            Stores.ficha.legenda,
+            Stores.ficha.audio,
+            Stores.ficha.player_usar
         )
     end
 end
@@ -631,27 +601,28 @@ function M.baixar(f: Ficha.Ficha, v: Ficha.Versao): ()
     M.ao_baixar()
 end
 
-function baixar(): ()
+--- O que está escolhido na ficha.
+function M.baixar_escolhido(): ()
     if ficha and versao then
         M.baixar(ficha, versao)
     end
 end
 
-function ficha_favorito(): ()
+function M.favorito(): ()
     if item then
-        Marcas.definir(item, "favorito", not ctx.ficha.favorito)
+        Marcas.definir(item, "favorito", not Stores.ficha.ficha.favorito)
     end
 end
 
-function ficha_assistido(): ()
+function M.assistido(): ()
     if item then
-        Marcas.definir(item, "assistido", not ctx.ficha.assistido)
+        Marcas.definir(item, "assistido", not Stores.ficha.ficha.assistido)
     end
 end
 
 --- O olho de um episódio. A posição guardada sai junto: marcado ou desmarcado,
 --- ele recomeça do início.
-function episodio_assistido(id: string): ()
+function M.episodio_assistido(id: string): ()
     for _, a in alvos do
         if a.id == id then
             Marcas.definir_episodio(a.key, not assistido(a))
@@ -671,12 +642,12 @@ end
 
 --- O player fechou: a posição e o "assistido" do alvo podem ter mudado.
 function M.ao_reproduzir(_key: string): ()
-    if ctx.show_ficha then
+    if Stores.ficha.aberta then
         publicar_alvos()
     end
 end
 
-function buscar_legendas(): ()
+function M.buscar_legendas(): ()
     local f, a = ficha, alvo
     local cfg = Ajustes.ler()
     if not f or not a then
@@ -691,7 +662,6 @@ function buscar_legendas(): ()
         })
         return
     end
-    ctx.legendas_buscando = true
     -- O IMDb da série não identifica o episódio.
     local serie = f.tipo == "series"
     -- Pelo título original o OpenSubtitles acha mais.
@@ -707,7 +677,6 @@ function buscar_legendas(): ()
         timeout = 20000,
         max_redirects = 3,
     })
-    ctx.legendas_buscando = false
     if a ~= alvo then
         return
     end
@@ -725,11 +694,7 @@ function buscar_legendas(): ()
         return
     end
     publicar_faixas()
-    ctx.legenda = achadas[1].value
+    Stores.ficha.set("legenda", achadas[1].value)
 end
-
-M.favorito = ficha_favorito
-M.assistido = ficha_assistido
-M.fechar = fechar_ficha
 
 return M

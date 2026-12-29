@@ -2,7 +2,7 @@
 
 type AlvoDaTela from "../scripts/models/tela.luau"
 
-component {
+component(scope = parent) {
   props {
     alvo: AlvoDaTela
   }
@@ -21,7 +21,7 @@ component {
     row(
       class = marca,
       on_press = buscar_legendas(),
-      if = @cfg_os_chave != "",
+      if = @procura_legendas,
       :tooltip = t("ui.procurar_no_opensubtitles"),
     ) {
       svg(

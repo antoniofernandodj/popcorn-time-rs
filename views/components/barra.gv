@@ -1,0 +1,35 @@
+// Uma barra de progresso para usar num `each`. O `progressbar` lê o NOME de uma
+// chave, e um campo do item não é uma: aqui o valor é o peso das duas larguras.
+
+type Barra from "../scripts/models/tela.luau"
+
+component {
+  props {
+    barra: Barra
+    altura: number
+  }
+
+  resources {
+    style(scoped = true) {
+      .trilho {
+        width: fill;
+        background: var(--linha);
+        border_radius: 2;
+      }
+      .feito {
+        height: fill;
+        background: var(--primary);
+        border_radius: 2;
+      }
+    }
+  }
+
+  row(class = trilho, height = @altura) {
+    container(
+      class = feito,
+      width = "fill {barra.feito}",
+      if = @barra.feito > 0,
+    )
+    space(width = "fill {barra.falta}", if = @barra.falta > 0)
+  }
+}

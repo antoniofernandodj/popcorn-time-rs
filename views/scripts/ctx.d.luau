@@ -3,43 +3,13 @@
 -- apaga.
 --
 -- O `ctx` é injetado pelo motor; este arquivo é o que o editor sabe sobre
--- ele. Cada chave vem de um `.luau` que a grava, de um
--- `props { prop(type = …) }` ou de um `state { … }` dos `.gv` da árvore.
--- A reserva `[string]: any`, no fim, deixa passar o que o scanner não
--- conheceu — tirá-la é o contrato fechado.
+-- ele. Cada chave vem de um `props { prop(type = …) }` ou de um
+-- `state { … }` dos `.gv` da árvore.
+-- Contrato fechado: sem a reserva `[string]: any`, chave que o scanner
+-- não conheceu é erro do luau-lsp.
 declare ctx: {
-    -- gravadas por script
-    achados_buscando: boolean,
-    barra_tocando: number,
-    busca_aberta: boolean,
-    colecao_tipo: string,
-    ficha_carregando: boolean,
-    ficha_erro: string,
-    genero: string,
-    grade_contagem: string,
-    grade_erro: string,
-    grade_mais: boolean,
-    grade_total: number,
-    legendas_buscando: boolean,
-    ordem_local: string,
-    painel: string,
-    player_usar: string,
-    query: string,
-    recorte: string,
-    remoto_status: string,
-    show_ficha: boolean,
-    temporada: string,
-    tipo: string,
-    tocando: boolean,
-    tocando_controles: boolean,
-    tocando_pausado: boolean,
-    tocando_tempo: string,
-    tocando_titulo: string,
-    torrent_source: string,
     -- props declaradas (`props { prop(type = …) }`)
-    aba: string,
     abas: { { id: string, value: string, label: string } },
-    achados: { { id: string, title: string, info: string } },
     altura: number,
     alvo: {
         tem: boolean,
@@ -50,8 +20,8 @@ declare ctx: {
         onde: string,
         data: string,
     },
+    barra: { feito: number, falta: number },
     campo: string,
-    colecao: { { id: string, nome: string, fonte: string } },
     coracao: boolean,
     destaque: boolean,
     dica: string,
@@ -81,23 +51,6 @@ declare ctx: {
         favorito: boolean,
         assistido: boolean,
     },
-    grade: {
-        {
-            uid: string,
-            title: string,
-            year: string,
-            temporadas: string,
-            poster: string,
-            nota: string,
-            meias: number,
-            favorito: boolean,
-            assistido: boolean,
-            dica_favorito: string,
-            dica_assistido: string,
-            escuro: boolean,
-            barra: string,
-        }
-    },
     idioma: string,
     item: {
         uid: string,
@@ -112,20 +65,11 @@ declare ctx: {
         dica_favorito: string,
         dica_assistido: string,
         escuro: boolean,
-        barra: string,
+        andamento: boolean,
+        barra: { feito: number, falta: number },
     },
     lado: number,
     largura: number,
-    library: {
-        {
-            id: string,
-            title: string,
-            path: string,
-            size: string,
-            watched: boolean,
-            status: string,
-        }
-    },
     ligada: boolean,
     ligado: boolean,
     meias: number,
@@ -137,58 +81,256 @@ declare ctx: {
     rotulo: string,
     serie: boolean,
     temporadas: { { id: string, label: string } },
-    torrents: {
-        {
-            id: string,
-            name: string,
-            state: string,
-            error: string,
-            detail: string,
-            path: string,
-            progress: number,
-            pending: boolean,
-            paused: boolean,
-            finished: boolean,
-            videos: {
-                {
-                    index: number,
-                    name: string,
-                    size: string,
-                    progress: number,
-                }
-            },
-            barra: string,
-        }
-    },
     valor: string,
     versoes: { { id: string, label: string, dica: string, ativa: boolean } },
     -- lidas no markup, escritas por caminho nenhum que o scanner visse
-    cfg_api_anime: any,
-    cfg_api_filmes: any,
-    cfg_api_series: any,
-    cfg_baixar_max: any,
-    cfg_botao_cache: any,
-    cfg_colecao: any,
-    cfg_enviar_max: any,
-    cfg_os_chave: any,
-    cfg_proxy: any,
-    cfg_seedbox: any,
-    festa: any,
-    moldura: any,
     t: any,
-    [string]: any,
 }
 
--- 73 chave(s) em 60 vista(s) pelo scanner da árvore.
+-- 29 chave(s) em 28 vista(s) pelo scanner da árvore.
 
 -- ── ViewModels ──────────────────────────────────────────────────────────────
 -- O `vm` de cada `.vm.luau`: anote o parâmetro (`function(vm: NomeVm)`). Campo
 -- de `store` é só leitura (grava-se pelo `Stores.x.set`), e lista ou objeto de
 -- store chega ao `vm` como o JSON em texto. Prop sem tipo é `any`.
 
+-- ajustes.gv
+export type AjustesVm = {
+    aba_anime: boolean,
+    aba_assistidos: boolean,
+    aba_biblioteca: boolean,
+    aba_favoritos: boolean,
+    aba_filmes: boolean,
+    aba_series: boolean,
+    abrir_seedbox: boolean,
+    apagar_ao_remover: string,
+    api_anime: string,
+    api_auto_atualizar: boolean,
+    api_filmes: string,
+    api_series: string,
+    assistidos_modo: string,
+    audio_idioma: string,
+    baixar_max: string,
+    banco: string,
+    bandeja: boolean,
+    botao_cache: boolean,
+    busca_aberta: boolean,
+    cache: string,
+    capa_tamanho: string,
+    colecao: boolean,
+    downloads: string,
+    enviar_max: string,
+    estado_remoto: string,
+    favorito_sempre: boolean,
+    festejar: boolean,
+    idioma: string,
+    legenda_idioma: string,
+    lembrar_filtros: string,
+    limpar_cache: boolean,
+    moldura_nativa: boolean,
+    mostrar_nota: boolean,
+    op_apagar: string,
+    op_assistidos: string,
+    op_capa: string,
+    op_colecao: string,
+    op_faixa: string,
+    op_filtros: string,
+    op_idioma: string,
+    op_player: string,
+    op_serie: string,
+    op_tela: string,
+    op_tema: string,
+    op_titulos: string,
+    op_transparencia: string,
+    op_unidade: string,
+    ordens: string,
+    ordens_locais: string,
+    os_chave: string,
+    os_senha: string,
+    os_usuario: string,
+    passthrough: boolean,
+    peers: string,
+    player: string,
+    porta: string,
+    proximo_auto: boolean,
+    proxy: string,
+    recortes: string,
+    remoto: boolean,
+    remoto_porta: string,
+    remoto_senha: string,
+    remoto_usuario: string,
+    seedbox: boolean,
+    sem_generos: string,
+    sempre_visivel: boolean,
+    serie_abre: string,
+    taxa: string,
+    tela_cheia: boolean,
+    tela_inicial: string,
+    tema: string,
+    tipos: string,
+    titulos: string,
+    torrents_ativos: string,
+    trafego: string,
+    transparencia: string,
+    unidade: string,
+    videos: string,
+    props: {},
+    reset: (self: AjustesVm, ...string) -> (),
+    valid: (self: AjustesVm, ...string) -> boolean,
+}
+
+-- atalhos.gv
+export type AtalhosVm = {
+    props: {},
+    reset: (self: AtalhosVm, ...string) -> (),
+    valid: (self: AtalhosVm, ...string) -> boolean,
+}
+
+-- biblioteca.gv
+export type BibliotecaVm = {
+    videos: string,
+    props: {},
+    reset: (self: BibliotecaVm, ...string) -> (),
+    valid: (self: BibliotecaVm, ...string) -> boolean,
+}
+
+-- catalogo.gv
+export type CatalogoVm = {
+    capa_a: number,
+    capa_cartao: number,
+    capa_l: number,
+    carregando: boolean,
+    cartoes: string,
+    contagem: string,
+    erro: string,
+    esqueletos: string,
+    mais: boolean,
+    total: number,
+    favorito_sempre: unknown,
+    mostrar_nota: unknown,
+    props: {},
+    reset: (self: CatalogoVm, ...string) -> (),
+    valid: (self: CatalogoVm, ...string) -> boolean,
+}
+
+-- colecao.gv
+export type ColecaoVm = {
+    achados: string,
+    aviso: string,
+    buscando: boolean,
+    fonte: string,
+    guardados: string,
+    op_apagar: string,
+    op_assistidos: string,
+    op_capa: string,
+    op_colecao: string,
+    op_faixa: string,
+    op_filtros: string,
+    op_idioma: string,
+    op_player: string,
+    op_serie: string,
+    op_tela: string,
+    op_tema: string,
+    op_titulos: string,
+    op_transparencia: string,
+    op_unidade: string,
+    ordens: string,
+    ordens_locais: string,
+    recortes: string,
+    sem_generos: string,
+    tipo: string,
+    tipos: string,
+    props: {},
+    reset: (self: ColecaoVm, ...string) -> (),
+    valid: (self: ColecaoVm, ...string) -> boolean,
+}
+
+-- components/assistir.gv
+export type ComponentsAssistirVm = {
+    aberto: boolean,
+    props: {
+        players: { { label: string, value: string } },
+        player: string,
+    },
+    reset: (self: ComponentsAssistirVm, ...string) -> (),
+    valid: (self: ComponentsAssistirVm, ...string) -> boolean,
+}
+
+-- components/escolha.gv
+export type ComponentsEscolhaVm = {
+    aberto: boolean,
+    props: {
+        campo: string,
+        opcoes: { { label: string, value: string } },
+        valor: string,
+        largura: number,
+    },
+    reset: (self: ComponentsEscolhaVm, ...string) -> (),
+    valid: (self: ComponentsEscolhaVm, ...string) -> boolean,
+}
+
+-- components/faixa.gv
+export type ComponentsFaixaVm = {
+    aberto: boolean,
+    props: {
+        rotulo: string,
+        campo: string,
+        opcoes: { { label: string, value: string, curto: string } },
+        valor: string,
+    },
+    reset: (self: ComponentsFaixaVm, ...string) -> (),
+    valid: (self: ComponentsFaixaVm, ...string) -> boolean,
+}
+
+-- components/filtro.gv
+export type ComponentsFiltroVm = {
+    aberto: boolean,
+    props: {
+        rotulo: string,
+        campo: string,
+        opcoes: { { label: string, value: string } },
+        valor: string,
+        extra: string,
+    },
+    reset: (self: ComponentsFiltroVm, ...string) -> (),
+    valid: (self: ComponentsFiltroVm, ...string) -> boolean,
+}
+
 -- components/filtros.gv
 export type ComponentsFiltrosVm = {
+    aba: string,
+    abas: string,
+    busca_aberta: boolean,
+    festa: boolean,
+    genero: string,
+    moldura: boolean,
+    op_apagar: string,
+    op_assistidos: string,
+    op_capa: string,
+    op_colecao: string,
+    op_faixa: string,
+    op_filtros: string,
+    op_idioma: string,
+    op_player: string,
+    op_serie: string,
+    op_tela: string,
+    op_tema: string,
+    op_titulos: string,
+    op_transparencia: string,
+    op_unidade: string,
+    ordem: string,
+    ordem_local: string,
+    ordens: string,
+    ordens_locais: string,
+    painel: string,
+    query: string,
+    recorte: string,
+    recortes: string,
+    sem_generos: string,
+    tipo: string,
+    tipos: string,
     chegaram: unknown,
+    contagem: unknown,
     da_aba: {
         status: "loading" | "error" | "ready",
         data: { aba: string, lista: { { label: string, value: string } } }?,
@@ -196,12 +338,78 @@ export type ComponentsFiltrosVm = {
         refreshing: boolean,
     },
     props: {
-        aba: string,
         idioma: string,
     },
     reset: (self: ComponentsFiltrosVm, ...string) -> (),
     valid: (self: ComponentsFiltrosVm, ...string) -> boolean,
     reload: (self: ComponentsFiltrosVm, string) -> (),
+}
+
+-- components/paineis.gv
+export type ComponentsPaineisVm = {
+    aba: string,
+    aba_anime: boolean,
+    aba_assistidos: boolean,
+    aba_biblioteca: boolean,
+    aba_favoritos: boolean,
+    aba_filmes: boolean,
+    aba_series: boolean,
+    abas: string,
+    abrir_seedbox: boolean,
+    apagar_ao_remover: string,
+    api_anime: string,
+    api_auto_atualizar: boolean,
+    api_filmes: string,
+    api_series: string,
+    assistidos_modo: string,
+    audio_idioma: string,
+    baixar_max: string,
+    bandeja: boolean,
+    botao_cache: boolean,
+    busca_aberta: boolean,
+    cache: string,
+    capa_tamanho: string,
+    colecao: boolean,
+    downloads: string,
+    enviar_max: string,
+    favorito_sempre: boolean,
+    festa: boolean,
+    festejar: boolean,
+    idioma: string,
+    legenda_idioma: string,
+    lembrar_filtros: string,
+    limpar_cache: boolean,
+    moldura: boolean,
+    moldura_nativa: boolean,
+    mostrar_nota: boolean,
+    os_chave: string,
+    os_senha: string,
+    os_usuario: string,
+    painel: string,
+    passthrough: boolean,
+    peers: string,
+    player: string,
+    porta: string,
+    proximo_auto: boolean,
+    proxy: string,
+    remoto: boolean,
+    remoto_porta: string,
+    remoto_senha: string,
+    remoto_usuario: string,
+    seedbox: boolean,
+    sempre_visivel: boolean,
+    serie_abre: string,
+    tela_cheia: boolean,
+    tela_inicial: string,
+    tema: string,
+    titulos: string,
+    torrents_ativos: string,
+    transparencia: string,
+    unidade: string,
+    videos: string,
+    props: {},
+    reset: (self: ComponentsPaineisVm, ...string) -> (),
+    valid: (self: ComponentsPaineisVm, ...string) -> boolean,
 }
 
 -- components/stat_card.gv
@@ -214,4 +422,89 @@ export type ComponentsStatCardVm = {
     },
     reset: (self: ComponentsStatCardVm, ...string) -> (),
     valid: (self: ComponentsStatCardVm, ...string) -> boolean,
+}
+
+-- ficha.gv
+export type FichaVm = {
+    aberta: boolean,
+    alvo: string,
+    audio: string,
+    audios: string,
+    carregando: boolean,
+    episodios: string,
+    erro: string,
+    ficha: string,
+    legenda: string,
+    legendas: string,
+    op_apagar: string,
+    op_assistidos: string,
+    op_capa: string,
+    op_colecao: string,
+    op_faixa: string,
+    op_filtros: string,
+    op_idioma: string,
+    op_player: string,
+    op_serie: string,
+    op_tela: string,
+    op_tema: string,
+    op_titulos: string,
+    op_transparencia: string,
+    op_unidade: string,
+    ordens: string,
+    ordens_locais: string,
+    player_usar: string,
+    recortes: string,
+    sem_generos: string,
+    temporada: string,
+    temporadas: string,
+    tipos: string,
+    versoes: string,
+    procura_legendas: unknown,
+    transparencia: unknown,
+    props: {},
+    reset: (self: FichaVm, ...string) -> (),
+    valid: (self: FichaVm, ...string) -> boolean,
+}
+
+-- janela.gv
+export type JanelaVm = {
+    aba: string,
+    abas: string,
+    busca_aberta: boolean,
+    controles: boolean,
+    festa: boolean,
+    genero: string,
+    moldura: boolean,
+    ordem: string,
+    ordem_local: string,
+    painel: string,
+    pausado: boolean,
+    progresso: number,
+    query: string,
+    recorte: string,
+    tempo: string,
+    tipo: string,
+    titulo: string,
+    tocando: boolean,
+    barra_propria: unknown,
+    ficha_aberta: unknown,
+    props: {},
+    reset: (self: JanelaVm, ...string) -> (),
+    valid: (self: JanelaVm, ...string) -> boolean,
+}
+
+-- seedbox.gv
+export type SeedboxVm = {
+    status: string,
+    torrents: string,
+    props: {},
+    reset: (self: SeedboxVm, ...string) -> (),
+    valid: (self: SeedboxVm, ...string) -> boolean,
+}
+
+-- sobre.gv
+export type SobreVm = {
+    props: {},
+    reset: (self: SobreVm, ...string) -> (),
+    valid: (self: SobreVm, ...string) -> boolean,
 }

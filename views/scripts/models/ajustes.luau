@@ -1,6 +1,6 @@
 --!strict
 -- As configurações: os padrões, a leitura e a gravação. A tela liga cada campo
--- à chave `cfg_<nome>` do contexto.
+-- ao de mesmo nome em `Stores.ajustes`.
 
 local SERVIDORES = table.concat({
     "https://fusme.link/",

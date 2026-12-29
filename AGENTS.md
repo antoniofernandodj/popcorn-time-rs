@@ -24,6 +24,8 @@ glacier docs buscar padding   # onde um termo aparece
 | usar uma tag que ainda não usou | `glacier docs <tag>` (e `catalogo`) |
 | montar um layout | `layout` |
 | escrever `.gss` ou trocar cores | `gss`, `tema` |
+| decidir onde um dado mora | `conceitos` e `viewmodel` |
+| ler ou gravar num servidor | `rede`, e as `queries` em `viewmodel` |
 | escrever Luau | `scripts`, `viewmodel`, e `glacier docs <função>` |
 | usar componentes prontos (`@nome/…`, `glacier add`) | `bibliotecas` |
 | testar | `testes` |
@@ -33,21 +35,46 @@ glacier docs buscar padding   # onde um termo aparece
 
 ```sh
 glacier fmt                  # reindenta
-glacier check --strict       # .gv/.gss: classe órfã, ação sem handler…
+make telas                   # .gv/.gss: classe órfã, ação sem comando, tipos
+make tipos                   # regenera o ctx.d.luau: o tipo de cada `vm`
+make luau                    # type-check dos scripts e dos viewmodels dos .gv
 glacier test --layout        # testes Luau e a geometria: acusa nó com área zero
+glacier test --aot           # os mesmos, com as telas compiladas do release
 glacier preview views/x.gv   # um PNG da tela (`glacier docs previa`)
 ```
 
-Só diga que uma tela está pronta depois dos três, e de abrir o app (`make run`).
+Só diga que uma tela está pronta depois de `make telas`, dos testes, e de abrir
+o app (`make run`).
 
-## O modelo, em quatro linhas
+## O modelo: MVVM, sem `ctx`
 
-- **`.gv` diz o que existe, `.gss` como aparece, `.luau` o que acontece.** Não
-  misture.
-- O que a tela mostra vem de chaves (`@chave`); o script escreve, o motor
-  redesenha a tela.
-- Estado de tela mora num `viewmodel` no `component`; dados e regras em
-  `views/scripts/models/`. O `ctx` global é só para o que é do app inteiro.
+**O `ctx` global não se usa**, nem para ler nem para gravar. Cada dado tem dono:
+
+| o dado é… | mora em |
+|---|---|
+| de um pedaço da tela (um menu aberto) | `state` do `viewmodel` dele |
+| lido por mais de uma parte do app | um `app_store`, em `scripts/stores.luau` |
+| calculado de outros | `computed` do ViewModel |
+| uma leitura do servidor que só depende de chaves | `queries` do ViewModel |
+| o que os handlers sabem e a tela não mostra | `local` do módulo do handler |
+| regra ou acesso a dados, sem tela | um módulo em `scripts/models/` |
+
+- **View** (`.gv`): lê `@campo` e chama comandos. **ViewModel** (o
+  `viewmodel {}` do próprio `.gv`): diz que stores lê e entrega cada comando ao
+  handler.
+  **Handler** (`scripts/handlers/`): faz o trabalho e grava nos stores.
+  **Model**: não conhece store nem tela.
+- Um store se lê direto (`Stores.filtros.genero`) e só se grava por
+  `.set("genero", g)`, `.set({ … })` ou `.reset()`. No ViewModel,
+  `store = Stores.filtros` dá `@genero` à tela, e `::value = @genero` grava
+  nele.
+- Uma lista de store se troca inteira. O `vm.lista` é o texto JSON dela: no
+  Luau, leia `Stores.x.lista`.
+- Um handler é um módulo que devolve `M`: nenhuma função global. As do
+  `app.luau` são só as que o MOTOR chama pelo nome (`init`, `on_back`).
+- `component(scope = parent)` é uma peça sem estado, que chama os comandos de
+  quem a usa (`Icone`, `Capa`, `Marcas`). Um menu suspenso tem ViewModel próprio
+  e passa a escolha a `handlers/escolhas.luau`.
 - `views/` é lido em tempo de execução. `.gv` e `.gss` recarregam sozinhos;
   `.luau` pede reinício.
 
@@ -60,6 +87,12 @@ Só diga que uma tela está pronta depois dos três, e de abrir o app (`make run
   medida própria do widget (`size` de um `colorwheel`) e estrutura/ação.
 - `::value = @x` liga nos dois sentidos; `:attr = expr` é expressão de uma via.
 - Ação é sempre chamada: `on_click = salvar()`.
+- Telas tipadas: a lista de um store é anotada em `stores.luau` com um tipo de
+  `models/tela.luau`, e a prop o importa (`type Cartao from
+  "scripts/models/tela.luau"`). No comando, anote o `vm` com o tipo que o
+  `make tipos` gera: `function(vm: ComponentsFiltrosVm)`.
+- Um componente que muda conforme o espaço que tem, e não conforme a janela, usa
+  `container: true` no pai e `@container (max-width: …)` no `.gss`.
 - Condição é expressão: `if @n > 0 && !@ocupado`, `@lista is empty`.
 - Indentação de dois espaços.
 
@@ -75,8 +108,12 @@ Só diga que uma tela está pronta depois dos três, e de abrir o app (`make run
   nada.
 - Uma chave que ninguém escreve renderiza vazio. JSON inválido num widget de
   coleção também.
-- Texto só é falso quando vazio: `ctx.x = "false"` **liga** o `if`. Grave o
+- Texto só é falso quando vazio: `vm.x = "false"` **liga** o `if`. Grave o
   booleano.
+- `table.insert` numa lista de store ou de `state` muda a tabela, e a tela não
+  fica sabendo.
+- O `progressbar` lê o NOME de uma chave: `:value = @item.x`, num `each`, fica
+  em zero. Use o `components/barra.gv`.
 - Componente com nome de tag do motor nunca é alcançado.
 - `background` numa caixa que enche a janela custa caro e não muda nada: a cor
   vem do `theme.json`.
@@ -88,18 +125,18 @@ Só diga que uma tela está pronta depois dos três, e de abrir o app (`make run
 - Os tipos do que o motor injeta estão em `views/scripts/glacier.d.luau`. Não
   acrescente nomes a `globals` no `.luaurc`: eles viram `any` e perdem o
   type-check.
-- `make tipos` atualiza o `ctx.d.luau` depois de gravar uma chave nova: é o
-  `glacier check --tipos`, formatado em 80 colunas.
-- O que um handler publica para as telas tem tipo em
-  `views/scripts/models/tela.luau`. O script anota com ele, e o `.gv` o importa
-  (`type Cartao from "scripts/models/tela.luau"`) para tipar as `props`.
-- Uma leitura do servidor que só depende de chaves é uma `queries` do ViewModel
-  (`components/filtros.gv`). Um `computed` não devolve tabela: o motor a vê como
-  outra a cada passada, e o ViewModel não estabiliza.
+- O `ctx.d.luau` é gerado e formatado em 80 colunas pelo `make tipos`: rode
+  depois de mexer num `state`, num store ou numa prop. Ele não tem a reserva
+  `[string]: any`, então um `ctx.x` num script é erro do `make luau`.
+- O `computed` não devolve tabela: o motor a vê como outra a cada passada, e o
+  ViewModel não estabiliza. Leia o servidor numa `queries`
+  (`components/filtros.gv`).
 - No release as telas são compiladas (`build.rs`): `glacier test --aot` roda os
   testes sobre elas.
 - `.glacier/libs/` é cópia de terceiros: não edite; `glacier add` a troca
   inteira. Commite a pasta e o `glacier.lock`.
-- Handler novo pede teste novo em `tests/`.
+- Comando ou handler novo pede teste novo em `tests/`. O que os testes das telas
+  têm em comum está em `tests/apoio.luau`: `nova()`,
+  `ler(tela, "grade", "mais")`, `comando(tela, "Ficha", "assistir")`.
 
 <!-- Regras do seu app vão daqui para baixo. -->

@@ -1,10 +1,35 @@
-type Achado from "scripts/models/archive.luau"
-type Guardado from "scripts/models/colecao.luau"
-
 component {
-  props {
-    achados: {Achado}
-    colecao: {Guardado}
+  viewmodel {
+    --!strict
+    local Stores = require("scripts/stores")
+    local TorrentsUI = require("scripts/handlers/torrents")
+
+    return {
+      store = Stores.of(Stores.colecao, Stores.opcoes),
+      commands = {
+        procurar_torrents = function(_vm)
+          TorrentsUI.procurar_torrents()
+        end,
+        guardar_torrent = function(_vm)
+          TorrentsUI.guardar_torrent()
+        end,
+        escolher_torrent = function(_vm)
+          TorrentsUI.escolher_torrent()
+        end,
+        guardar_achado = function(_vm, id: string)
+          TorrentsUI.guardar_achado(id)
+        end,
+        abrir_guardado = function(_vm, id: string)
+          TorrentsUI.abrir_guardado(id)
+        end,
+        renomear_guardado = function(_vm, id: string)
+          TorrentsUI.renomear_guardado(id)
+        end,
+        remover_guardado = function(_vm, id: string)
+          TorrentsUI.remover_guardado(id)
+        end,
+      },
+    }
   }
 
   resources {
@@ -19,14 +44,14 @@ component {
           Escolha(
             campo = colecao_tipo,
             opcoes = @op_colecao,
-            valor = @colecao_tipo,
+            valor = @tipo,
             largura = 85,
           )
           textinput(
             class = colecao_campo,
             :placeholder = @media.is("celular")
             ? t("ui.procurar") : t("ui.procurar_ou_colar_um_magnet"),
-            ::value = @torrent_source, on_submit = procurar_torrents(),
+            ::value = @fonte, on_submit = procurar_torrents(),
           )
           row(class = colecao_icones) {
             Icone(
@@ -55,11 +80,11 @@ component {
       }
     }
 
-    if @achados_buscando {
+    if @buscando {
       column(class = mensagem) {
         spinner(size = 40)
       }
-    } else if len(@achados) > 0 || len(@colecao) > 0 {
+    } else if len(@achados) > 0 || len(@guardados) > 0 {
       column(class = painel) {
         scrollable(class = preenche) {
           column(class = lista) {
@@ -85,9 +110,9 @@ component {
             text(
               t("ui.torrents_guardados"),
               class = pagina_secao,
-              if = len(@colecao) > 0,
+              if = len(@guardados) > 0,
             )
-            each @colecao as item (key = id) {
+            each @guardados as item (key = id) {
               row(class = linha) {
                 text(@item.nome, class = linha_nome)
                 Icone(
@@ -112,7 +137,7 @@ component {
       }
     } else {
       column(class = mensagem) {
-        text(@achados_aviso, class = mensagem_texto)
+        text(@aviso, class = mensagem_texto)
       }
     }
   }

@@ -3,6 +3,22 @@
 type Opcao from "../scripts/models/tela.luau"
 
 component {
+  viewmodel {
+    --!strict
+    local Escolhas = require("../scripts/handlers/escolhas")
+
+    return {
+      -- O menu desta instância.
+      state = { aberto = false },
+      commands = {
+        escolher = function(vm: ComponentsFiltroVm, valor: string)
+          vm.aberto = false
+          Escolhas.escolher(vm.props.campo, valor)
+        end,
+      },
+    }
+  }
+
   props {
     rotulo: string
     campo: string
@@ -17,7 +33,7 @@ component {
 
   row(class = filtro) {
     text(@rotulo, class = filtro_rotulo, if = @rotulo != "")
-    popover(:value = "menu_{campo}", panel_width = 200, offset = 6) {
+    popover(::value = @aberto, panel_width = 200, offset = 6) {
       row(class = filtro_ancora, slot = anchor) {
         each @opcoes as o {
           text(
@@ -33,7 +49,7 @@ component {
           class = icone,
         )
       }
-      Opcoes(campo = @campo, opcoes = @opcoes, valor = @valor)
+      Opcoes(opcoes = @opcoes, valor = @valor)
     }
   }
 }

@@ -3,6 +3,26 @@
 type Opcao from "../scripts/models/tela.luau"
 
 component {
+  viewmodel {
+    --!strict
+    local Escolhas = require("../scripts/handlers/escolhas")
+    local FichaUI = require("../scripts/handlers/ficha")
+
+    return {
+      -- O menu dos players.
+      state = { aberto = false },
+      commands = {
+        assistir = function(_vm)
+          FichaUI.assistir()
+        end,
+        escolher = function(vm: ComponentsAssistirVm, valor: string)
+          vm.aberto = false
+          Escolhas.escolher("player_usar", valor)
+        end,
+      },
+    }
+  }
+
   props {
     players: {Opcao}
     player: string
@@ -18,7 +38,7 @@ component {
     }
     container(class = assistir_risco)
     popover(
-      ::value = @menu_player_usar,
+      ::value = @aberto,
       placement = top,
       align = end,
       panel_width = 130,
@@ -37,7 +57,7 @@ component {
           class = botao_svg,
         )
       }
-      Opcoes(campo = player_usar, opcoes = @players, valor = @player)
+      Opcoes(opcoes = @players, valor = @player)
     }
   }
 }

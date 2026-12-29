@@ -1,4 +1,60 @@
 component {
+  viewmodel {
+    --!strict
+    local AjustesUI = require("scripts/handlers/ajustes")
+    local FichaUI = require("scripts/handlers/ficha")
+    local Nav = require("scripts/handlers/nav")
+    local Stores = require("scripts/stores")
+
+    return {
+      store = Stores.of(Stores.ajustes, Stores.opcoes, Stores.sistema),
+      commands = {
+        alternar = function(_vm, nome: string)
+          AjustesUI.alternar(nome)
+        end,
+        digitar = function(_vm, nome: string)
+          AjustesUI.digitar(nome)
+        end,
+        escolher_pasta = function(_vm, nome: string)
+          AjustesUI.escolher_pasta(nome)
+        end,
+        abrir_pasta = function(_vm, nome: string)
+          AjustesUI.abrir_pasta(nome)
+        end,
+        limpar_cache_agora = function(_vm)
+          AjustesUI.limpar_cache()
+        end,
+        importar_dados = function(_vm)
+          AjustesUI.importar_dados()
+        end,
+        exportar_dados = function(_vm)
+          AjustesUI.exportar_dados()
+        end,
+        limpar_favoritos = function(_vm)
+          AjustesUI.limpar_favoritos()
+        end,
+        limpar_assistidos = function(_vm)
+          AjustesUI.limpar_assistidos()
+        end,
+        restaurar_ajustes = function(_vm)
+          AjustesUI.restaurar_ajustes()
+        end,
+        redefinir_tudo = function(_vm)
+          AjustesUI.redefinir_tudo()
+        end,
+        abrir_painel = function(_vm, nome: string)
+          Nav.abrir_painel(nome)
+        end,
+        fechar_painel = function(_vm)
+          Nav.fechar_painel()
+        end,
+        abrir_site = function(_vm, url: string)
+          FichaUI.abrir_site(url)
+        end,
+      },
+    }
+  }
+
   resources {
     link(rel = import, href = "components/escolha.gv", as = Escolha)
     link(rel = import, href = "components/caixa.gv", as = Caixa)
@@ -41,7 +97,7 @@ component {
                   Escolha(
                     campo = tema,
                     opcoes = @op_tema,
-                    valor = @cfg_tema,
+                    valor = @tema,
                     largura = 158,
                   )
                 }
@@ -52,7 +108,7 @@ component {
                   Escolha(
                     campo = tela_inicial,
                     opcoes = @op_tela,
-                    valor = @cfg_tela_inicial,
+                    valor = @tela_inicial,
                     largura = 158,
                   )
                 }
@@ -63,54 +119,54 @@ component {
                   Caixa(
                     campo = aba_filmes,
                     :rotulo = t("ui.filmes"),
-                    ligada = @cfg_aba_filmes,
+                    ligada = @aba_filmes,
                   )
                   Caixa(
                     campo = aba_series,
                     :rotulo = t("ui.series"),
-                    ligada = @cfg_aba_series,
+                    ligada = @aba_series,
                   )
                   Caixa(
                     campo = aba_anime,
                     :rotulo = t("ui.anime"),
-                    ligada = @cfg_aba_anime,
+                    ligada = @aba_anime,
                   )
                   Caixa(
                     campo = aba_favoritos,
                     :rotulo = t("ui.favoritos"),
-                    ligada = @cfg_aba_favoritos,
+                    ligada = @aba_favoritos,
                   )
                   Caixa(
                     campo = aba_assistidos,
                     :rotulo = t("ui.assistidos"),
-                    ligada = @cfg_aba_assistidos,
+                    ligada = @aba_assistidos,
                   )
                   Caixa(
                     campo = aba_biblioteca,
                     :rotulo = t("ui.biblioteca"),
-                    ligada = @cfg_aba_biblioteca,
+                    ligada = @aba_biblioteca,
                   )
                 }
               }
               Caixa(
                 campo = mostrar_nota,
                 :rotulo = t("ui.mostrar_avaliacao_nas_capas"),
-                ligada = @cfg_mostrar_nota,
+                ligada = @mostrar_nota,
               )
               Caixa(
                 campo = favorito_sempre,
                 :rotulo = t("ui.mostrar_sempre_o_favorito_sobre_as"),
-                ligada = @cfg_favorito_sempre,
+                ligada = @favorito_sempre,
               )
               Caixa(
                 campo = abrir_seedbox,
                 :rotulo = t("ui.abrir_o_seedbox_quando_um_download"),
-                ligada = @cfg_abrir_seedbox,
+                ligada = @abrir_seedbox,
               )
               Caixa(
                 campo = busca_aberta,
                 :rotulo = t("ui.campo_de_busca_sempre_expandido"),
-                ligada = @cfg_busca_aberta,
+                ligada = @busca_aberta,
               )
               row(class = cfg_linha) {
                 text(t("ui.filtros_padrao"), class = cfg_rotulo)
@@ -118,7 +174,7 @@ component {
                   Escolha(
                     campo = lembrar_filtros,
                     opcoes = @op_filtros,
-                    valor = @cfg_lembrar_filtros,
+                    valor = @lembrar_filtros,
                     largura = 158,
                   )
                 }
@@ -129,7 +185,7 @@ component {
                   Escolha(
                     campo = assistidos_modo,
                     opcoes = @op_assistidos,
-                    valor = @cfg_assistidos_modo,
+                    valor = @assistidos_modo,
                     largura = 158,
                   )
                 }
@@ -140,7 +196,7 @@ component {
                   Escolha(
                     campo = serie_abre,
                     opcoes = @op_serie,
-                    valor = @cfg_serie_abre,
+                    valor = @serie_abre,
                     largura = 158,
                   )
                 }
@@ -151,7 +207,7 @@ component {
                   Escolha(
                     campo = capa_tamanho,
                     opcoes = @op_capa,
-                    valor = @cfg_capa_tamanho,
+                    valor = @capa_tamanho,
                     largura = 72,
                   )
                 }
@@ -162,7 +218,7 @@ component {
                   Escolha(
                     campo = transparencia,
                     opcoes = @op_transparencia,
-                    valor = @cfg_transparencia,
+                    valor = @transparencia,
                     largura = 100,
                   )
                 }
@@ -170,22 +226,22 @@ component {
               Caixa(
                 campo = moldura_nativa,
                 :rotulo = t("ui.moldura_nativa_da_janela"),
-                ligada = @cfg_moldura_nativa,
+                ligada = @moldura_nativa,
               )
               Caixa(
                 campo = sempre_visivel,
                 :rotulo = t("ui.sempre_visivel"),
-                ligada = @cfg_sempre_visivel,
+                ligada = @sempre_visivel,
               )
               Caixa(
                 campo = bandeja,
                 :rotulo = t("ui.minimizar_para_a_bandeja"),
-                ligada = @cfg_bandeja,
+                ligada = @bandeja,
               )
               Caixa(
                 campo = festejar,
                 :rotulo = t("ui.festejar_varios_eventos"),
-                ligada = @cfg_festejar,
+                ligada = @festejar,
               )
               text(
                 t("ui.moldura_sempre_visivel_e_bandeja_valem"),
@@ -209,7 +265,7 @@ component {
                   Escolha(
                     campo = idioma,
                     opcoes = @op_idioma,
-                    valor = @cfg_idioma,
+                    valor = @idioma,
                     largura = 158,
                   )
                 }
@@ -220,7 +276,7 @@ component {
                   Escolha(
                     campo = titulos,
                     opcoes = @op_titulos,
-                    valor = @cfg_titulos,
+                    valor = @titulos,
                     largura = 178,
                   )
                 }
@@ -243,7 +299,7 @@ component {
                   Escolha(
                     campo = legenda_idioma,
                     opcoes = @op_faixa,
-                    valor = @cfg_legenda_idioma,
+                    valor = @legenda_idioma,
                     largura = 158,
                   )
                 }
@@ -254,7 +310,7 @@ component {
                   textinput(
                     class = [cfg_campo, cfg_campo--medio],
                     :aria_label = t("ui.chave_da_api"),
-                    ::value = @cfg_os_chave,
+                    ::value = @os_chave,
                     secure = true,
                     on_change = digitar("os_chave"),
                   )
@@ -266,7 +322,7 @@ component {
                   textinput(
                     class = [cfg_campo, cfg_campo--medio],
                     :aria_label = t("ui.nome_de_usuario"),
-                    ::value = @cfg_os_usuario,
+                    ::value = @os_usuario,
                     on_change = digitar("os_usuario"),
                   )
                 }
@@ -277,7 +333,7 @@ component {
                   textinput(
                     class = [cfg_campo, cfg_campo--medio],
                     :aria_label = t("ui.senha"),
-                    ::value = @cfg_os_senha,
+                    ::value = @os_senha,
                     secure = true,
                     on_change = digitar("os_senha"),
                   )
@@ -314,7 +370,7 @@ component {
                   Escolha(
                     campo = player,
                     opcoes = @op_player,
-                    valor = @cfg_player,
+                    valor = @player,
                     largura = 158,
                   )
                 }
@@ -325,7 +381,7 @@ component {
                   Escolha(
                     campo = audio_idioma,
                     opcoes = @op_faixa,
-                    valor = @cfg_audio_idioma,
+                    valor = @audio_idioma,
                     largura = 158,
                   )
                 }
@@ -333,17 +389,17 @@ component {
               Caixa(
                 campo = tela_cheia,
                 :rotulo = t("ui.sempre_comece_a_reproduzir_em_tela"),
-                ligada = @cfg_tela_cheia,
+                ligada = @tela_cheia,
               )
               Caixa(
                 campo = proximo_auto,
                 :rotulo = t("ui.reproduzir_o_proximo_episodio_automaticamente"),
-                ligada = @cfg_proximo_auto,
+                ligada = @proximo_auto,
               )
               Caixa(
                 campo = passthrough,
                 :rotulo = t("ui.permitir_passthrough_de_audio"),
-                ligada = @cfg_passthrough,
+                ligada = @passthrough,
               )
             }
           }
@@ -360,17 +416,17 @@ component {
               Caixa(
                 campo = colecao,
                 :rotulo = t("ui.colecao_de_torrent"),
-                ligada = @cfg_colecao,
+                ligada = @colecao,
               )
               Caixa(
                 campo = seedbox,
                 :rotulo = t("ui.seedbox"),
-                ligada = @cfg_seedbox,
+                ligada = @seedbox,
               )
               Caixa(
                 campo = botao_cache,
                 :rotulo = t("ui.botao_da_pasta_de_cache"),
-                ligada = @cfg_botao_cache,
+                ligada = @botao_cache,
               )
             }
           }
@@ -387,16 +443,16 @@ component {
               Caixa(
                 campo = remoto,
                 :rotulo = t("ui.ativar_o_controle_remoto"),
-                ligada = @cfg_remoto,
+                ligada = @remoto,
               )
-              if @cfg_remoto {
+              if @remoto {
                 row(class = cfg_linha) {
                   text(t("ui.porta"), class = cfg_rotulo)
                   row(class = cfg_grupo) {
                     textinput(
                       class = [cfg_campo, cfg_campo--curto],
                       :aria_label = t("ui.porta"),
-                      ::value = @cfg_remoto_porta,
+                      ::value = @remoto_porta,
                       on_change = digitar("remoto_porta"),
                     )
                   }
@@ -407,7 +463,7 @@ component {
                     textinput(
                       class = [cfg_campo, cfg_campo--medio],
                       :aria_label = t("ui.nome_de_usuario"),
-                      ::value = @cfg_remoto_usuario,
+                      ::value = @remoto_usuario,
                       on_change = digitar("remoto_usuario"),
                     )
                   }
@@ -418,13 +474,13 @@ component {
                     textinput(
                       class = [cfg_campo, cfg_campo--medio],
                       :aria_label = t("ui.senha"),
-                      ::value = @cfg_remoto_senha,
+                      ::value = @remoto_senha,
                       secure = true,
                       on_change = digitar("remoto_senha"),
                     )
                   }
                 }
-                text(@remoto_status, class = cfg_dica)
+                text(@estado_remoto, class = cfg_dica)
               }
             }
           }
@@ -443,7 +499,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = [cfg_campo, cfg_campo--longo],
-                    ::value = @cfg_api_filmes,
+                    ::value = @api_filmes,
                     placeholder = "https://fusme.link/,https://jfper.link/",
                     on_change = digitar("api_filmes"),
                   )
@@ -454,7 +510,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = [cfg_campo, cfg_campo--longo],
-                    ::value = @cfg_api_series,
+                    ::value = @api_series,
                     placeholder = "https://fusme.link/,https://jfper.link/",
                     on_change = digitar("api_series"),
                   )
@@ -465,7 +521,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = [cfg_campo, cfg_campo--longo],
-                    ::value = @cfg_api_anime,
+                    ::value = @api_anime,
                     placeholder = "https://fusme.link/,https://jfper.link/",
                     on_change = digitar("api_anime"),
                   )
@@ -474,7 +530,7 @@ component {
               Caixa(
                 campo = api_auto_atualizar,
                 :rotulo = t("ui.auto_update_api_servers"),
-                ligada = @cfg_api_auto_atualizar,
+                ligada = @api_auto_atualizar,
               )
               text(t("ui.api_servers_dica"), class = cfg_dica)
             }
@@ -495,7 +551,7 @@ component {
                   textinput(
                     class = [cfg_campo, cfg_campo--curto],
                     :aria_label = t("ui.torrents_ativos"),
-                    ::value = @cfg_torrents_ativos,
+                    ::value = @torrents_ativos,
                     on_change = digitar("torrents_ativos"),
                   )
                   text(t("ui.0_sem_limite"), class = cfg_dica)
@@ -507,7 +563,7 @@ component {
                   textinput(
                     class = [cfg_campo, cfg_campo--curto],
                     :aria_label = t("ui.limite_de_conexao"),
-                    ::value = @cfg_peers,
+                    ::value = @peers,
                     on_change = digitar("peers"),
                   )
                 }
@@ -517,20 +573,20 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = [cfg_campo, cfg_campo--mini],
-                    ::value = @cfg_baixar_max,
+                    ::value = @baixar_max,
                     :placeholder = t("ui.baixar"),
                     on_change = digitar("baixar_max"),
                   )
                   textinput(
                     class = [cfg_campo, cfg_campo--mini],
-                    ::value = @cfg_enviar_max,
+                    ::value = @enviar_max,
                     :placeholder = t("ui.enviar"),
                     on_change = digitar("enviar_max"),
                   )
                   Escolha(
                     campo = unidade,
                     opcoes = @op_unidade,
-                    valor = @cfg_unidade,
+                    valor = @unidade,
                     largura = 72,
                   )
                 }
@@ -548,7 +604,7 @@ component {
                   textinput(
                     class = [cfg_campo, cfg_campo--curto],
                     :aria_label = t("ui.porta_para_transmissao"),
-                    ::value = @cfg_porta,
+                    ::value = @porta,
                     on_change = digitar("porta"),
                   )
                   text(t("ui.0_aleatorio"), class = cfg_dica)
@@ -559,7 +615,7 @@ component {
                 row(class = cfg_grupo) {
                   textinput(
                     class = [cfg_campo, cfg_campo--medio],
-                    ::value = @cfg_proxy,
+                    ::value = @proxy,
                     :placeholder = t("ui.socks5_host_porta_127_0_0"),
                     on_change = digitar("proxy"),
                   )
@@ -587,7 +643,7 @@ component {
                   textinput(
                     class = [cfg_campo, cfg_campo--longo],
                     :aria_label = t("ui.diretorio_do_cache"),
-                    ::value = @cfg_cache,
+                    ::value = @cache,
                     on_change = digitar("cache"),
                   )
                   Icone(
@@ -617,7 +673,7 @@ component {
               Caixa(
                 campo = limpar_cache,
                 :rotulo = t("ui.limpar_o_cache_ao_fechar_o"),
-                ligada = @cfg_limpar_cache,
+                ligada = @limpar_cache,
               )
               row(class = cfg_linha) {
                 text(t("ui.ao_remover_do_seedbox"), class = cfg_rotulo)
@@ -625,7 +681,7 @@ component {
                   Escolha(
                     campo = apagar_ao_remover,
                     opcoes = @op_apagar,
-                    valor = @cfg_apagar_ao_remover,
+                    valor = @apagar_ao_remover,
                     largura = 158,
                   )
                 }
@@ -636,7 +692,7 @@ component {
                   textinput(
                     class = [cfg_campo, cfg_campo--longo],
                     :aria_label = t("ui.pasta_de_downloads"),
-                    ::value = @cfg_downloads,
+                    ::value = @downloads,
                     on_change = digitar("downloads"),
                   )
                   Icone(
@@ -659,7 +715,7 @@ component {
                   textinput(
                     class = [cfg_campo, cfg_campo--longo],
                     :aria_label = t("ui.pasta_de_videos"),
-                    ::value = @cfg_videos,
+                    ::value = @videos,
                     on_change = digitar("videos"),
                   )
                   Icone(

@@ -1,4 +1,7 @@
 --!strict
+-- O que liga os handlers entre si, a abertura e o acompanhamento. As telas não
+-- chamam nada daqui: o comando é do ViewModel de cada uma.
+--
 -- `init` e `on_back` são chamados pelo MOTOR, pelo nome — o luau-lsp não tem
 -- como ver essas chamadas e os reporta como código morto.
 --!nolint FunctionUnused
@@ -10,6 +13,7 @@ local FichaUI = require("handlers/ficha")
 local Marcas = require("handlers/marcas")
 local Nav = require("handlers/nav")
 local Reproducao = require("handlers/reproducao")
+local Stores = require("stores")
 local TorrentsUI = require("handlers/torrents")
 local Validacao = require("handlers/validacao")
 
@@ -20,32 +24,19 @@ Marcas.ao_mudar = function(uid: string, campo: string, valor: boolean): ()
 end
 Reproducao.ao_mudar = function(key: string): ()
     FichaUI.ao_reproduzir(key)
-    if ctx.aba == "assistidos" then
+    if Stores.navegacao.aba == "assistidos" then
         CatalogoUI.recarregar(0)
     end
 end
 FichaUI.ao_baixar = function(): ()
     if Ajustes.ler().abrir_seedbox then
-        ctx.painel = "seedbox"
+        Stores.navegacao.set("painel", "seedbox")
     end
     TorrentsUI.sincronizar()
 end
 AjustesUI.ao_mudar_abas = Nav.montar_abas
 AjustesUI.ao_mudar_idioma = FichaUI.traduzir
 AjustesUI.ao_mudar_titulos = FichaUI.republicar
-
---- A escolha num menu suspenso: um filtro da tela ou uma configuração.
-function escolher(campo: string, valor: string): ()
-    ctx[`menu_{campo}`] = false
-    for _, tela in { Nav, CatalogoUI, FichaUI, TorrentsUI } :: { any } do
-        local filtro = tela.filtros[campo]
-        if filtro then
-            filtro(valor)
-            return
-        end
-    end
-    AjustesUI.definir(campo, valor)
-end
 
 local function semear(): ()
     AjustesUI.aplicar_idioma()
@@ -69,7 +60,7 @@ end
 
 AjustesUI.ao_restaurar = function(): ()
     semear()
-    ctx.painel = "ajustes"
+    Stores.navegacao.set("painel", "ajustes")
     after(0, carregar)
 end
 

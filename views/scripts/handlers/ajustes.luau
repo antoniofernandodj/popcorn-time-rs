@@ -1,5 +1,4 @@
 --!strict
---!nolint FunctionUnused
 -- A tela de configurações. Cada mudança vale e é gravada na hora; o que depende
 -- da abertura do app avisa.
 
@@ -11,6 +10,7 @@ local Colecao = require("../models/colecao")
 local Listas = require("../models/listas")
 local Marcas = require("marcas")
 local Reproducao = require("reproducao")
+local Stores = require("../stores")
 local Tela = require("../models/tela")
 
 local M = {}
@@ -25,93 +25,101 @@ end
 
 local function traduzir(): ()
     local tr = i18n.tr
-    ctx.op_tema = opcoes({
-        { tr("Oficial - Escuro"), "escuro" },
-        { tr("Oficial - Claro"), "claro" },
-        { tr("Preto e amarelo"), "amarelo" },
-        { "Flat UI", "flat" },
-    })
-    ctx.op_tela = opcoes({
-        { tr("Filmes"), "filmes" },
-        { tr("Séries"), "series" },
-        { "Anime", "anime" },
-        { tr("Favoritos"), "favoritos" },
-        { tr("Assistidos"), "assistidos" },
-        { tr("Biblioteca"), "biblioteca" },
-    })
-    ctx.op_assistidos = opcoes({
-        { tr("Mostrar"), "mostrar" },
-        { tr("Escurecer"), "escurecer" },
-        { tr("Ocultar"), "ocultar" },
-    })
-    ctx.op_filtros = opcoes({
-        { tr("Padrão"), "padrao" },
-        { tr("Lembrar os últimos"), "lembrar" },
-    })
-    ctx.op_transparencia = opcoes({
-        { tr("Alta"), "alta" },
-        { tr("Média"), "media" },
-        { tr("Baixa"), "baixa" },
-    })
-    ctx.op_player = opcoes({ { "VLC", "vlc" }, { "mpv", "mpv" } })
-    ctx.op_colecao = opcoes({
-        { tr("Filmes"), "filmes" },
-        { tr("Séries"), "series" },
-        { "Anime", "anime" },
-    })
-    ctx.op_serie = opcoes({
-        { tr("Próximo episódio"), "proximo" },
-        { tr("Primeiro episódio"), "primeiro" },
-    })
-    ctx.op_capa = opcoes({
-        { "75%", "75" },
-        { "100%", "100" },
-        { "125%", "125" },
-        { "150%", "150" },
-        { "175%", "175" },
-        { "200%", "200" },
-    })
-    ctx.op_idioma = opcoes({
-        { tr("O do sistema"), "" },
-        { "Português (Brasil)", "pt-BR" },
-        { "English", "en" },
-    })
-    ctx.op_faixa = opcoes({
-        { tr("Nenhum"), "" },
-        { "Português", "pt" },
-        { "English", "en" },
-        { "Español", "es" },
-        { "Français", "fr" },
-        { "Deutsch", "de" },
-        { "Italiano", "it" },
-        { "日本語", "ja" },
-    })
-    ctx.op_titulos = opcoes({
-        { tr("Só o traduzido"), "traduzido" },
-        { tr("Só o original"), "original" },
-        { tr("Traduzido (original)"), "ambos" },
-    })
-    ctx.op_unidade = opcoes({ { "KB/s", "KB/s" }, { "MB/s", "MB/s" } })
-    ctx.op_apagar = opcoes({
-        { tr("Perguntar sempre"), "perguntar" },
-        { tr("Sempre apagar"), "sempre" },
-        { tr("Nunca apagar"), "nunca" },
+    Stores.opcoes.set({
+        op_tema = opcoes({
+            { tr("Oficial - Escuro"), "escuro" },
+            { tr("Oficial - Claro"), "claro" },
+            { tr("Preto e amarelo"), "amarelo" },
+            { "Flat UI", "flat" },
+        }),
+        op_tela = opcoes({
+            { tr("Filmes"), "filmes" },
+            { tr("Séries"), "series" },
+            { "Anime", "anime" },
+            { tr("Favoritos"), "favoritos" },
+            { tr("Assistidos"), "assistidos" },
+            { tr("Biblioteca"), "biblioteca" },
+        }),
+        op_assistidos = opcoes({
+            { tr("Mostrar"), "mostrar" },
+            { tr("Escurecer"), "escurecer" },
+            { tr("Ocultar"), "ocultar" },
+        }),
+        op_filtros = opcoes({
+            { tr("Padrão"), "padrao" },
+            { tr("Lembrar os últimos"), "lembrar" },
+        }),
+        op_transparencia = opcoes({
+            { tr("Alta"), "alta" },
+            { tr("Média"), "media" },
+            { tr("Baixa"), "baixa" },
+        }),
+        op_player = opcoes({ { "VLC", "vlc" }, { "mpv", "mpv" } }),
+        op_colecao = opcoes({
+            { tr("Filmes"), "filmes" },
+            { tr("Séries"), "series" },
+            { "Anime", "anime" },
+        }),
+        op_serie = opcoes({
+            { tr("Próximo episódio"), "proximo" },
+            { tr("Primeiro episódio"), "primeiro" },
+        }),
+        op_capa = opcoes({
+            { "75%", "75" },
+            { "100%", "100" },
+            { "125%", "125" },
+            { "150%", "150" },
+            { "175%", "175" },
+            { "200%", "200" },
+        }),
+        op_idioma = opcoes({
+            { tr("O do sistema"), "" },
+            { "Português (Brasil)", "pt-BR" },
+            { "English", "en" },
+        }),
+        op_faixa = opcoes({
+            { tr("Nenhum"), "" },
+            { "Português", "pt" },
+            { "English", "en" },
+            { "Español", "es" },
+            { "Français", "fr" },
+            { "Deutsch", "de" },
+            { "Italiano", "it" },
+            { "日本語", "ja" },
+        }),
+        op_titulos = opcoes({
+            { tr("Só o traduzido"), "traduzido" },
+            { tr("Só o original"), "original" },
+            { tr("Traduzido (original)"), "ambos" },
+        }),
+        op_unidade = opcoes({ { "KB/s", "KB/s" }, { "MB/s", "MB/s" } }),
+        op_apagar = opcoes({
+            { tr("Perguntar sempre"), "perguntar" },
+            { tr("Sempre apagar"), "sempre" },
+            { tr("Nunca apagar"), "nunca" },
+        }),
     })
 end
 
+-- A moldura só muda na abertura, com a janela.
+local semeado = false
+
 function M.semear(): ()
     local a = Ajustes.ler()
-    for nome, valor in a do
-        ctx[`cfg_{nome}`] = valor
+    Stores.ajustes.set(a)
+    if not semeado then
+        semeado = true
+        Stores.navegacao.set("moldura", a.moldura_nativa)
     end
-    -- Só muda na abertura, com a janela.
-    if ctx.moldura == nil then
-        ctx.moldura = a.moldura_nativa
-    end
-    ctx.remoto_status = ""
-    ctx.banco = ctx.__data_dir or ""
+    Stores.sistema.set({
+        estado_remoto = "",
+        banco = biblioteca.folders().data,
+    })
     -- O `date` do motor é o do sistema: o gorro só aparece em dezembro.
-    ctx.festa = a.festejar and string.sub(date.today(), 6, 7) == "12"
+    Stores.navegacao.set(
+        "festa",
+        a.festejar and string.sub(date.today(), 6, 7) == "12"
+    )
     set_style(a.tema)
     traduzir()
 end
@@ -145,14 +153,15 @@ function M.aplicar_remoto(): ()
     local a = Ajustes.ler()
     if not a.remoto then
         remoto.stop()
-        ctx.remoto_status = ""
+        Stores.sistema.set("estado_remoto", "")
         return
     end
     local porta = Ajustes.inteiro(a.remoto_porta, 1024, 65535, 8008)
     local res = remoto.start(porta, a.remoto_usuario, a.remoto_senha)
-    ctx.remoto_status = if res.ok
-        then `http://{res.message}`
-        else tostring(res.error)
+    Stores.sistema.set(
+        "estado_remoto",
+        if res.ok then `http://{res.message}` else tostring(res.error)
+    )
 end
 
 --- Com a atualização automática ligada, confere os servidores e põe os vivos
@@ -172,7 +181,7 @@ function M.aplicar_api_servers(): ()
         if total > 0 then
             local a = Ajustes.ler()
             for _, campo in { "api_filmes", "api_series", "api_anime" } do
-                ctx[`cfg_{campo}`] = a[campo]
+                Stores.ajustes.set(campo, a[campo])
             end
         end
     end)
@@ -231,11 +240,13 @@ local EFEITOS: { [string]: () -> () } = {
         M.ao_mudar_titulos()
     end,
     busca_aberta = function(): ()
-        ctx.busca_aberta = Ajustes.ler().busca_aberta
+        Stores.filtros.set("busca_aberta", Ajustes.ler().busca_aberta)
     end,
     festejar = function(): ()
-        ctx.festa = Ajustes.ler().festejar
-            and string.sub(date.today(), 6, 7) == "12"
+        Stores.navegacao.set(
+            "festa",
+            Ajustes.ler().festejar and string.sub(date.today(), 6, 7) == "12"
+        )
     end,
     torrents_ativos = limites,
     baixar_max = limites,
@@ -253,7 +264,7 @@ local EFEITOS: { [string]: () -> () } = {
 local rodada: { [string]: number } = {}
 
 local function gravar(nome: string, valor: any, espera: number): ()
-    ctx[`cfg_{nome}`] = valor
+    Stores.ajustes.set(nome, valor)
     Ajustes.gravar(nome, valor)
     rodada[nome] = (rodada[nome] or 0) + 1
     local minha = rodada[nome]
@@ -280,25 +291,25 @@ M.definir = function(nome: string, valor: string): ()
 end
 
 --- De uma caixa de marcar.
-function alternar(nome: string): ()
-    gravar(nome, ctx[`cfg_{nome}`] ~= true, 0)
+function M.alternar(nome: string): ()
+    gravar(nome, Stores.ajustes[nome] ~= true, 0)
 end
 
---- De um campo de texto.
-function digitar(nome: string): ()
-    gravar(nome, tostring(value), 900)
+--- De um campo de texto, que já gravou no store.
+function M.digitar(nome: string): ()
+    gravar(nome, tostring(Stores.ajustes[nome]), 900)
 end
 
-function escolher_pasta(nome: string): ()
+function M.escolher_pasta(nome: string): ()
     local pasta = pick_folder({ title = i18n.tr("Escolha a pasta") })
     if pasta then
         gravar(nome, pasta, 0)
     end
 end
 
-function abrir_pasta(nome: string): ()
+function M.abrir_pasta(nome: string): ()
     local pasta = if nome == "banco"
-        then ctx.__data_dir
+        then biblioteca.folders().data
         else Ajustes.ler()[nome]
     local res = biblioteca.open_folder(pasta)
     if not res.ok then
@@ -306,7 +317,7 @@ function abrir_pasta(nome: string): ()
     end
 end
 
-function limpar_cache_agora(): ()
+function M.limpar_cache(): ()
     local res = imagens.clear(Ajustes.ler().cache)
     Capas.esquecer()
     CatalogoUI.recarregar(0)
@@ -318,7 +329,7 @@ function limpar_cache_agora(): ()
     })
 end
 
-function exportar_dados(): ()
+function M.exportar_dados(): ()
     local destino = save_file({
         title = i18n.tr("Exportar os dados"),
         default_name = "popcorn-time-rs.json",
@@ -348,7 +359,7 @@ function exportar_dados(): ()
     })
 end
 
-function importar_dados(): ()
+function M.importar_dados(): ()
     local origem = open_file({
         title = i18n.tr("Importar os dados"),
         filters = { { name = "JSON", extensions = { "json" } } },
@@ -401,27 +412,27 @@ local function confirmar(titulo: string): boolean
     })
 end
 
-function limpar_favoritos(): ()
+function M.limpar_favoritos(): ()
     if confirmar(i18n.tr("Limpar os favoritos deste app?")) then
         Marcas.limpar("favorito")
     end
 end
 
-function limpar_assistidos(): ()
+function M.limpar_assistidos(): ()
     if confirmar(i18n.tr("Limpar os assistidos e o histórico deste app?")) then
         Marcas.limpar("assistido")
         Reproducao.limpar()
     end
 end
 
-function restaurar_ajustes(): ()
+function M.restaurar_ajustes(): ()
     if confirmar(i18n.tr("Voltar às configurações iniciais?")) then
         Ajustes.restaurar()
         M.ao_restaurar()
     end
 end
 
-function redefinir_tudo(): ()
+function M.redefinir_tudo(): ()
     if
         not confirmar(
             i18n.tr(

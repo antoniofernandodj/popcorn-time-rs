@@ -1,5 +1,6 @@
-// Um ícone que age: `nome` é o arquivo em `views/assets/icones`.
-component {
+// Um ícone que age: `nome` é o arquivo em `views/assets/icones`, e `acao` é um
+// comando de quem o usa.
+component(scope = parent) {
   props {
     nome: string
     dica: string = ""

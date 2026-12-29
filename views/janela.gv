@@ -1,0 +1,285 @@
+// A janela do app: a barra, a aba ou o painel aberto, a ficha por cima e o que
+// está tocando no pé.
+component {
+  viewmodel {
+    --!strict
+    local CatalogoUI = require("scripts/handlers/catalogo")
+    local Nav = require("scripts/handlers/nav")
+    local Reproducao = require("scripts/handlers/reproducao")
+    local Stores = require("scripts/stores")
+
+    return {
+      store = Stores.of(
+        Stores.navegacao,
+        Stores.filtros,
+        Stores.reproducao
+      ),
+      computed = {
+        -- A barra de título e as bordas são do app, e não do sistema.
+        barra_propria = function(vm: JanelaVm): boolean
+          return not vm.moldura and media.platform ~= "android"
+        end,
+        ficha_aberta = function(_vm): boolean
+          return Stores.ficha.aberta
+        end,
+      },
+      commands = {
+        ir_aba = function(_vm, aba: string)
+          Nav.ir_aba(aba)
+        end,
+        abrir_painel = function(_vm, nome: string)
+          Nav.abrir_painel(nome)
+        end,
+        voltar = function(_vm)
+          Nav.voltar()
+        end,
+        abrir_busca = function(_vm)
+          CatalogoUI.abrir_busca()
+        end,
+        fechar_busca = function(_vm)
+          CatalogoUI.fechar_busca()
+        end,
+        buscar = function(_vm)
+          CatalogoUI.buscar()
+        end,
+        pausar = function(_vm)
+          Reproducao.pausar()
+        end,
+        parar = function(_vm)
+          Reproducao.parar()
+        end,
+        avancar = function(_vm, segundos: number)
+          Reproducao.avancar(segundos)
+        end,
+      },
+    }
+  }
+
+  resources {
+    link(rel = import, href = catalogo.gv, as = Catalogo)
+    link(rel = import, href = biblioteca.gv, as = Biblioteca)
+    link(rel = import, href = seedbox.gv, as = Seedbox)
+    link(rel = import, href = colecao.gv, as = Colecao)
+    link(rel = import, href = ficha.gv, as = Ficha)
+    link(rel = import, href = ajustes.gv, as = Ajustes)
+    link(rel = import, href = atalhos.gv, as = Atalhos)
+    link(rel = import, href = sobre.gv, as = Sobre)
+    link(rel = import, href = "components/icone.gv", as = Icone)
+    link(rel = import, href = "components/abas.gv", as = Abas)
+    link(rel = import, href = "components/filtro.gv", as = Filtro)
+    link(rel = import, href = "components/filtros.gv", as = Filtros)
+    link(rel = import, href = "components/busca.gv", as = Busca)
+    link(rel = import, href = "components/paineis.gv", as = Paineis)
+
+    style(scoped = true) {
+      .rz_h  { width: fill; height: 4; cursor: resize-v; }
+      .rz_v  { width: 4; height: fill; cursor: resize-h; }
+      .rz_nw { width: 10; height: 10; cursor: resize-nw; }
+      .rz_ne { width: 10; height: 10; cursor: resize-ne; }
+      .rz_sw { width: 10; height: 10; cursor: resize-sw; }
+      .rz_se { width: 10; height: 10; cursor: resize-se; }
+    }
+  }
+
+  stack(class = janela) {
+    shortcut(key = ctrl+f, on_press = abrir_busca())
+    shortcut(key = escape, on_press = voltar())
+    shortcut(key = ctrl+1, on_press = ir_aba("filmes"))
+    shortcut(key = ctrl+2, on_press = ir_aba("series"))
+    shortcut(key = ctrl+3, on_press = ir_aba("anime"))
+    shortcut(key = ctrl+4, on_press = ir_aba("favoritos"))
+    shortcut(key = ctrl+5, on_press = ir_aba("assistidos"))
+    shortcut(key = ctrl+6, on_press = ir_aba("biblioteca"))
+    shortcut(key = ctrl+d, on_press = abrir_painel("seedbox"))
+    shortcut(key = ctrl+t, on_press = abrir_painel("colecao"))
+    shortcut(key = "ctrl+,", on_press = abrir_painel("ajustes"))
+    shortcut(key = ctrl+p, on_press = pausar())
+
+    safearea(
+      class = janela, top = true, right = true, bottom = true, left = true,
+    ) {
+      column(class = janela) {
+        row(
+          class = titulo_barra,
+          if = @barra_propria,
+        ) {
+          container(padding = "7 0 0 6") {
+            Icone(
+              nome = expandir,
+              lado = 18,
+              :dica = t("ui.maximizar"),
+              acao = window.maximize(),
+            )
+          }
+          row(
+            class = titulo_arraste, on_press = window.drag(),
+            on_double_click = window.maximize(),
+          ) {
+            space
+            text("Popcorn Time Rs", class = titulo_nome)
+            svg(
+              source = "views/assets/icones/gorro.svg",
+              width = 24,
+              height = 24,
+              if = @festa,
+            )
+            svg(
+              source = "views/assets/icones/pipoca.svg",
+              width = 20,
+              height = 20,
+              else,
+            )
+            space
+          }
+          row(class = titulo_botoes) {
+            Icone(nome = minimizar, lado = 12, acao = window.minimize())
+            Icone(nome = maximizar, lado = 12, acao = window.maximize())
+            Icone(nome = fechar_janela, lado = 12, acao = window.close())
+          }
+        }
+
+        if @painel == "" || @painel == "seedbox" || @painel == "colecao" {
+          if @media.is("desktop") {
+            row(class = nav) {
+              Abas(abas = @abas)
+              Filtros(idioma = @__locale)
+              space
+              row(class = nav_icones) {
+                Busca
+                Paineis
+              }
+            }
+          } else if !@ficha_aberta || @painel != "" {
+            // A ficha toma a tela toda: nela, a barra só tiraria altura.
+            column(class = nav) {
+              row(class = nav_linha) {
+                // No celular as abas viram um menu, como os filtros.
+                row(class = nav_aba, if = @media.is("celular")) {
+                  Filtro(
+                    rotulo = "",
+                    campo = aba,
+                    opcoes = @abas,
+                    valor = @aba,
+                  )
+                }
+                Abas(abas = @abas, else)
+                space
+                row(class = nav_icones) {
+                  Busca(if = !@busca_aberta)
+                  Paineis(if = !@media.is("celular"))
+                }
+              }
+              if @busca_aberta {
+                Busca
+              }
+              Filtros(idioma = @__locale)
+            }
+          }
+        }
+
+        stack(class = preenche) {
+          column(class = preenche) {
+            if @painel == "seedbox" {
+              Seedbox
+            } else if @painel == "colecao" {
+              Colecao
+            } else if @painel == "ajustes" {
+              Ajustes
+            } else if @painel == "atalhos" {
+              Atalhos
+            } else if @painel == "sobre" {
+              Sobre
+            } else if @aba == "biblioteca" {
+              Biblioteca
+            } else {
+              Catalogo
+            }
+          }
+
+          Ficha(if = @ficha_aberta && @painel == "")
+        }
+
+        row(class = tocando, if = @tocando) {
+          row(class = tocando_texto) {
+            text(@titulo, class = tocando_titulo)
+            text(@tempo, class = tocando_tempo)
+          }
+          progressbar(
+            ::value = @progresso,
+            max = 100,
+            height = 4,
+            class = tocando_barra,
+          )
+          row(class = tocando_botoes) {
+            if @controles {
+              Icone(
+                nome = voltar_10,
+                lado = 16,
+                :dica = t("ui.voltar_10_segundos"),
+                acao = avancar(-10),
+              )
+              Icone(
+                nome = tocar,
+                lado = 16,
+                :dica = t("ui.continuar"),
+                if = @pausado,
+                acao = pausar(),
+              )
+              Icone(
+                nome = pausar,
+                lado = 16,
+                :dica = t("ui.pausar"),
+                else,
+                acao = pausar(),
+              )
+              Icone(
+                nome = avancar_10,
+                lado = 16,
+                :dica = t("ui.avancar_10_segundos"),
+                acao = avancar(10),
+              )
+            }
+            Icone(
+              nome = parar,
+              lado = 16,
+              :dica = t("ui.parar"),
+              acao = parar(),
+            )
+          }
+        }
+
+        Paineis(
+          if = @media.is("celular") && (!@ficha_aberta || @painel != "")
+          && @painel != "ajustes",
+        )
+      }
+    }
+
+    if @barra_propria {
+      container(class = rz_h, anchor = top, on_press = window.resize("n"))
+      container(class = rz_h, anchor = bottom, on_press = window.resize("s"))
+      container(class = rz_v, anchor = left, on_press = window.resize("w"))
+      container(class = rz_v, anchor = right, on_press = window.resize("e"))
+      container(
+        class = rz_nw,
+        anchor = top-left,
+        on_press = window.resize("nw"),
+      )
+      container(
+        class = rz_ne,
+        anchor = top-right,
+        on_press = window.resize("ne"),
+      )
+      container(
+        class = rz_sw,
+        anchor = bottom-left,
+        on_press = window.resize("sw"),
+      )
+      container(
+        class = rz_se,
+        anchor = bottom-right,
+        on_press = window.resize("se"),
+      )
+    }
+  }
+}

@@ -1,8 +1,20 @@
-type Item from "scripts/models/biblioteca.luau"
-
 component {
-  props {
-    library: {Item}
+  viewmodel {
+    --!strict
+    local Reproducao = require("scripts/handlers/reproducao")
+    local Stores = require("scripts/stores")
+
+    return {
+      store = Stores.biblioteca,
+      commands = {
+        recarregar = function(_vm)
+          Reproducao.recarregar_biblioteca()
+        end,
+        reproduzir = function(_vm, id: string)
+          Reproducao.reproduzir_biblioteca(id)
+        end,
+      },
+    }
   }
 
   resources {
@@ -15,13 +27,13 @@ component {
       Icone(
         nome = atualizar,
         :dica = t("ui.recarregar"),
-        acao = recarregar_biblioteca(),
+        acao = recarregar(),
       )
     }
 
     scrollable(class = preenche) {
       column(class = lista) {
-        each @library as item (key = id) {
+        each @videos as item (key = id) {
           row(class = linha) {
             column(class = linha_corpo) {
               text(@item.title, class = linha_nome)
@@ -31,12 +43,12 @@ component {
             button(
               t("ui.assistir"),
               class = botao,
-              on_click = reproduzir_biblioteca(@item.id),
+              on_click = reproduzir(@item.id),
             )
           }
         }
 
-        column(class = mensagem, if = len(@library) == 0) {
+        column(class = mensagem, if = len(@videos) == 0) {
           text(t("ui.nenhum_video_encontrado"), class = mensagem_texto)
           text(t("ui.escolha_a_pasta_dos_seus_videos"), class = mensagem_dica)
         }

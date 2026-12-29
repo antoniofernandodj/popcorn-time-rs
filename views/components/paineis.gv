@@ -1,5 +1,24 @@
 // Os botões dos painéis: no alto da janela, ou embaixo no celular.
 component {
+  viewmodel {
+    --!strict
+    local AjustesUI = require("../scripts/handlers/ajustes")
+    local Nav = require("../scripts/handlers/nav")
+    local Stores = require("../scripts/stores")
+
+    return {
+      store = Stores.of(Stores.navegacao, Stores.ajustes),
+      commands = {
+        abrir_painel = function(_vm, nome: string)
+          Nav.abrir_painel(nome)
+        end,
+        abrir_pasta = function(_vm, nome: string)
+          AjustesUI.abrir_pasta(nome)
+        end,
+      },
+    }
+  }
+
   resources {
     link(rel = import, href = icone.gv, as = Icone)
   }
@@ -8,17 +27,17 @@ component {
     Icone(
       nome = colecao,
       :dica = t("ui.colecao_de_torrent"),
-      if = @cfg_colecao,
+      if = @colecao,
       :ligado = @painel == "colecao", acao = abrir_painel("colecao"),
     )
     Icone(
-      nome = seedbox, dica = "Seedbox", if = @cfg_seedbox,
+      nome = seedbox, dica = "Seedbox", if = @seedbox,
       :ligado = @painel == "seedbox", acao = abrir_painel("seedbox"),
     )
     Icone(
       nome = cache,
       :dica = t("ui.pasta_de_cache"),
-      if = @cfg_botao_cache,
+      if = @botao_cache,
       acao = abrir_pasta("cache"),
     )
     Icone(

@@ -1,5 +1,5 @@
 // A lupa, que aberta vira o campo de busca.
-component {
+component(scope = parent) {
   resources {
     link(rel = import, href = icone.gv, as = Icone)
   }
@@ -12,7 +12,7 @@ component {
       class = busca_nav,
       :placeholder = t("ui.procurar"),
       if = @busca_aberta,
-      ::value = @query, on_change = set_busca(),
+      ::value = @query, on_change = buscar(),
     )
     Icone(
       nome = fechar,

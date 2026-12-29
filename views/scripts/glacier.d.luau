@@ -573,7 +573,13 @@ declare downloads: {
 declare biblioteca: {
     -- JSON: [{ id, title, path, size }]
     scan: (folders: { string }) -> string,
-    folders: () -> { videos: string, downloads: string, cache: string },
+    -- `data` é onde o app grava; as outras são os padrões das configurações.
+    folders: () -> {
+        data: string,
+        videos: string,
+        downloads: string,
+        cache: string,
+    },
     open_folder: (path: string) -> CommandResult,
     -- Só `http(s)`, no navegador do sistema.
     open_url: (url: string) -> CommandResult,

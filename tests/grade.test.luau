@@ -3,8 +3,12 @@
 -- A grade de capas só monta o que aparece, e para isso declara o tamanho do
 -- cartão.
 
+local Apoio = require("apoio")
+
+local nova, ler, gravar = Apoio.nova, Apoio.ler, Apoio.gravar
+local comando = Apoio.comando
+
 local function com_favoritos(quantos: number): TestComponent
-    local tela = component("views/app.gv")
     local itens = {}
     for i = 1, quantos do
         table.insert(
@@ -12,25 +16,23 @@ local function com_favoritos(quantos: number): TestComponent
             { uid = `t{i}`, kind = "movie", title = `Filme {i}`, year = "1990" }
         )
     end
-    tela:set("semente", json.array(itens))
-    tela:eval(`storage.set("favoritos", ctx.semente)`)
-    tela:call("init")
-    tela:call("ir_aba", "favoritos")
+    local tela = nova({ salvos = { favoritos = json.array(itens) } })
+    comando(tela, "Janela", "ir_aba", "favoritos")
     return tela
 end
 
 --- Sem uma das medidas o motor volta a montar a grade inteira, sem erro nenhum.
 function test_grade__o_cartao_tem_tamanho_em_todas_as_escalas()
     each(
-        { { "50", "98" }, { "100", "197" }, { "200", "394" } },
-        function(escala: string, imagem: string)
+        { { "50", 98 }, { "100", 197 }, { "200", 394 } },
+        function(escala: string, imagem: number)
             local tela = com_favoritos(3)
-            tela:eval(`escolher("capa_tamanho", "{escala}")`)
+            Apoio.escolher(tela, "capa_tamanho", escala)
             tela:call("init")
-            assert_eq(tela:get("capa_a"), imagem)
+            assert_eq(ler(tela, "grade", "capa_a"), imagem)
             local altura, cartao =
-                tonumber(tela:get("capa_a")), tonumber(tela:get("capa_cartao"))
-            assert(altura and cartao and tonumber(tela:get("capa_l")), escala)
+                ler(tela, "grade", "capa_a"), ler(tela, "grade", "capa_cartao")
+            assert(altura and cartao and ler(tela, "grade", "capa_l"), escala)
             assert_eq(cartao - altura, 40)
         end
     )
@@ -57,8 +59,7 @@ end
 
 --- Uma aba da rede com `quantos` títulos na grade, sem rede nenhuma.
 local function da_rede(quantos: number): TestComponent
-    local tela = component("views/app.gv")
-    tela:call("init")
+    local tela = nova()
     local cartoes = {}
     for i = 1, quantos do
         table.insert(cartoes, {
@@ -68,7 +69,8 @@ local function da_rede(quantos: number): TestComponent
             temporadas = "",
             poster = "",
             nota = "",
-            barra = "",
+            andamento = false,
+            progresso = 0,
             favorito = false,
             assistido = false,
             escuro = false,
@@ -76,8 +78,8 @@ local function da_rede(quantos: number): TestComponent
             dica_assistido = "",
         })
     end
-    tela:set("grade", json.array(cartoes))
-    tela:set("grade_mais", true)
+    gravar(tela, "grade", "cartoes", json.array(cartoes))
+    gravar(tela, "grade", "mais", true)
     return tela
 end
 
@@ -95,8 +97,8 @@ end
 --- A primeira página: uma tela de esqueletos, e nada que role.
 function test_carregar__abre_com_esqueletos()
     local tela = da_rede(0)
-    tela:call("ir_aba", "series")
-    assert_eq(tela:get("grade_carregando"), "true")
+    comando(tela, "Janela", "ir_aba", "series")
+    assert_eq(ler(tela, "grade", "carregando"), true)
     assert_eq(esqueletos(tela), 50)
     assert_eq(rolagem_da(tela).kind, "container")
     assert_nil(tela:find({ kind = "spinner" }))
@@ -113,7 +115,7 @@ function test_carregar__mais_ao_chegar_no_fim()
     assert_eq(rolagem.attrs.has_more, "true")
     assert_eq(esqueletos(tela), 0)
 
-    tela:call("carregar_mais")
+    comando(tela, "Catalogo", "carregar_mais")
     assert_eq(esqueletos(tela), 50)
     assert_has_text(tela, "Filme 50")
     rolagem = rolagem_da(tela)
@@ -124,10 +126,10 @@ end
 --- Com erro ou sem mais páginas, a rolagem não pede nada sozinha.
 function test_carregar__para_no_erro_e_no_fim()
     each(
-        { { "grade_erro", "sem rede" }, { "grade_mais", false } },
-        function(chave: string, valor: any)
+        { { "erro", "sem rede" }, { "mais", false } },
+        function(campo: string, valor: any)
             local tela = da_rede(50)
-            tela:set(chave, valor)
+            gravar(tela, "grade", campo, valor)
             local rolagem = rolagem_da(tela)
             assert_eq(rolagem.attrs.has_more, "false")
             assert_has_text(tela, "Filme 50")
@@ -138,8 +140,8 @@ end
 --- As listas guardadas aqui já vêm inteiras.
 function test_carregar__lista_local_nao_pagina()
     local tela = com_favoritos(60)
-    tela:call("carregar_mais")
-    assert_eq(tela:get("grade_carregando"), "false")
+    comando(tela, "Catalogo", "carregar_mais")
+    assert_eq(ler(tela, "grade", "carregando"), false)
     assert_eq(esqueletos(tela), 0)
 end
 

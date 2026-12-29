@@ -20,6 +20,8 @@ VIEWS := views
 # não tem a pasta.
 LIBS := .glacier/libs
 CTX_TIPOS := $(VIEWS)/scripts/ctx.d.luau
+# Os `viewmodel { … }` dos `.gv`, extraídos para o luau-lsp os conferir.
+VM_INLINE := target/vm-inline
 
 # ── Build ─────────────────────────────────────────────────────────────────────
 
@@ -46,7 +48,7 @@ clippy: ## Roda o clippy com warnings como erro
 	cargo clippy --all-targets -- -D warnings
 
 .PHONY: luau
-luau: ## Type-check dos scripts Luau com luau-lsp
+luau: telas ## Type-check dos scripts Luau com luau-lsp
 	@command -v luau-lsp >/dev/null 2>&1 || \
 		(echo "$(RED)luau-lsp não encontrado$(RESET) —" \
 			"https://github.com/JohnnyMorganz/luau-lsp" && exit 1)
@@ -59,11 +61,12 @@ luau: ## Type-check dos scripts Luau com luau-lsp
 		luau-lsp analyze --platform=standard \
 			--definitions=@glacier=$(VIEWS)/scripts/glacier.d.luau \
 			--definitions=@ctx=$(VIEWS)/scripts/ctx.d.luau \
-			$$(find $(VIEWS) $(wildcard tests) -name '*.luau' ! -name '*.d.luau'); \
+			$$(find $(VIEWS) $(VM_INLINE) $(wildcard tests) \
+				-name '*.luau' ! -name '*.d.luau'); \
 	fi
 
 .PHONY: tipos
-tipos: ## Atualiza o ctx.d.luau depois de gravar uma chave nova no ctx
+tipos: ## Atualiza o ctx.d.luau: o tipo do `vm` de cada ViewModel
 	glacier check --tipos
 	@# O gerado passa de 80 colunas, e o stylua não lê `declare`: vira um `type`
 	@# só enquanto é formatado.
@@ -76,10 +79,11 @@ tipos: ## Atualiza o ctx.d.luau depois de gravar uma chave nova no ctx
 
 .PHONY: telas
 telas: ## Confere os .gv e .gss, com os tipos de `models/tela.luau`
-	glacier check --strict
+	@rm -rf $(VM_INLINE) && mkdir -p $(VM_INLINE)
+	glacier check --strict --vm-inline $(VM_INLINE)
 
 .PHONY: lint
-lint: clippy luau telas ## Tudo que precisa passar antes de commitar
+lint: clippy luau ## Tudo que precisa passar antes de commitar
 
 .PHONY: test
 test: ## Os testes do Rust e das telas, interpretadas e compiladas
