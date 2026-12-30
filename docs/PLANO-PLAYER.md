@@ -115,11 +115,25 @@ muda a conta do [plano contra malware](PLANO-PROTECAO-CONTRA-MALWARE.md):
 - [ ] a libmpv do pacote do Windows é atualizada a cada release;
 - [ ] o player só recebe endereços que passam pelo `midia::validar`.
 
-## O que decidir
+## A prova na sua máquina
 
-1. **A licença do app.** O repositório não tem arquivo de licença. Distribuir a
-   libmpv no Windows exige resolver isso: com uma versão GPL dela, o app também
-   precisa ser compatível com a GPL; com uma LGPL, não. No Linux ela vem da
-   distribuição.
-2. **O padrão.** A recomendação é mudar só na Fase D, depois de umas semanas
-   com as duas opções lado a lado.
+A F0 do plano do glacier-ui mora aqui, em `examples/prova_video`: só este
+projeto tem o `vendor/wgpu-hal`, e sem ele a HD 2500 desenha na CPU.
+
+```sh
+cargo run --release --example prova_video -- filme-1080p.mkv
+cargo run --release --example prova_video -- filme-1080p.mkv --ver
+```
+
+O primeiro mede em seis situações, em cerca de um minuto e meio, e escreve a
+tabela. O segundo só toca em tela cheia, para conferir o som.
+
+## O que foi decidido
+
+Em 30/12/2026:
+
+1. **A libmpv do pacote do Windows é uma versão LGPL**, que não impõe licença ao
+   app. No Linux ela vem da distribuição. A licença do próprio app segue em
+   aberto: o repositório não tem arquivo de licença.
+2. **VLC e mpv continuam como opção**, e o player novo só vira o padrão na Fase
+   D, depois de umas semanas com as opções lado a lado.

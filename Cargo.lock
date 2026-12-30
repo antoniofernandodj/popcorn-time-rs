@@ -4968,6 +4968,7 @@ dependencies = [
  "glacier-ui",
  "image",
  "jni",
+ "libloading 0.8.9",
  "librqbit",
  "log",
  "reqwest",

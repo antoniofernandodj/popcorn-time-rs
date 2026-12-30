@@ -78,6 +78,7 @@ docs/ROLAGEM.md                 a rolagem da grade: causa, correção e medidas
 cargo test          # motor, stream, downloads e player, sem rede
 glacier test        # models, handlers e telas
 glacier test --aot  # o mesmo, com as telas compiladas como no release
+cargo run --release --example prova_video -- filme.mkv   # docs/PLANO-PLAYER.md
 PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 ```
 

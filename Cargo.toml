@@ -62,6 +62,10 @@ log = "0.4"
 [build-dependencies]
 glacier-build = { version = "0.2", default-features = false }
 
+# Só para `examples/prova_video`: abre a libmpv sem linkar.
+[target.'cfg(not(target_os = "android"))'.dev-dependencies]
+libloading = "0.8"
+
 # Sem otimização, tratar uma capa leva ~10x mais e a grade abre aos poucos.
 [profile.dev.package.image]
 opt-level = 3
