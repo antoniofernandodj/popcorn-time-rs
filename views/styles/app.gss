@@ -184,8 +184,35 @@
 
 /* O filme dentro do app */
 .player_tela       { width: fill; height: fill; background: #000000; }
+/* Vazio fora do quadro: ali o ponteiro é do app. */
+.player_tela--mini { background: #00000000; padding: 16; align_x: end; align_y: end; }
+.player_quadro     { width: fill; height: fill; }
+.player_quadro--mini { width: 384; height: 216; background: #000000; border_width: 1; border_color: var(--linha); }
+.player_topo       { spacing: 8; align_y: center; }
 .player_fechar     { cursor: pointer; padding: 4; }
 .player_fechar_svg { color: #FFFFFF; }
+/* A barra já tem o botão; o do meio cobriria o quadro. */
+.player_quadro--mini .player-big { display: none; }
+/* O próximo episódio, acima da barra. À direita ficam os menus dela. */
+.seguinte_area     { width: fill; height: fill; align_y: end; padding: 0 20 96 20; }
+.seguinte_area--mini { padding: 0 8 68 8; }
+.seguinte          { width: 300; padding: 14; spacing: 8; border_radius: 6; background: #1E1E22F2; }
+.seguinte--mini    { width: shrink; padding: 8; spacing: 6; }
+.seguinte_quando   { size: 12; color: #FFFFFF99; }
+.seguinte_titulo   { size: 15; font_weight: 600; color: #FFFFFF; }
+.seguinte_botoes   { spacing: 8; }
+.seguinte_botao    { size: 13; padding: 6 12; border_width: 0; border_radius: 4; background: #FFFFFF2E; color: #FFFFFF; }
+.seguinte_botao:hover { background: #FFFFFF4D; }
+.seguinte_botao--sim { background: var(--primary); }
+.seguinte_botao--sim:hover { background: var(--pilula); }
+.player_botao      { padding: 7; border_width: 0; border_radius: 6; background: #00000000; }
+.player_botao:hover { background: #FFFFFF2E; }
+.player_icone      { width: 20; height: 20; color: #FFFFFF; }
+.transmissao       { width: 260; padding: 6; spacing: 2; border_radius: 6; background: #1E1E22F2; }
+.transmissao_linha { width: fill; padding: 4 8; spacing: 8; }
+.transmissao_titulo { padding: 4 8; }
+.transmissao_nome  { width: fill; size: 13; color: #FFFFFF99; }
+.transmissao_valor { size: 13; color: #FFFFFF; }
 /* Dentro do menu de legendas do player, com as medidas das linhas dele. */
 .busca             { width: fill; spacing: 2; }
 .busca_linha       { width: fill; padding: 6 8; spacing: 6; align_y: center; border_radius: 4; cursor: pointer; }
@@ -426,6 +453,7 @@
   border_radius: 3;
 }
 .atalho_texto   { size: 13; color: var(--texto); }
+.atalho_grupo   { size: 15; font_weight: 600; color: var(--titulo); }
 
 /* Diálogo */
 .dialogo_texto  { width: fill; size: 13; color: var(--texto); }

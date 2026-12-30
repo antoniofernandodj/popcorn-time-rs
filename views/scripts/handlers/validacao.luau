@@ -13,6 +13,8 @@ local M = {}
 -- Fonte → o que se esperava dela. Um pacote pode ser pedido por vários
 -- episódios.
 local pendentes: { [string]: { Torrent.Procura } } = {}
+-- As que ninguém pediu: se falharem, não há a quem avisar.
+local calados: { [string]: boolean } = {}
 -- Fonte que o app adicionou → os ids que já estavam na sessão. O `lookup`
 -- sozinho não basta: a URL de um `.torrent` só é reconhecida na execução que a
 -- adicionou.
@@ -60,7 +62,12 @@ function M.motivo(videos: { Torrent.Video }): string
     )
 end
 
-function M.agendar(fonte: string, procura: Torrent.Procura): ()
+function M.agendar(
+    fonte: string,
+    procura: Torrent.Procura,
+    calado: boolean?
+): ()
+    calados[fonte] = calado == true and (not pendentes[fonte] or calados[fonte])
     local lista = pendentes[fonte] or {}
     table.insert(lista, procura)
     pendentes[fonte] = lista
@@ -74,8 +81,12 @@ function M.acompanhar(): ()
             continue
         end
         pendentes[fonte] = nil
+        local calado = calados[fonte]
+        calados[fonte] = nil
         if s.state == "erro" then
-            toast({ message = s.error, kind = "error" })
+            if not calado then
+                toast({ message = s.error, kind = "error" })
+            end
         elseif s.state == "pronto" then
             local faltam = 0
             for _, p in procuras do
@@ -88,7 +99,7 @@ function M.acompanhar(): ()
             else
                 M.aceitar(fonte)
             end
-            if faltam > 0 then
+            if faltam > 0 and not calado then
                 toast({ message = M.motivo(s.videos), kind = "error" })
             end
         end

@@ -114,6 +114,25 @@ Stores.player = app_store("player", {
     legenda = "",
     -- Da legenda, em segundos.
     atraso = 0,
+    -- Num quadro pequeno, com o app à vista.
+    mini = false,
+    -- O título do episódio seguinte, no último minuto deste.
+    a_seguir = "",
+    -- Quantos segundos faltam.
+    falta = 0,
+})
+
+-- O torrent do que está tocando.
+Stores.transmissao = app_store("transmissao", {
+    -- `baixando`, `pausado`, `pronto` ou `erro`. Vazio, não é um torrent.
+    torrent = "",
+    baixando = "",
+    enviando = "",
+    peers = 0,
+    feito = "",
+    porcento = 0,
+    -- Em segundos: `{ { de, ate } }`.
+    trechos = json.array({}) :: { { number } },
 })
 
 -- A busca de legendas no menu do player.

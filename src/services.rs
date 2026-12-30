@@ -82,6 +82,12 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     )?;
     t.set("list", lua.create_function(|_, ()| Ok(torrents::listar()))?)?;
     t.set(
+        "file",
+        lua.create_function(|_, (id, arquivo): (String, usize)| {
+            Ok(torrents::andamento(&id, arquivo))
+        })?,
+    )?;
+    t.set(
         "lookup",
         lua.create_function(|_, fonte: String| Ok(torrents::situacao(&fonte)))?,
     )?;

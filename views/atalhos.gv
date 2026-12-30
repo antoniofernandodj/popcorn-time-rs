@@ -12,55 +12,34 @@ component {
     }
   }
 
+  resources {
+    link(rel = import, href = "components/atalho.gv", as = Atalho)
+  }
+
   stack(class = preenche) {
     scrollable(class = preenche) {
       column(class = pagina) {
         text(t("ui.atalhos_de_teclado"), class = cfg_titulo)
-        row(class = atalho) {
-          container(class = atalho_tecla) {
-            text("Ctrl+F", class = atalho_texto)
-          }
-          text(t("ui.procurar"), class = atalho_texto)
-        }
-        row(class = atalho) {
-          container(class = atalho_tecla) {
-            text("Esc", class = atalho_texto)
-          }
-          text(t("ui.voltar_ou_fechar"), class = atalho_texto)
-        }
-        row(class = atalho) {
-          container(class = atalho_tecla) {
-            text("Ctrl+1 … Ctrl+6", class = atalho_texto)
-          }
-          text(
-            t("ui.filmes_series_anime_favoritos_assistidos_e"),
-            class = atalho_texto,
-          )
-        }
-        row(class = atalho) {
-          container(class = atalho_tecla) {
-            text("Ctrl+D", class = atalho_texto)
-          }
-          text(t("ui.abrir_o_seedbox"), class = atalho_texto)
-        }
-        row(class = atalho) {
-          container(class = atalho_tecla) {
-            text("Ctrl+T", class = atalho_texto)
-          }
-          text(t("ui.abrir_a_colecao_de_torrents"), class = atalho_texto)
-        }
-        row(class = atalho) {
-          container(class = atalho_tecla) {
-            text("Ctrl+,", class = atalho_texto)
-          }
-          text(t("ui.abrir_as_configuracoes"), class = atalho_texto)
-        }
-        row(class = atalho) {
-          container(class = atalho_tecla) {
-            text("Ctrl+P", class = atalho_texto)
-          }
-          text(t("ui.pausar_ou_continuar_o_video_no"), class = atalho_texto)
-        }
+        Atalho(tecla = "Ctrl+F", :faz = t("ui.procurar"))
+        Atalho(tecla = "Esc", :faz = t("ui.voltar_ou_fechar"))
+        Atalho(tecla = "Ctrl+1 … Ctrl+6", :faz = t("ui.filmes_series_anime_favoritos_assistidos_e"))
+        Atalho(tecla = "Ctrl+D", :faz = t("ui.abrir_o_seedbox"))
+        Atalho(tecla = "Ctrl+T", :faz = t("ui.abrir_a_colecao_de_torrents"))
+        Atalho(tecla = "Ctrl+,", :faz = t("ui.abrir_as_configuracoes"))
+        Atalho(tecla = "Ctrl+P", :faz = t("ui.pausar_ou_continuar_o_video_no"))
+        text(t("ui.no_player_de_dentro"), class = atalho_grupo)
+        Atalho(:tecla = t("ui.tecla_espaco"), :faz = t("ui.tocar_ou_pausar"))
+        Atalho(tecla = "← →", :faz = t("ui.voltar_ou_avancar_5"))
+        Atalho(tecla = "Shift+← →", :faz = t("ui.voltar_ou_avancar_1_min"))
+        Atalho(tecla = "Ctrl+← →", :faz = t("ui.voltar_ou_avancar_10_min"))
+        Atalho(tecla = "↑ ↓", :faz = t("ui.volume"))
+        Atalho(tecla = "M", :faz = t("ui.tirar_o_som"))
+        Atalho(tecla = "J K L", :faz = t("ui.velocidade_menor_normal_maior"))
+        Atalho(tecla = "A", :faz = t("ui.trocar_o_audio"))
+        Atalho(tecla = "V", :faz = t("ui.ligar_ou_desligar_a_legenda"))
+        Atalho(tecla = "G H", :faz = t("ui.atrasar_ou_adiantar_a_legenda"))
+        Atalho(tecla = "F", :faz = t("ui.tela_cheia_tecla"))
+        Atalho(tecla = "Esc", :faz = t("ui.sair_da_tela_cheia_ou_fechar"))
       }
     }
 

@@ -67,7 +67,7 @@ src/
 views/
 ├── app.gv                      o aplicativo: fontes, temas, o diálogo remover
 ├── janela.gv                   titlebar, abas, atalhos, barra do player
-├── player.gv                   o vídeo dentro do app, por cima de tudo
+├── player.gv                   o vídeo dentro do app: inteiro ou num quadro
 ├── catalogo.gv ficha.gv        a grade e a ficha (filme e série)
 ├── biblioteca.gv seedbox.gv colecao.gv ajustes.gv atalhos.gv sobre.gv
 ├── components/                 icone, capa, filtro, escolha, caixa, faixa…

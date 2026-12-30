@@ -92,13 +92,18 @@ arquivo…" do mesmo menu.
 
 ## Fase C: o que o cliente antigo tinha em volta
 
-- [ ] "A seguir", com contagem, no último minuto do episódio: tocar já ou não.
-- [ ] Começar a baixar o episódio seguinte antes de este acabar. Não vale com
-      limite de velocidade apertado: o de agora vem primeiro.
-- [ ] O painel do torrent: velocidade, peers e quanto baixou.
-- [ ] O trecho já baixado na barra de posição, pelas peças do `librqbit`.
-- [ ] Minimizar o player e continuar navegando: uma janela pequena própria.
-- [ ] A lista de atalhos do player em `views/atalhos.gv`. O `Esc` ganha um nível:
+- [x] "A seguir", com contagem, no último minuto do episódio: assistir já ou
+      não. A contagem só aparece com "tocar o próximo" ligado; sem isso o cartão
+      é só o atalho. Fechar o vídeo não emenda no próximo.
+- [x] Começar a baixar o episódio seguinte antes de este acabar. O de agora vem
+      primeiro: o próximo só entra quando este já está inteiro no disco, da
+      metade em diante, e com "tocar o próximo" ligado.
+- [x] O painel do torrent: velocidade, peers e quanto baixou.
+- [x] O trecho já baixado na barra de posição, pelas peças do `librqbit`.
+- [x] Minimizar o player e continuar navegando. É um quadro no canto da própria
+      janela, e não uma janela à parte: no Wayland um app não consegue manter a
+      dele por cima das outras.
+- [x] A lista de atalhos do player em `views/atalhos.gv`. O `Esc` ganha um nível:
       sai da tela cheia, fecha o player, e só depois o resto.
 
 Fica de fora o trailer do YouTube: exige o `yt-dlp`, que quebra a cada mudança

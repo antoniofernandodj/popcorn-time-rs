@@ -71,7 +71,7 @@ end
 
 --- Fecha o que estiver por cima, um de cada vez. `false` se não havia nada.
 function M.voltar(): boolean
-    if Stores.player.nome ~= "" then
+    if Stores.player.nome ~= "" and not Stores.player.mini then
         Reproducao.parar()
     elseif
         Stores.navegacao.painel == "atalhos"

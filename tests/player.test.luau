@@ -313,6 +313,175 @@ function test_catalogo__fica_vivo_debaixo_da_ficha_e_dos_paineis()
     end
 end
 
+-- ── O próximo episódio, o torrent e o quadro pequeno ─────────────────────
+
+--- Um episódio de 1000 s com outro depois. `after` roda na hora, e os torrents
+--- são anotações: `ctx.arquivo` é o que `torrents.file` diz.
+local function com_episodio(auto: boolean): TestComponent
+    local tela = nova()
+    tela:eval(`require("models/ajustes").gravar("proximo_auto", {auto})`)
+    tela:eval('require("handlers/ajustes").semear()')
+    tela:eval([[
+        after = function(_, f) f() end
+        ctx.arquivo = json.object({
+            state = "baixando", down = 1.5, up = 0, peers = 3,
+            done = "1 MB", size = "2 MB", progress = 50,
+            parts = { { 0, 0.25 }, { 0.5, 1 } },
+        })
+        torrents = {
+            file = function() return json.encode(ctx.arquivo) end,
+            list = function() return '{"items":[]}' end,
+            add = function(fonte)
+                ctx.pedidos = `{ctx.pedidos}add {fonte};`
+                return { ok = true }
+            end,
+            lookup = function()
+                return '{"state":"ausente","id":"","error":"","videos":[]}'
+            end,
+        }
+    ]])
+    return tela
+end
+
+local EPISODIO = [[proximo = function()
+    return {
+        key = "k2",
+        title = "Episódio 2",
+        fonte = "%s",
+        player = "dentro",
+        %s
+    }
+end]]
+local DO_TORRENT = "http://127.0.0.1:4000/stream/ab12/0"
+
+local function episodio(tela: TestComponent, fonte: string, extra: string?): ()
+    abrir(tela, DO_TORRENT, string.format(EPISODIO, fonte, extra or ""))
+end
+
+local function aos(tela: TestComponent, posicao: number): ()
+    tique(tela, posicao, "s.duration = 1000")
+end
+
+function test_seguinte__aparece_no_ultimo_minuto()
+    local tela = com_episodio(true)
+    episodio(tela, STREAM)
+    aos(tela, 900)
+    assert_eq(ler(tela, "player", "a_seguir"), "")
+    aos(tela, 950)
+    assert_eq(ler(tela, "player", "a_seguir"), "Episódio 2")
+    assert_has_text(tela, "A seguir em 50 s")
+    assert_true(tela:has("seguinte_botao--sim"))
+    -- Voltar o vídeo tira o cartão.
+    aos(tela, 500)
+    assert_eq(ler(tela, "player", "a_seguir"), "")
+end
+
+--- "Assistir já" dá este por visto e abre o próximo na mesma tela.
+function test_seguinte__assistir_ja()
+    local tela = com_episodio(false)
+    episodio(tela, "/filmes/2.mkv")
+    aos(tela, 945)
+    assert_has_text(tela, "A seguir")
+    tela:eval([[
+        local s = ctx.s
+        s.video = "filme-8"
+        player.stop = function() s.active = false; ctx.s = s end
+        local tocar = player.play
+        player.play = function(...)
+            s.active, s.position, s.duration = true, 0, 0
+            ctx.s = s
+            return tocar(...)
+        end
+    ]])
+    tela:set("pedidos", "")
+    comando(tela, "Player", "tocar_seguinte", true)
+    assert_eq(ler(tela, "player", "nome"), "filme-8")
+    assert_eq(ler(tela, "player", "titulo"), "Episódio 2")
+    assert_eq(ler(tela, "player", "a_seguir"), "")
+    assert_match(tela:get("pedidos"), "cheia true player%-filme%-8;$")
+    assert_eq(gravada(tela), 1000)
+end
+
+--- No fim, emenda no próximo só se a pessoa quer e não fechou o vídeo.
+function test_seguinte__quando_emenda()
+    each({
+        { true, "", true },
+        { false, "", false },
+        { true, 'require("handlers/reproducao").dispensar()', false },
+        { true, 'require("handlers/reproducao").parar()', false },
+    }, function(auto: boolean, antes: string, emenda: boolean)
+        local tela = com_episodio(auto)
+        episodio(tela, "/filmes/2.mkv")
+        aos(tela, 980)
+        tela:set("pedidos", "")
+        tela:eval(antes)
+        tela:eval([[
+            local s = ctx.s
+            s.active, s.position = false, 1000
+            ctx.s = s
+            require("handlers/reproducao").acabou(false)
+        ]])
+        local abriu = string.find(tela:get("pedidos") or "", "play") ~= nil
+        assert_eq(abriu, emenda)
+    end)
+end
+
+--- O próximo só começa a baixar com este inteiro, da metade em diante.
+function test_seguinte__baixa_antes()
+    local tela = com_episodio(true)
+    episodio(
+        tela,
+        "magnet:?x",
+        'torrent = { arquivo = "", temporada = "1", numero = "2" }'
+    )
+    aos(tela, 600)
+    aos(tela, 601)
+    assert_eq(string.find(tela:get("pedidos") or "", "add"), nil)
+    tela:eval([[
+        local a = ctx.arquivo
+        a.state, a.parts = "pronto", { { 0, 1 } }
+        ctx.arquivo = a
+    ]])
+    aos(tela, 300)
+    aos(tela, 301)
+    assert_eq(string.find(tela:get("pedidos") or "", "add"), nil)
+    aos(tela, 600)
+    aos(tela, 601)
+    local _, vezes = string.gsub(tela:get("pedidos") or "", "add magnet", "")
+    assert_eq(vezes, 1)
+end
+
+function test_torrent__trechos_e_painel()
+    local tela = com_episodio(false)
+    abrir(tela, "/filmes/a.mkv")
+    aos(tela, 10)
+    assert_eq(ler(tela, "transmissao", "torrent"), "")
+    abrir(tela, DO_TORRENT)
+    aos(tela, 10)
+    assert_eq(ler(tela, "transmissao", "torrent"), "baixando")
+    assert_eq(ler(tela, "transmissao", "trechos[2][1]"), 500)
+    assert_eq(ler(tela, "transmissao", "trechos[2][2]"), 1000)
+    assert_eq(ler(tela, "transmissao", "baixando"), "1.5 MB/s")
+    comando(tela, "Player", "fechar")
+    assert_eq(ler(tela, "transmissao", "torrent"), "")
+end
+
+--- No quadro pequeno o app volta à vista, e o Esc é dele.
+function test_mini__o_app_volta_a_vista()
+    local tela = nova()
+    abrir(tela, STREAM)
+    comando(tela, "Player", "alternar_mini")
+    assert_true(tela:has("player_quadro--mini"))
+    assert_false(tela:has("coberto"))
+    assert_complete(tela)
+    tela:eval('require("handlers/nav").voltar()')
+    assert_eq(ler(tela, "player", "nome"), "filme-7")
+    comando(tela, "Player", "alternar_mini")
+    assert_false(tela:has("player_quadro--mini"))
+    tela:eval('require("handlers/nav").voltar()')
+    assert_eq(ler(tela, "player", "nome"), "")
+end
+
 -- ── Legendas ─────────────────────────────────────────────────────────────
 
 --- O app com um vídeo que tem uma legenda dentro (id 3) e aceita outras. As de

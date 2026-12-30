@@ -36,6 +36,7 @@ declare ctx: {
         }
     },
     extra: string,
+    faz: string,
     ficha: {
         title: string,
         meta: { string },
@@ -80,6 +81,7 @@ declare ctx: {
     players: { { label: string, value: string, falta: string? } },
     rotulo: string,
     serie: boolean,
+    tecla: string,
     temporadas: { { id: string, label: string } },
     valor: string,
     versoes: { { id: string, label: string, dica: string, ativa: boolean } },
@@ -87,7 +89,7 @@ declare ctx: {
     t: any,
 }
 
--- 29 chave(s) em 28 vista(s) pelo scanner da árvore.
+-- 31 chave(s) em 30 vista(s) pelo scanner da árvore.
 
 -- ── ViewModels ──────────────────────────────────────────────────────────────
 -- O `vm` de cada `.vm.luau`: anote o parâmetro (`function(vm: NomeVm)`). Campo
@@ -443,6 +445,20 @@ export type ComponentsStatCardVm = {
     valid: (self: ComponentsStatCardVm, ...string) -> boolean,
 }
 
+-- components/transmissao.gv
+export type ComponentsTransmissaoVm = {
+    baixando: string,
+    enviando: string,
+    feito: string,
+    peers: number,
+    porcento: number,
+    torrent: string,
+    trechos: string,
+    props: {},
+    reset: (self: ComponentsTransmissaoVm, ...string) -> (),
+    valid: (self: ComponentsTransmissaoVm, ...string) -> boolean,
+}
+
 -- ficha.gv
 export type FichaVm = {
     aberta: boolean,
@@ -506,6 +522,7 @@ export type JanelaVm = {
     titulo: string,
     tocando: boolean,
     barra_propria: unknown,
+    coberta: unknown,
     com_filme: unknown,
     ficha_aberta: unknown,
     props: {},
@@ -515,6 +532,8 @@ export type JanelaVm = {
 
 -- player.gv
 export type PlayerVm = {
+    menu_torrent: boolean,
+    a_seguir: string,
     aba_anime: boolean,
     aba_assistidos: boolean,
     aba_biblioteca: boolean,
@@ -530,6 +549,7 @@ export type PlayerVm = {
     assistidos_modo: string,
     atraso: number,
     audio_idioma: string,
+    baixando: string,
     baixar_max: string,
     bandeja: boolean,
     botao_cache: boolean,
@@ -538,8 +558,11 @@ export type PlayerVm = {
     capa_tamanho: string,
     colecao: boolean,
     downloads: string,
+    enviando: string,
     enviar_max: string,
+    falta: number,
     favorito_sempre: boolean,
+    feito: string,
     festejar: boolean,
     fonte: string,
     idioma: string,
@@ -549,6 +572,7 @@ export type PlayerVm = {
     legenda_idioma: string,
     lembrar_filtros: string,
     limpar_cache: boolean,
+    mini: boolean,
     moldura_nativa: boolean,
     mostrar_nota: boolean,
     nome: string,
@@ -558,6 +582,7 @@ export type PlayerVm = {
     passthrough: boolean,
     peers: string,
     player: string,
+    porcento: number,
     porta: string,
     proximo_auto: boolean,
     proxy: string,
@@ -574,8 +599,10 @@ export type PlayerVm = {
     tema: string,
     titulo: string,
     titulos: string,
+    torrent: string,
     torrents_ativos: string,
     transparencia: string,
+    trechos: string,
     unidade: string,
     videos: string,
     volume: number,

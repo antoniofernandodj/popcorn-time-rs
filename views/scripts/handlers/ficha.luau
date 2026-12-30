@@ -501,7 +501,7 @@ local function procura(
     }
 end
 
-local function tocar(
+local function montar(
     qual: Item.Item,
     imdb: string,
     serie: string,
@@ -511,12 +511,12 @@ local function tocar(
     legenda: string,
     audio: string,
     programa: string
-): ()
+): Reproducao.Midia
     local ordem = if a.numero ~= "" then `{a.numero}. ` else ""
     local titulo = if qual.tipo == "series" and a.title ~= serie
         then `{serie} — {ordem}{a.title}`
         else serie
-    Reproducao.tocar({
+    return {
         key = a.key,
         title = titulo,
         fonte = v.fonte,
@@ -532,40 +532,43 @@ local function tocar(
                 numero = a.numero,
             }
             else nil,
-        proximo = function(): ()
+        proximo = function(): Reproducao.Midia?
             local seguinte = Ficha.seguinte(lista, a.id)
             local nova = if seguinte then seguinte.versoes[1] else nil
-            if seguinte and nova then
-                local cfg = Ajustes.ler()
-                tocar(
-                    qual,
-                    imdb,
-                    serie,
-                    lista,
-                    seguinte,
-                    nova,
-                    Ficha.preferida(nova.legendas, cfg.legenda_idioma) or "",
-                    Ficha.preferida(nova.audios, cfg.audio_idioma) or "",
-                    programa
-                )
+            if not seguinte or not nova then
+                return nil
             end
+            local cfg = Ajustes.ler()
+            return montar(
+                qual,
+                imdb,
+                serie,
+                lista,
+                seguinte,
+                nova,
+                Ficha.preferida(nova.legendas, cfg.legenda_idioma) or "",
+                Ficha.preferida(nova.audios, cfg.audio_idioma) or "",
+                programa
+            )
         end,
-    })
+    }
 end
 
 function M.assistir(): ()
     local f, i, a, v = ficha, item, alvo, versao
     if f and i and a and v then
-        tocar(
-            i,
-            f.imdb,
-            Item.titulo(f, Ajustes.ler().titulos),
-            alvos,
-            a,
-            v,
-            Stores.ficha.legenda,
-            Stores.ficha.audio,
-            Stores.ficha.player_usar
+        Reproducao.tocar(
+            montar(
+                i,
+                f.imdb,
+                Item.titulo(f, Ajustes.ler().titulos),
+                alvos,
+                a,
+                v,
+                Stores.ficha.legenda,
+                Stores.ficha.audio,
+                Stores.ficha.player_usar
+            )
         )
     end
 end

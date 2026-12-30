@@ -1,0 +1,38 @@
+// O torrent do que está tocando, dentro da barra do player.
+component {
+  viewmodel {
+    --!strict
+    local Stores = require("../scripts/stores")
+
+    return { store = Stores.transmissao }
+  }
+
+  column(class = transmissao) {
+    container(class = transmissao_titulo) {
+      text(
+        @torrent == "pronto"
+        ? t("ui.torrent_no_disco")
+        : @torrent == "pausado"
+        ? t("ui.torrent_pausado")
+        : @torrent == "erro" ? t("ui.torrent_com_erro") : t("ui.torrent_baixando"),
+        class = transmissao_nome,
+      )
+    }
+    row(class = transmissao_linha) {
+      text(t("ui.no_disco"), class = transmissao_nome)
+      text("{feito} ({porcento}%)", class = transmissao_valor)
+    }
+    row(class = transmissao_linha, if = @torrent == "baixando") {
+      text(t("ui.baixando"), class = transmissao_nome)
+      text(@baixando, class = transmissao_valor)
+    }
+    row(class = transmissao_linha) {
+      text(t("ui.enviando"), class = transmissao_nome)
+      text(@enviando, class = transmissao_valor)
+    }
+    row(class = transmissao_linha) {
+      text(t("ui.peers_conectados"), class = transmissao_nome)
+      text(@peers, class = transmissao_valor)
+    }
+  }
+}

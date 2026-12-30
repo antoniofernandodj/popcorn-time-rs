@@ -13,7 +13,7 @@ use std::time::Duration;
 use librqbit::api::TorrentIdOrHash;
 use librqbit::dht::DhtPersistenceConfig;
 use librqbit::{
-    AddTorrent, AddTorrentOptions, ConnectionOptions, DhtSessionConfig,
+    AddTorrent, AddTorrentOptions, Api, ConnectionOptions, DhtSessionConfig,
     ListenerOptions, ManagedTorrent, Session, SessionOptions,
     SessionPersistenceConfig, TorrentStats, TorrentStatsState,
 };
@@ -596,6 +596,88 @@ pub fn url_do_stream(id: &str, arquivo: usize) -> Result<String, String> {
     Ok(format!("http://127.0.0.1:{porta}/stream/{id}/{arquivo}"))
 }
 
+/// Como vai um arquivo que está tocando. JSON: `{ state, down, up, peers, done,
+/// size, progress, parts }`: `down` e `up` em MB/s, e `parts` são os trechos
+/// que já estão no disco, `[[de, até], …]`, de 0 a 1.
+pub fn andamento(id: &str, arquivo: usize) -> String {
+    let Some(t) = achar(id) else {
+        return json!({ "state": "ausente" }).to_string();
+    };
+    let s = t.stats();
+    let feito = s.file_progress.get(arquivo).copied().unwrap_or(0);
+    let total = t
+        .with_metadata(|m| m.file_infos.get(arquivo).map(|f| f.len))
+        .ok()
+        .flatten()
+        .unwrap_or(0);
+    let (baixa, envia, peers) = s.live.as_ref().map_or((0.0, 0.0, 0), |v| {
+        let peers = v.snapshot.peer_stats.live;
+        (v.download_speed.mbps, v.upload_speed.mbps, peers)
+    });
+    let pronto = total > 0 && feito >= total;
+    json!({
+        "state": match s.state {
+            TorrentStatsState::Error => "erro",
+            _ if pronto => "pronto",
+            _ if t.is_paused() => "pausado",
+            _ => "baixando",
+        },
+        "down": baixa, "up": envia, "peers": peers,
+        "done": tamanho_legivel(feito),
+        "size": tamanho_legivel(total),
+        "progress": porcento(feito, total),
+        "parts": if pronto {
+            vec![(0.0, 1.0)]
+        } else {
+            trechos(&t, arquivo).unwrap_or_default()
+        },
+    })
+    .to_string()
+}
+
+fn trechos(t: &Arc<ManagedTorrent>, arquivo: usize) -> Option<Vec<(f64, f64)>> {
+    let (sessao, _) = sessao().ok()?;
+    let id = TorrentIdOrHash::Id(t.id());
+    let (tem, _) = Api::new(sessao, None).api_dump_haves(id).ok()?;
+    t.with_metadata(|m| {
+        let f = m.file_infos.get(arquivo)?;
+        let peca = u64::from(m.lengths().default_piece_length());
+        let pecas = f
+            .piece_range
+            .clone()
+            .map(|i| (u64::from(i) * peca, tem[i as usize]));
+        Some(juntar(pecas, peca, f.offset_in_torrent, f.len))
+    })
+    .ok()
+    .flatten()
+}
+
+/// As peças seguidas viram um trecho só, em frações do arquivo. `pecas` é onde
+/// cada uma começa no torrent e se já veio; a primeira e a última podem ser
+/// também de outro arquivo.
+fn juntar(
+    pecas: impl Iterator<Item = (u64, bool)>,
+    peca: u64,
+    inicio: u64,
+    tamanho: u64,
+) -> Vec<(f64, f64)> {
+    /// Menos que isto não se vê na barra.
+    const VAO: f64 = 0.002;
+    let fracao = |byte: u64| {
+        let dentro = byte.saturating_sub(inicio).min(tamanho);
+        dentro as f64 / tamanho.max(1) as f64
+    };
+    let mut saida: Vec<(f64, f64)> = Vec::new();
+    for (de, _) in pecas.filter(|(_, tem)| *tem) {
+        let (de, ate) = (fracao(de), fracao(de + peca));
+        match saida.last_mut().filter(|u| de - u.1 < VAO) {
+            Some(ultimo) => ultimo.1 = ate,
+            None => saida.push((de, ate)),
+        }
+    }
+    saida
+}
+
 /// A URL de um vídeo que já está no disco. Ver `stream::publicar`.
 #[cfg(target_os = "android")]
 pub fn url_do_arquivo(caminho: PathBuf) -> Result<String, String> {
@@ -685,6 +767,21 @@ mod tests {
         assert_eq!(porcento(0, 0), 0.0);
         assert_eq!(porcento(9999, 10000), 99.9);
         assert_eq!(porcento(5, 5), 100.0);
+    }
+
+    #[test]
+    fn pecas_viram_trechos() {
+        // Peças de 100 bytes; o arquivo vai do byte 150 ao 1150.
+        let pecas = |tem: &'static [u64]| {
+            (1..12u64).map(move |i| (i * 100, tem.contains(&i)))
+        };
+        let juntos = |tem| juntar(pecas(tem), 100, 150, 1000);
+        assert_eq!(juntos(&[]), []);
+        assert_eq!(
+            juntos(&[1, 2, 5, 11]),
+            [(0.0, 0.15), (0.35, 0.45), (0.95, 1.0)]
+        );
+        assert_eq!(juntos(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), [(0.0, 1.0)]);
     }
 
     /// Sem rede: os arquivos já estão no disco, o motor confere os hashes e o

@@ -646,6 +646,10 @@ declare torrents: {
     -- Como vai uma fonte já pedida. JSON: { state, id, error, videos }; `state`
     -- é `ausente`, `buscando`, `verificando`, `pronto` ou `erro`.
     lookup: (source: string) -> string,
+    -- Como vai um arquivo que está tocando. JSON: { state, down, up, peers, done,
+    -- size, progress, parts }; `down` e `up` em MB/s, e `parts` são os trechos já
+    -- baixados, `[[de, até], …]`, de 0 a 1.
+    file: (id: string, file: number) -> string,
     pause: (id: string) -> CommandResult,
     resume: (id: string) -> CommandResult,
     remove: (id: string, delete_files: boolean) -> CommandResult,

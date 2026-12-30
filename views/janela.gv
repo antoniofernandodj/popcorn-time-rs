@@ -25,6 +25,10 @@ component {
         com_filme = function(_vm): boolean
           return Stores.player.nome ~= ""
         end,
+        -- No quadro pequeno, o app segue à vista.
+        coberta = function(_vm): boolean
+          return Stores.player.nome ~= "" and not Stores.player.mini
+        end,
       },
       commands = {
         ir_aba = function(_vm, aba: string)
@@ -130,7 +134,7 @@ component {
         }
 
         stack(class = preenche) {
-          column(class = janela, :class.coberto = @com_filme) {
+          column(class = janela, :class.coberto = @coberta) {
             shortcut(key = ctrl+f, on_press = abrir_busca())
             shortcut(key = escape, on_press = voltar())
             shortcut(key = ctrl+1, on_press = ir_aba("filmes"))
@@ -218,7 +222,7 @@ component {
               Ficha(if = @ficha_aberta && @painel == "")
             }
 
-            row(class = tocando, if = @tocando) {
+            row(class = tocando, if = @tocando && !@com_filme) {
               row(class = tocando_texto) {
                 text(@titulo, class = tocando_titulo)
                 text(@tempo, class = tocando_tempo)

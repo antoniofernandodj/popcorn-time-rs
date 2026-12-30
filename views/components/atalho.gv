@@ -1,0 +1,14 @@
+// Uma tecla e o que ela faz.
+component(scope = parent) {
+  props {
+    tecla: string
+    faz: string
+  }
+
+  row(class = atalho) {
+    container(class = atalho_tecla) {
+      text(@tecla, class = atalho_texto)
+    }
+    text(@faz, class = atalho_texto)
+  }
+}

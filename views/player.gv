@@ -8,14 +8,23 @@ component {
     local Stores = require("scripts/stores")
 
     return {
-      store = Stores.of(Stores.player, Stores.ajustes),
+      store = Stores.of(Stores.player, Stores.ajustes, Stores.transmissao),
+      state = { menu_torrent = false },
       commands = {
         abriu = function(_vm)
           Reproducao.ao_abrir()
         end,
-        -- O fim, sem esperar o tique de um segundo.
-        acabou = function(_vm)
-          Reproducao.acompanhar()
+        acabou = function(_vm, cheia: boolean)
+          Reproducao.acabou(cheia)
+        end,
+        tocar_seguinte = function(_vm, cheia: boolean)
+          Reproducao.tocar_seguinte(cheia)
+        end,
+        dispensar = function(_vm)
+          Reproducao.dispensar()
+        end,
+        alternar_mini = function(_vm)
+          Reproducao.alternar_mini()
         end,
         mudou_faixa = function(_vm)
           Reproducao.ao_mudar_faixas()
@@ -36,44 +45,128 @@ component {
       href = "components/busca_legendas.gv",
       as = BuscaLegendas,
     )
+    link(
+      rel = import,
+      href = "components/transmissao.gv",
+      as = Transmissao,
+    )
   }
 
-  container(class = player_tela) {
-    videoplayer(
-      name = @nome,
-      src = @fonte,
-      title = @titulo,
-      autoplay = true,
-      start = @inicio,
-      volume = @volume,
-      network = @rede,
-      subtitle = @legenda,
-      subtitle_lang = @legenda_idioma,
-      audio_lang = @audio_idioma,
-      subtitle_delay = @atraso,
-      ::subtitle_style = @legenda_estilo,
-      on_subtitle_style = guardar_estilo(),
-      on_ready = abriu(),
-      on_tracks = mudou_faixa(),
-      on_ended = acabou(),
-    ) {
-      container(
-        slot = top,
-        class = player_fechar,
-        on_press = fechar(),
-        :tooltip = t("ui.fechar_o_video"),
-        tooltip_position = bottom,
+  // No quadro pequeno só muda a classe: o vídeo é o mesmo nó, e não reabre.
+  container(class = player_tela, :class.player_tela--mini = @mini) {
+    container(class = player_quadro, :class.player_quadro--mini = @mini) {
+      videoplayer(
+        name = @nome,
+        src = @fonte,
+        title = @titulo,
+        autoplay = true,
+        start = @inicio,
+        volume = @volume,
+        network = @rede,
+        subtitle = @legenda,
+        subtitle_lang = @legenda_idioma,
+        audio_lang = @audio_idioma,
+        subtitle_delay = @atraso,
+        ::subtitle_style = @legenda_estilo,
+        buffered = @trechos,
+        :features = @mini ? "play time" : "play volume time speed audio subtitles settings fullscreen",
+        :shortcuts = !@mini,
+        hold = @menu_torrent,
+        on_subtitle_style = guardar_estilo(),
+        on_ready = abriu(),
+        on_tracks = mudou_faixa(),
+        on_ended = acabou(@app.glacier_window_fullscreen),
       ) {
-        svg(
-          source = "glacier:close",
-          width = 20,
-          height = 20,
-          class = player_fechar_svg,
-        )
+        container(
+          class = seguinte_area,
+          :class.seguinte_area--mini = @mini,
+          if = @a_seguir,
+        ) {
+          column(class = seguinte, :class.seguinte--mini = @mini) {
+            text(
+              @proximo_auto
+              ? t("ui.a_seguir_em", segundos = @falta)
+              : t("ui.a_seguir"),
+              class = seguinte_quando,
+            )
+            text(@a_seguir, class = seguinte_titulo, if = !@mini)
+            row(class = seguinte_botoes) {
+              button(
+                t("ui.assistir_ja"),
+                class = [seguinte_botao, seguinte_botao--sim],
+                on_click = tocar_seguinte(@app.glacier_window_fullscreen),
+              )
+              button(
+                t("ui.agora_nao"),
+                class = seguinte_botao,
+                on_click = dispensar(),
+              )
+            }
+          }
+        }
+
+        row(slot = top, class = player_topo) {
+          container(
+            class = player_fechar,
+            on_press = alternar_mini(),
+            :tooltip = @mini ? t("ui.voltar_ao_video") : t("ui.minimizar_o_video"),
+            tooltip_position = bottom,
+          ) {
+            svg(
+              :source = @mini
+              ? "views/assets/icones/expandir.svg"
+              : "glacier:pip",
+              width = 20,
+              height = 20,
+              class = player_fechar_svg,
+            )
+          }
+          container(
+            class = player_fechar,
+            on_press = fechar(),
+            :tooltip = t("ui.fechar_o_video"),
+            tooltip_position = bottom,
+          ) {
+            svg(
+              source = "glacier:close",
+              width = 20,
+              height = 20,
+              class = player_fechar_svg,
+            )
+          }
+        }
+
+        row(slot = end) {
+          popover(
+            ::value = @menu_torrent,
+            placement = top,
+            align = end,
+            offset = 8,
+            if = @torrent && !@mini,
+          ) {
+            button(
+              slot = anchor,
+              class = player_botao,
+              :tooltip = @menu_torrent ? "" : t("ui.torrent"),
+              tooltip_position = top,
+              :aria_label = t("ui.torrent"),
+            ) {
+              svg(
+                source = "views/assets/icones/seedbox.svg",
+                class = player_icone,
+              )
+            }
+            Transmissao
+          }
+        }
+
+        BuscaLegendas(slot = subtitles)
       }
-      BuscaLegendas(slot = subtitles)
     }
-    // Na tela cheia, o Esc do `videoplayer` vem antes, e só sai dela.
-    shortcut(key = escape, on_press = fechar())
+    // Na tela cheia, o Esc do `videoplayer` vem antes, e só sai dela. No quadro
+    // pequeno, ele é do app.
+    if !@mini {
+      shortcut(key = escape, on_press = fechar())
+    }
   }
 }

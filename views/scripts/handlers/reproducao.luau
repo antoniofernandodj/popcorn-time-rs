@@ -12,6 +12,7 @@ local LegendasUI = require("legendas")
 local Marcas = require("marcas")
 local Stores = require("../stores")
 local Torrent = require("../models/torrent")
+local Transmissao = require("transmissao")
 local Validacao = require("validacao")
 
 export type Midia = {
@@ -26,15 +27,14 @@ export type Midia = {
     torrent: Torrent.Procura?,
     -- Para achar outras legendas; sem isto, vale o título.
     procura: Legendas.Procura?,
-    -- Toca o episódio seguinte.
-    proximo: (() -> ())?,
+    -- O episódio seguinte.
+    proximo: (() -> Midia?)?,
 }
 
 local M = {}
 
 local historico: { Historico.Entrada } = {}
 local atual: Historico.Entrada? = nil
-local midia: Midia? = nil
 local sessao = 0
 local gravado_em = 0
 -- Onde estava no tique anterior: um salto é gravado na hora.
@@ -68,8 +68,27 @@ function M.semear(): ()
     publicar_biblioteca()
 end
 
+-- Nos últimos segundos aparece o "A seguir". Num vídeo curto, nunca.
+local AVISO, CURTO = 60, 180
+
+local seguinte: Midia? = nil
+-- Foi a pessoa que fechou: não emenda no próximo.
+local parado = false
+-- O que a pessoa pediu: não emendar no próximo, ou já ir para ele.
+local dispensado, adiante = false, false
+-- O torrent do próximo já foi pedido.
+local adiantado = false
+-- Como a tela deste vídeo passa ao próximo.
+local tela = { mini = false, cheia = false }
+
 local function falhar(mensagem: string?): ()
+    tela = { mini = false, cheia = false }
     toast({ message = tostring(mensagem), kind = "error" })
+end
+
+local function esquecer_seguinte(): ()
+    seguinte = nil
+    dispensado, adiante, adiantado, parado = false, false, false, false
 end
 
 --- Põe na tela o vídeo que o `player.play` aceitou, ou a tira.
@@ -84,6 +103,7 @@ local function mostrar(
     if nome == "" then
         if Stores.player.nome ~= "" then
             LegendasUI.fechar()
+            Transmissao.fechar()
             Stores.player.reset()
             fullscreen_window(false)
         end
@@ -100,10 +120,12 @@ local function mostrar(
             and not string.match(fonte, "^http://127%.0%.0%.1[:/]"),
         legenda = legenda or "",
         atraso = atraso,
+        mini = tela.mini,
     })
-    if a.tela_cheia then
+    if tela.cheia or a.tela_cheia and not tela.mini then
         fullscreen_window(true, `player-{nome}`)
     end
+    tela = { mini = false, cheia = false }
 end
 
 --- O vídeo de dentro abriu: liga as faixas escolhidas na ficha, e as legendas
@@ -163,7 +185,9 @@ local function abrir(nova: Midia, fonte: string): boolean
         falhar(res.error)
         return false
     end
-    midia = nova
+    esquecer_seguinte()
+    seguinte = if nova.proximo then nova.proximo() else nil
+    Transmissao.abrir(tostring(res.message))
     atual = {
         key = nova.key,
         title = nova.title,
@@ -259,6 +283,15 @@ function M.acompanhar_torrent(): ()
     end
 end
 
+-- Pede o torrent, se ele ainda não está na sessão.
+local function pedir(nova: Midia): CommandResult
+    Validacao.registrar(nova.fonte)
+    if json.decode(torrents.lookup(nova.fonte)).state == "pronto" then
+        return { ok = true }
+    end
+    return torrents.add(nova.fonte)
+end
+
 --- Toca a mídia. A de um torrent só abre depois dos metadados, em segundo
 --- plano.
 function M.tocar(nova: Midia): boolean
@@ -266,13 +299,10 @@ function M.tocar(nova: Midia): boolean
     if not nova.torrent then
         return abrir(nova, nova.fonte)
     end
-    Validacao.registrar(nova.fonte)
-    if json.decode(torrents.lookup(nova.fonte)).state ~= "pronto" then
-        local res = torrents.add(nova.fonte)
-        if not res.ok then
-            falhar(res.error)
-            return false
-        end
+    local res = pedir(nova)
+    if not res.ok then
+        falhar(res.error)
+        return false
     end
     esperada = nova
     relogio = every(500, M.acompanhar_torrent)
@@ -287,8 +317,15 @@ local function registrar(entrada: Historico.Entrada): ()
 end
 
 local function terminar(entrada: Historico.Entrada, erro: string): ()
-    local m = midia
-    atual, midia = nil, nil
+    local proxima = seguinte
+    local emendar = adiante
+        or Ajustes.ler().proximo_auto and not dispensado and not parado
+    if adiante and entrada.duration > 0 then
+        -- Quem passa ao próximo no fim deste já o viu.
+        entrada.position = entrada.duration
+    end
+    atual = nil
+    esquecer_seguinte()
     Stores.reproducao.set("tocando", false)
     mostrar("", "", "", 0, nil, 0)
     if erro ~= "" then
@@ -305,12 +342,51 @@ local function terminar(entrada: Historico.Entrada, erro: string): ()
         then
             Marcas.definir(item, "assistido", true)
         end
-        if acabou and m and m.proximo and Ajustes.ler().proximo_auto then
-            after(0, m.proximo)
+        if acabou and proxima and emendar then
+            after(0, function(): ()
+                M.tocar(proxima)
+            end)
+        else
+            tela = { mini = false, cheia = false }
         end
     end
     publicar_biblioteca()
     M.ao_mudar(entrada.key)
+end
+
+-- O último minuto: o cartão com o próximo. Voltar o vídeo o tira.
+local function anunciar(posicao: number, duracao: number): ()
+    if Stores.player.nome == "" then
+        return
+    end
+    local falta = math.ceil(duracao - posicao)
+    local mostra = seguinte ~= nil
+        and not dispensado
+        and duracao >= CURTO
+        and falta <= AVISO
+    Stores.player.set({
+        a_seguir = if mostra and seguinte then seguinte.title else "",
+        falta = if mostra then falta else 0,
+    })
+end
+
+-- Da metade em diante, com este já inteiro no disco, o próximo começa a baixar.
+-- Antes disso os dois disputariam a mesma banda.
+local function adiantar(posicao: number, duracao: number): ()
+    local nova = seguinte
+    if
+        nova
+        and nova.torrent
+        and not adiantado
+        and posicao / duracao >= 0.5
+        and Transmissao.completo()
+        and Ajustes.ler().proximo_auto
+    then
+        adiantado = true
+        if pedir(nova).ok then
+            Validacao.agendar(nova.fonte, nova.torrent, true)
+        end
+    end
 end
 
 --- Um tique do acompanhamento.
@@ -339,6 +415,11 @@ function M.acompanhar(): ()
             )}`,
             progresso = Historico.porcento(entrada),
         })
+        anunciar(s.position, s.duration)
+        adiantar(s.position, s.duration)
+    end
+    if s.active then
+        Transmissao.acompanhar(s.duration)
     end
     -- Pausar ou pular é quando se costuma parar: não espera os dez segundos.
     local mudou = s.paused and not pausado or math.abs(s.position - vista) > 5
@@ -354,8 +435,40 @@ function M.acompanhar(): ()
     end
 end
 
+--- O vídeo de dentro acabou, sem esperar o tique. `cheia`: em tela cheia.
+function M.acabou(cheia: boolean): ()
+    tela = { mini = Stores.player.mini, cheia = cheia }
+    M.acompanhar()
+end
+
+--- "Assistir já": o próximo, na mesma tela.
+function M.tocar_seguinte(cheia: boolean): ()
+    if seguinte then
+        adiante = true
+        tela = { mini = Stores.player.mini, cheia = cheia }
+        player.stop()
+        M.acompanhar()
+    end
+end
+
+--- "Agora não": este vai até o fim, e o app para nele.
+function M.dispensar(): ()
+    dispensado = true
+    Stores.player.set("a_seguir", "")
+end
+
+--- O quadro pequeno no canto, com o app à vista, ou de volta.
+function M.alternar_mini(): ()
+    local mini = not Stores.player.mini
+    if mini then
+        fullscreen_window(false)
+    end
+    Stores.player.set("mini", mini)
+end
+
 function M.parar(): ()
     desistir()
+    parado = true
     player.stop()
     -- A tela do vídeo de dentro sai já, e não no próximo tique.
     if Stores.player.nome ~= "" then
