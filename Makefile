@@ -121,7 +121,7 @@ windows: win-deps ## Compila o .exe para Windows via cargo-xwin
 	@ls -lh $(WIN_BIN)
 
 .PHONY: windows-dist
-windows-dist: windows ## Monta o .zip do Windows (exe + views/ + instalador)
+windows-dist: windows ## Monta o .zip do Windows (exe, libmpv, views/, instalador)
 	@command -v zip >/dev/null 2>&1 || \
 		(echo "$(RED)Instale 'zip' (sudo apt install zip)$(RESET)" && exit 1)
 	@rm -rf $(WIN_DIST_DIR) $(WIN_DIST_ZIP)
@@ -142,6 +142,8 @@ windows-dist: windows ## Monta o .zip do Windows (exe + views/ + instalador)
 	@# CRLF: o LEIA-ME é aberto no Notepad, que mostra um arquivo LF como uma
 	@# linha só nas versões mais antigas do Windows.
 	@sed 's/$$/\r/' packaging/windows/LEIA-ME.txt > $(WIN_DIST_DIR)/LEIA-ME.txt
+	@# Sem a DLL o app abre, e o vídeo não toca dentro dele.
+	@packaging/windows/libmpv.sh $(WIN_DIST_DIR)
 	@$(MAKE) --no-print-directory conferir-pacote DIR=$(WIN_DIST_DIR)
 	@cd dist && zip -qr $(notdir $(WIN_DIST_ZIP)) $(notdir $(WIN_DIST_DIR))
 	@echo ""

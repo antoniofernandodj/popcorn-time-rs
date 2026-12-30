@@ -182,7 +182,7 @@
     "o_catalogo_vem_das_api_servers": "As mesmas API Servers do Popcorn Time. O app sorteia uma a cada pedido e, se ela falhar, tenta a próxima. A lista se troca em Configurações.",
     "torrents": "Torrents",
     "o_motor_e_o_librqbit_embutido": "O motor é o librqbit, embutido no app. Baixar por torrent também envia: outros peers veem o seu IP. Use fontes que você tem o direito de acessar.",
-    "o_video_abre_no_vlc_ou": "O vídeo abre dentro do app, no VLC ou no mpv. O de dentro precisa da libmpv, e os outros dois, de estar instalados.",
+    "o_video_abre_no_vlc_ou": "O vídeo abre dentro do app, no VLC ou no mpv. Basta um deles: o de dentro usa a libmpv, que já vem com o pacote do Windows e com o .deb; os outros dois precisam estar instalados.",
     "no_android": "No Android",
     "android_vlc": "O vídeo abre no app do VLC, o da loja. Para voltar ao filme, use os apps recentes: abrir o Popcorn pelo ícone fecha o VLC. A legenda baixada só aparece se o VLC tiver a permissão de acesso a todos os arquivos.",
     "android_pastas": "As pastas abrem no Meus Arquivos, nos aparelhos Samsung. Nos outros, instale o CX Explorador de Arquivos ou o Solid Explorer. O Android só deixa outros apps abrirem a pasta de cache: a de downloads e a de vídeos ficam escondidas."

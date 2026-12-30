@@ -96,7 +96,12 @@ tag = "0.14.1-android4"
 # O app lê `views/` em runtime (é o que dá o hot-reload), então o .deb leva a
 # pasta junto. O binário instalado é chamado pelo wrapper que o
 # `packaging/linux/instalar.sh` cria — ver o comentário lá sobre por quê.
+#
+# A libmpv é aberta em execução, então o `$auto` (as bibliotecas linkadas) não a
+# vê. A `libmpv1` é a do Ubuntu 22.04.
 [package.metadata.deb]
+depends = "$auto, libmpv2 | libmpv1"
+recommends = "vlc"
 assets = [
     ["target/release/popcorn-time-rs", "usr/share/popcorn-time-rs/", "755"],
     ["views/**/*", "usr/share/popcorn-time-rs/views/", "644"],

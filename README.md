@@ -27,14 +27,17 @@ estilo em `.gss` e comportamento em Luau.
 
 ## Requisitos
 
-- **`libmpv2`**, para o vídeo tocar dentro do app:
+Para assistir, um destes. O padrão ainda é o VLC; o player se troca em
+Configurações ou na própria ficha.
+
+- **`libmpv2`**, para o vídeo tocar dentro do app. O `.deb` a instala junto, e o
+  pacote do Windows já a traz:
 
   ```sh
   sudo apt install libmpv2
   ```
 
-- **`vlc`** no `PATH`, enquanto ele for o player padrão. O player se troca em
-  Configurações ou na própria ficha.
+- **`vlc`** ou **`mpv`**, no `PATH`.
 
 ## Como rodar
 
@@ -94,6 +97,18 @@ glacier test --aot  # o mesmo, com as telas compiladas como no release
 cargo run --release --example prova_video -- filme.mkv   # docs/PLANO-PLAYER.md
 PTRS_FONTE='magnet:?…' cargo test -- --ignored pela_rede --nocapture
 ```
+
+## Pacotes
+
+```
+make deb            # dist/*.deb, que depende da libmpv2
+make linux-dist     # .tar.gz com instalador
+make windows-dist   # .zip com a libmpv; de dentro do Windows, `fazer dist`
+```
+
+O do Windows baixa a cada vez a compilação LGPL mais nova da libmpv e confere a
+soma (`packaging/windows/libmpv.sh`). Ele precisa do `7z`. Com
+`LIBMPV_DLL=caminho`, usa a sua, sem rede.
 
 ## Android
 

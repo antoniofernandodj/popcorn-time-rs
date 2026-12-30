@@ -8,6 +8,17 @@ COMO RODAR
   scripts são lidos enquanto o app roda — é o que permite editá-los sem
   recompilar. Sem essa pasta a janela abre vazia.
 
+O QUE ELE PEDE
+
+  Para o vídeo tocar dentro do app, a libmpv:
+
+    Debian, Ubuntu   sudo apt install libmpv2
+    Fedora           sudo dnf install mpv-libs
+    Arch             sudo pacman -S mpv
+
+  Sem ela o app abre, e o vídeo pode ir para o VLC ou o mpv, se instalados. O
+  player se troca em Configurações, ou na ficha do filme.
+
 COMO INSTALAR (opcional)
 
   ./instalar.sh

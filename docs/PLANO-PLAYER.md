@@ -111,11 +111,11 @@ do site. O app já abre endereços no navegador.
 
 ## Fase D: virar o padrão
 
-- [ ] O `.deb` passa a depender do `libmpv2`. O `[package.metadata.deb]` não
-      declara dependência nenhuma hoje.
-- [ ] O pacote do Windows leva a `libmpv-2.dll` e o texto da licença.
-- [ ] README, LEIA-ME e a tela Sobre: o VLC deixa de ser requisito.
-- [ ] "Dentro do app" vira o padrão só para quem nunca escolheu um player.
+- [x] O `.deb` depende do `libmpv2` (ou `libmpv1`, no Ubuntu 22.04). O VLC é
+      só recomendado.
+- [x] O pacote do Windows leva a `libmpv-2.dll` e os textos das licenças.
+- [x] README, LEIA-ME e a tela Sobre: basta um dos três players.
+- [ ] **Espera a proteção contra malware** (ver Segurança). "Dentro do app" vira o padrão só para quem nunca escolheu um player.
 
 VLC e mpv continuam como opção: servem de saída quando um arquivo falha, e há
 quem prefira.
@@ -133,8 +133,9 @@ muda a conta do [plano contra malware](PLANO-PROTECAO-CONTRA-MALWARE.md):
 
 - [ ] a conferência do que se baixa (as fases 1 e 2 de lá) vem **antes** de o
       player novo virar o padrão;
-- [ ] a libmpv do pacote do Windows é atualizada a cada release;
-- [ ] o player só recebe endereços que passam pelo `midia::validar`.
+- [x] a libmpv do pacote do Windows é atualizada a cada release: o
+      `packaging/windows/libmpv.sh` baixa a mais nova;
+- [x] o player só recebe endereços que passam pelo `midia::validar`.
 
 ## A prova na sua máquina
 

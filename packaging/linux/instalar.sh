@@ -123,6 +123,15 @@ echo "  programa: $COMPARTILHADO/$APP"
 echo "  atalho  : $WRAPPER"
 echo
 
+# O `ldconfig` fica em /sbin, fora do PATH de quem não é root no Debian.
+if ! PATH="$PATH:/sbin:/usr/sbin" ldconfig -p 2>/dev/null |
+    grep -q 'libmpv\.so\.[12]'; then
+    echo "AVISO: falta a libmpv, que toca o vídeo dentro do app."
+    echo "       No Debian e no Ubuntu: sudo apt install libmpv2"
+    echo "       (Fedora: mpv-libs; Arch: mpv)"
+    echo
+fi
+
 case ":$PATH:" in
     *":$PREFIXO/bin:"*)
        echo "Rode '$APP', ou procure no menu de aplicativos." ;;

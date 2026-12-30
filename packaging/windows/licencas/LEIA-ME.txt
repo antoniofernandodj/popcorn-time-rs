@@ -1,0 +1,16 @@
+libmpv-2.dll
+
+  O vídeo dentro do app é tocado pela libmpv, do projeto mpv (https://mpv.io),
+  com o FFmpeg (https://ffmpeg.org) embutido nela. O popcorn-time-rs não altera
+  nenhum dos dois.
+
+  Licenças: a libmpv, LGPL 2.1 ou posterior; o FFmpeg, LGPL 3.0, que se apoia na
+  GPL 3.0. Os três textos estão nesta pasta.
+
+  Você pode trocar a DLL por outra compatível: é só substituir o arquivo ao lado
+  do popcorn-time-rs.exe.
+
+  O arquivo é o "mpv-dev-lgpl-x86_64" de
+  https://github.com/zhongfly/mpv-winbuild, da versão que está em VERSAO.txt.
+  O fim do nome é o commit do código da mpv (https://github.com/mpv-player/mpv);
+  as receitas que compilam tudo, com a origem do FFmpeg, estão no endereço acima.

@@ -8,6 +8,9 @@ COMO RODAR
   scripts são lidos enquanto o app roda — é o que permite editá-los sem
   recompilar. Sem essa pasta a janela abre vazia.
 
+  A 'libmpv-2.dll' toca o vídeo dentro do app, sem instalar outro player. Ela
+  também fica ao lado do .exe; as licenças dela estão em 'licencas'.
+
 COMO INSTALAR (opcional)
 
   Duplo-clique em instalar.bat. Ele copia o programa para

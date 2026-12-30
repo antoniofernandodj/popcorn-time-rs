@@ -31,13 +31,14 @@ O plano completo está em
 
 ## O player dentro do app
 
-O plano está em [docs/PLANO-PLAYER.md](docs/PLANO-PLAYER.md). Ele depende do
-player do glacier-ui, que ainda não existe.
+O plano está em [docs/PLANO-PLAYER.md](docs/PLANO-PLAYER.md). As fases A a C
+estão prontas, e falta conferi-las com torrents de verdade.
 
-- [ ] Fase A: o player novo como opção, ao lado do VLC e do mpv.
-- [ ] Fase B: legendas dentro do player.
-- [ ] Fase C: "a seguir", painel do torrent, janela pequena.
-- [ ] Fase D: empacotar a libmpv e virar o padrão.
+- [x] Fase A: o player novo como opção, ao lado do VLC e do mpv.
+- [x] Fase B: legendas dentro do player.
+- [x] Fase C: "a seguir", painel do torrent, janela pequena.
+- [ ] Fase D: a libmpv já vai nos pacotes. Virar o padrão espera as fases 1 e 2
+      da proteção contra malware, acima.
 
 ## Backup
 

@@ -1,0 +1,2 @@
+# O `fazer.bat` chama este script no Windows, onde o Git pode pôr CRLF.
+*.sh text eol=lf

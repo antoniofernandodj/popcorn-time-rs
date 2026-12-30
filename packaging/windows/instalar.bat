@@ -61,6 +61,13 @@ if exist "%ORIGEM%.glacier\libs" (
 )
 copy /y "%ORIGEM%%APP%.exe" "%DESTINO%\" >nul
 if errorlevel 1 goto :erro_copia
+if exist "%ORIGEM%libmpv-2.dll" (
+    copy /y "%ORIGEM%libmpv-2.dll" "%DESTINO%\" >nul
+    if errorlevel 1 goto :erro_copia
+    robocopy "%ORIGEM%licencas" "%DESTINO%\licencas" ^
+        /MIR /NJH /NJS /NDL /NP >nul
+    if errorlevel 8 goto :erro_copia
+)
 if exist "%ORIGEM%LEIA-ME.txt" copy /y "%ORIGEM%LEIA-ME.txt" "%DESTINO%\" >nul
 if exist "%ORIGEM%desinstalar.bat" (
     copy /y "%ORIGEM%desinstalar.bat" "%DESTINO%\" >nul

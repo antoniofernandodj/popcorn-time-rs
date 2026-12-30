@@ -94,6 +94,25 @@ if exist "%RAIZ%packaging\windows\desinstalar.bat" ^
 if exist "%RAIZ%packaging\windows\LEIA-ME.txt" ^
     copy /y "%RAIZ%packaging\windows\LEIA-ME.txt" "%DIST%\" >nul
 
+rem A libmpv, que toca o video dentro do app. O script pede um `sh`: o do Git
+rem serve, e fica ao lado do git.exe, fora do PATH.
+set "SH="
+for %%g in (sh.exe) do set "SH=%%~$PATH:g"
+if not defined SH for %%g in (git.exe) do (
+    if exist "%%~dp$PATH:g..\bin\sh.exe" set "SH=%%~dp$PATH:g..\bin\sh.exe"
+)
+if not defined SH (
+    echo   ERRO: nao achei o sh. Instale o Git para Windows.
+    exit /b 1
+)
+pushd "%RAIZ%"
+"%SH%" packaging/windows/libmpv.sh "dist/%APP%-windows"
+if errorlevel 1 (
+    popd
+    exit /b 1
+)
+popd
+
 rem A conferencia que o Makefile tambem faz: um pacote sem `views\` compila,
 rem instala, abre - e mostra uma janela vazia na maquina de outra pessoa.
 if not exist "%DIST%\%VIEWS%" (
