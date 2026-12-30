@@ -10,6 +10,7 @@ local Ficha = require("../models/ficha")
 local Historico = require("../models/historico")
 local Item = require("../models/item")
 local Legendas = require("../models/legendas")
+local LegendasUI = require("legendas")
 local Marcas = require("marcas")
 local Popcorn = require("../models/popcorn")
 local Reproducao = require("reproducao")
@@ -485,8 +486,24 @@ function M.abrir_site(url: string): ()
     end
 end
 
+-- Num episódio, o IMDb é o da série. Sem ele, o título original acha mais.
+local function procura(
+    imdb: string,
+    f: { title: string, original: string, tipo: string },
+    a: Ficha.Alvo
+): Legendas.Procura
+    local serie = f.tipo == "series"
+    return {
+        imdb = imdb,
+        titulo = Item.titulo(f, "original"),
+        temporada = if serie then a.temporada else nil,
+        numero = if serie then a.numero else nil,
+    }
+end
+
 local function tocar(
     qual: Item.Item,
+    imdb: string,
     serie: string,
     lista: { Ficha.Alvo },
     a: Ficha.Alvo,
@@ -507,6 +524,7 @@ local function tocar(
         audio = audio,
         player = programa,
         item = qual,
+        procura = procura(imdb, qual, a),
         torrent = if v.torrent
             then {
                 arquivo = v.torrent,
@@ -521,6 +539,7 @@ local function tocar(
                 local cfg = Ajustes.ler()
                 tocar(
                     qual,
+                    imdb,
                     serie,
                     lista,
                     seguinte,
@@ -539,6 +558,7 @@ function M.assistir(): ()
     if f and i and a and v then
         tocar(
             i,
+            f.imdb,
             Item.titulo(f, Ajustes.ler().titulos),
             alvos,
             a,
@@ -649,48 +669,22 @@ end
 
 function M.buscar_legendas(): ()
     local f, a = ficha, alvo
-    local cfg = Ajustes.ler()
     if not f or not a then
         return
     end
-    if cfg.os_chave == "" then
-        toast({
-            message = i18n.tr(
-                "Informe a chave do OpenSubtitles em Configurações."
-            ),
-            kind = "warning",
-        })
-        return
-    end
-    -- O IMDb da série não identifica o episódio.
-    local serie = f.tipo == "series"
-    -- Pelo título original o OpenSubtitles acha mais.
-    local original = Item.titulo(f, "original")
-    local titulo = if serie then `{original} {a.title}` else original
-    local url = Legendas.url_busca(
-        if serie then "" else f.imdb,
-        titulo,
-        cfg.legenda_idioma
-    )
-    local res = fetch(url, {
-        headers = Legendas.cabecalhos(cfg.os_chave),
-        timeout = 20000,
-        max_redirects = 3,
-    })
+    local lista, erro = LegendasUI.procurar(procura(f.imdb, f, a))
     if a ~= alvo then
         return
     end
-    achadas = if res.ok then Legendas.ler_busca(res.body) else {}
+    achadas = {}
+    for _, achada in lista do
+        table.insert(
+            achadas,
+            { label = achada.label, value = achada.value, idioma = "" }
+        )
+    end
     if #achadas == 0 then
-        toast({
-            message = if res.ok
-                then i18n.tr("Nenhuma legenda encontrada.")
-                else `OpenSubtitles: {res.error} {Legendas.campo(
-                    res.body,
-                    "message"
-                )}`,
-            kind = "warning",
-        })
+        toast({ message = erro, kind = "warning" })
         return
     end
     publicar_faixas()

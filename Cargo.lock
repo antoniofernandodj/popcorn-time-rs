@@ -2052,7 +2052,7 @@ dependencies = [
 [[package]]
 name = "glacier-build"
 version = "0.2.0"
-source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#7e24e25edc1c19b71eb26f556689025b3aeb4658"
+source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#0f6ba786dd5f32936651244a4d61a8cb40c091a6"
 dependencies = [
  "glacier-deps",
  "glacier-markup",
@@ -2061,12 +2061,12 @@ dependencies = [
 [[package]]
 name = "glacier-deps"
 version = "0.1.0"
-source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#7e24e25edc1c19b71eb26f556689025b3aeb4658"
+source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#0f6ba786dd5f32936651244a4d61a8cb40c091a6"
 
 [[package]]
 name = "glacier-markup"
 version = "0.1.1"
-source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#7e24e25edc1c19b71eb26f556689025b3aeb4658"
+source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#0f6ba786dd5f32936651244a4d61a8cb40c091a6"
 dependencies = [
  "regex",
  "roxmltree 0.21.1",
@@ -2076,7 +2076,7 @@ dependencies = [
 [[package]]
 name = "glacier-media"
 version = "0.1.0"
-source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#7e24e25edc1c19b71eb26f556689025b3aeb4658"
+source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#0f6ba786dd5f32936651244a4d61a8cb40c091a6"
 dependencies = [
  "chardetng",
  "encoding_rs",
@@ -2088,7 +2088,7 @@ dependencies = [
 [[package]]
 name = "glacier-ui"
 version = "0.200.0"
-source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#7e24e25edc1c19b71eb26f556689025b3aeb4658"
+source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#0f6ba786dd5f32936651244a4d61a8cb40c091a6"
 dependencies = [
  "android_logger",
  "base64 0.22.1",

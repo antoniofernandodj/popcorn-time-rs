@@ -666,6 +666,17 @@ declare downloads: {
     remove: (id: string, delete_files: boolean) -> CommandResult,
 }
 
+declare legendas: {
+    -- O hash do OpenSubtitles. JSON: { state, hash }; `state` é `lendo`,
+    -- `pronto` ou `erro`. A primeira chamada começa a ler.
+    hash: (source: string) -> string,
+    -- Larga a leitura do hash.
+    stop: () -> (),
+    -- Copia a legenda para a pasta do vídeo `key`; o caminho vem em `message`.
+    keep: (path: string, key: string) -> CommandResult,
+    forget: (key: string) -> (),
+}
+
 declare biblioteca: {
     -- JSON: [{ id, title, path, size }]
     scan: (folders: { string }) -> string,

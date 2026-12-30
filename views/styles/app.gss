@@ -186,6 +186,20 @@
 .player_tela       { width: fill; height: fill; background: #000000; }
 .player_fechar     { cursor: pointer; padding: 4; }
 .player_fechar_svg { color: #FFFFFF; }
+/* Dentro do menu de legendas do player, com as medidas das linhas dele. */
+.busca             { width: fill; spacing: 2; }
+.busca_linha       { width: fill; padding: 6 8; spacing: 6; align_y: center; border_radius: 4; cursor: pointer; }
+.busca_linha:hover { background: #FFFFFF2E; }
+.busca_texto       { width: fill; size: 13; color: #FFFFFF; }
+/* À direita, o lugar da barra de rolagem. */
+.busca_itens       { width: fill; padding: 0 12 0 0; }
+.busca_nome        { width: fill; spacing: 1; }
+.busca_exata       { size: 11; color: var(--realce); }
+.busca_espera      { width: 14; height: 14; color: #FFFFFF; }
+.busca_aviso       { width: fill; padding: 2 8; size: 12; color: #FFFFFF99; }
+.busca_lista       { width: fill; max_height: 150; }
+
+.cfg_estilo        { width: 330; }
 
 /* Ficha */
 .ficha          { width: fill; height: fill; background: #000000; }
@@ -351,6 +365,7 @@
 .cfg_campos     { width: fill; padding: 21 0 20 10; spacing: 10; }
 .cfg_linha      { width: fill; height: 30; align_y: center; }
 .cfg_linha--livre { height: shrink; }
+.cfg_linha--topo  { align_y: start; }
 .cfg_abas       { width: fill; spacing: 26; }
 .cfg_rotulo     { width: 168; size: 13; color: var(--texto); }
 .cfg_grupo      { spacing: 10; align_y: center; }
@@ -525,6 +540,7 @@
   .cfg_rotulo { width: fill; }
   .cfg_campos { spacing: 14; }
   .cfg_abas   { spacing: 20; }
+  .cfg_estilo { width: fill; }
 
   .filtro_rotulo { display: none; }
 

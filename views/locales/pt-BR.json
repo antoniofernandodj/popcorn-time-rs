@@ -1,5 +1,8 @@
 {
   "ui": {
+    "aparencia_da_legenda": "Aparência da legenda",
+    "lendo_o_video": "Lendo o vídeo para achar as desta versão…",
+    "desta_versao": "desta versão",
     "configuracoes": "Configurações",
     "atalhos_de_teclado": "Atalhos de teclado",
     "sobre": "Sobre",

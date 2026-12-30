@@ -13,6 +13,7 @@ local Archive = require("models/archive")
 local Biblioteca = require("models/biblioteca")
 local Colecao = require("models/colecao")
 local Ficha = require("models/ficha")
+local Legendas = require("models/legendas")
 local Tela = require("models/tela")
 
 local Stores = {}
@@ -111,8 +112,19 @@ Stores.player = app_store("player", {
     -- O endereço é da internet, e não um arquivo ou o servidor do torrent.
     rede = false,
     legenda = "",
-    legenda_idioma = "",
-    audio_idioma = "",
+    -- Da legenda, em segundos.
+    atraso = 0,
+})
+
+-- A busca de legendas no menu do player.
+Stores.legendas = app_store("legendas", {
+    achadas = json.array({}) :: { Legendas.Achada },
+    procurando = false,
+    -- Falta ler o arquivo para saber quais são as desta versão.
+    lendo = false,
+    -- O `value` da que está sendo baixada.
+    baixando = "",
+    motivo = "",
 })
 
 Stores.seedbox = app_store("seedbox", {

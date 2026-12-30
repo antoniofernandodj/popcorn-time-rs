@@ -56,6 +56,9 @@ local function nova(medida: { number }?): TestComponent
             select = function(nome, tipo, id)
                 anotar(`{tipo} {id}`)
             end,
+            state = function()
+                return { subtitle_delay = 0 }
+            end,
             available = function()
                 return false, "instale a libmpv2"
             end,
@@ -308,4 +311,175 @@ function test_catalogo__fica_vivo_debaixo_da_ficha_e_dos_paineis()
         Apoio.gravar(tela, "navegacao", "painel", "ajustes")
         assert_eq(caminho(tela), antes)
     end
+end
+
+-- ── Legendas ─────────────────────────────────────────────────────────────
+
+--- O app com um vídeo que tem uma legenda dentro (id 3) e aceita outras. As de
+--- fora ganham id a partir de 10; `faixas_do_video` são todas.
+local function com_legendas(): TestComponent
+    local tela = nova()
+    tela:eval([[
+        ctx.atraso = 0
+        ctx.hash = { state = "erro", hash = "" }
+        faixas_do_video = { { id = 3, external = false, selected = true } }
+        local function anotar(texto)
+            ctx.pedidos = `{ctx.pedidos}{texto};`
+        end
+        video.tracks = function()
+            return { audio = {}, subtitles = faixas_do_video }
+        end
+        video.select = function(nome, tipo, id)
+            for _, f in faixas_do_video do
+                f.selected = f.id == id
+            end
+            anotar(`{tipo} {id}`)
+        end
+        video.add_subtitle = function(nome, caminho, opts)
+            local id = 9 + #faixas_do_video
+            table.insert(faixas_do_video, {
+                id = id,
+                external = true,
+                file = caminho,
+                title = opts.title,
+                lang = opts.lang,
+                selected = false,
+            })
+            if opts.select then
+                video.select(nome, "subtitles", id)
+            end
+            anotar(`entra {caminho}`)
+        end
+        video.state = function()
+            return { subtitle_delay = ctx.atraso }
+        end
+        legendas = {
+            hash = function() return json.encode(ctx.hash) end,
+            stop = function() end,
+            forget = function() end,
+            keep = function(caminho, chave)
+                local nome = string.match(caminho, "[^/]+$")
+                anotar(`guarda {caminho} {chave}`)
+                return { ok = true, message = `/dados/{chave}/{nome}` }
+            end,
+        }
+    ]])
+    return tela
+end
+
+--- Fecha o vídeo e o abre de novo, como se fosse outro dia.
+local function reabrir(tela: TestComponent, extra: string?): ()
+    comando(tela, "Player", "fechar")
+    tela:eval([[
+        faixas_do_video = { { id = 3, external = false, selected = true } }
+        ctx.pedidos = ""
+        ctx.atraso = 0
+        local s = ctx.s
+        s.active = true
+        ctx.s = s
+        require("handlers/legendas").semear()
+    ]])
+    abrir(tela, "/filmes/a.mkv", extra)
+    comando(tela, "Player", "abriu")
+end
+
+--- A pessoa solta um `.srt` na janela: ele é copiado e volta na próxima vez.
+function test_legenda__a_solta_na_janela_fica_guardada()
+    local tela = com_legendas()
+    abrir(tela, "/filmes/a.mkv")
+    comando(tela, "Player", "abriu")
+    comando(tela, "Player", "mudou_faixa")
+    -- Nada mudou: nada a guardar.
+    assert_eq(Apoio.dentro(tela, 'storage.get("legendas")'), "nil")
+    tela:eval([[
+        video.add_subtitle("filme-7", "/baixados/x.srt", { select = true })
+    ]])
+    comando(tela, "Player", "mudou_faixa")
+    assert_has(tela:get("pedidos") or "", "guarda /baixados/x.srt k;")
+    reabrir(tela)
+    assert_has(tela:get("pedidos") or "", "entra /dados/k/x.srt;")
+    assert_has(tela:get("pedidos") or "", "subtitles 10;")
+end
+
+--- Desligar também é escolha; mas trocar a da ficha volta a valer por ela.
+function test_legenda__a_ultima_escolha_volta()
+    local tela = com_legendas()
+    abrir(tela, "/filmes/a.mkv")
+    comando(tela, "Player", "abriu")
+    tela:eval('video.select("filme-7", "subtitles", nil)')
+    comando(tela, "Player", "mudou_faixa")
+    reabrir(tela)
+    assert_has(tela:get("pedidos") or "", "subtitles nil;")
+    reabrir(tela, 'legenda = "faixa:0"')
+    assert_has(tela:get("pedidos") or "", "subtitles 3;")
+end
+
+--- A da ficha não entra duas vezes quando a pessoa já trouxe a dela.
+function test_legenda__a_guardada_vence_a_da_ficha()
+    local tela = com_legendas()
+    local da_ficha = 'legenda = "url:/filmes/leg/a.srt"'
+    abrir(tela, "/filmes/a.mkv", da_ficha)
+    assert_eq(ler(tela, "player", "legenda"), "/filmes/leg/a.srt")
+    comando(tela, "Player", "abriu")
+    tela:eval([[
+        video.add_subtitle("filme-7", "/baixados/x.srt", { select = true })
+    ]])
+    comando(tela, "Player", "mudou_faixa")
+    reabrir(tela, da_ficha)
+    assert_eq(ler(tela, "player", "legenda"), "")
+end
+
+function test_legenda__o_atraso_e_do_video()
+    local tela = com_legendas()
+    abrir(tela, "/filmes/a.mkv")
+    comando(tela, "Player", "abriu")
+    tela:set("atraso", -1.5)
+    tique(tela, 20)
+    reabrir(tela)
+    assert_eq(ler(tela, "player", "atraso"), -1.5)
+end
+
+--- A busca do menu: a do título aparece já, e a exata entra na frente quando o
+--- arquivo termina de ser lido. Escolher uma baixa e liga.
+function test_legenda__busca_no_menu_do_player()
+    local tela = com_legendas()
+    tela:eval([[
+        fetch = function(url)
+            anotado = (anotado or "") .. url .. ";"
+            local exata = string.find(url, "moviehash") ~= nil
+            local id = if exata then 2 else 1
+            return {
+                ok = true,
+                body = `\{"data":[\{"attributes":\{"language":"en",`
+                    .. `"release":"R{id}","files":[\{"file_id":{id}}]}}]}`,
+            }
+        end
+        read_file = function(caminho)
+            return if string.find(caminho, "/legendas/") then "x" else nil
+        end
+    ]])
+    abrir(tela, "/filmes/a.mkv")
+    comando(tela, "Player", "abriu")
+    comando(tela, "BuscaLegendas", "buscar")
+    assert_has(ler(tela, "legendas", "motivo") :: string, "chave")
+
+    tela:eval([[
+        require("models/ajustes").gravar("os_chave", "abc")
+        ctx.hash = { state = "lendo", hash = "" }
+    ]])
+    comando(tela, "BuscaLegendas", "buscar")
+    assert_true(ler(tela, "legendas", "lendo"))
+    assert_false(ler(tela, "legendas", "procurando"))
+    assert_eq(ler(tela, "legendas", "achadas[1].value"), "os:1")
+
+    tela:eval('ctx.hash = { state = "pronto", hash = "00ff" }')
+    comando(tela, "BuscaLegendas", "buscar")
+    assert_false(ler(tela, "legendas", "lendo"))
+    assert_eq(ler(tela, "legendas", "achadas[1].value"), "os:2")
+    assert_true(ler(tela, "legendas", "achadas[1].exata"))
+    assert_eq(ler(tela, "legendas", "achadas[2].value"), "os:1")
+
+    comando(tela, "BuscaLegendas", "usar", "os:2")
+    assert_match(tela:get("pedidos"), "entra [^;]*/legendas/2%.srt;")
+    assert_eq(ler(tela, "legendas", "baixando"), "")
 end

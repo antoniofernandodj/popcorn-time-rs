@@ -7,6 +7,7 @@ local ApiServers = require("../models/api_servers")
 local Capas = require("capas")
 local CatalogoUI = require("catalogo")
 local Colecao = require("../models/colecao")
+local LegendasUI = require("legendas")
 local Listas = require("../models/listas")
 local Marcas = require("marcas")
 local Reproducao = require("reproducao")
@@ -314,6 +315,11 @@ function M.digitar(nome: string): ()
     gravar(nome, tostring(Stores.ajustes[nome]), 900)
 end
 
+--- A aparência da legenda, que o painel já gravou no store.
+function M.guardar_estilo(): ()
+    gravar("legenda_estilo", Stores.ajustes.legenda_estilo, 300)
+end
+
 function M.escolher_pasta(nome: string): ()
     local pasta = pick_folder({ title = i18n.tr("Escolha a pasta") })
     if pasta then
@@ -471,6 +477,7 @@ function M.redefinir_tudo(): ()
     do
         storage.remove(nome)
     end
+    LegendasUI.esquecer_tudo()
     M.ao_restaurar()
 end
 

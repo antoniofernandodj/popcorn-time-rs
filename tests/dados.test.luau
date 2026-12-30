@@ -8,6 +8,7 @@ local Archive = require("models/archive")
 local Biblioteca = require("models/biblioteca")
 local Colecao = require("models/colecao")
 local Ficha = require("models/ficha")
+local Guardadas = require("models/guardadas")
 local Historico = require("models/historico")
 local Item = require("models/item")
 local Legendas = require("models/legendas")
@@ -313,16 +314,66 @@ function test_ajustes__backup_sem_segredos()
     assert_eq(Ajustes.ler().tema, "escuro")
 end
 
-function test_legendas__busca()
-    assert_has(Legendas.url_busca("tt0032599", "x", "pt"), "imdb_id=0032599")
-    assert_has(Legendas.url_busca("", "Um Filme", "en"), "query=um%20filme")
+function test_legendas__endereco_da_busca()
+    local base = "https://api.opensubtitles.com/api/v1/subtitles?"
+    each({
+        -- Num filme, o IMDb basta. Sem idioma, os do app.
+        {
+            { imdb = "tt0032599", titulo = "x" },
+            "",
+            "imdb_id=32599&languages=en%2Cpt-br%2Cpt-pt"
+                .. "&order_by=download_count",
+        },
+        -- Num episódio, é o da série.
+        {
+            { imdb = "tt01", titulo = "x", temporada = "2", numero = "3" },
+            "en",
+            "episode_number=3&languages=en&order_by=download_count"
+                .. "&parent_imdb_id=1&season_number=2",
+        },
+        {
+            { imdb = "", titulo = "Um Filme" },
+            "en",
+            "languages=en&order_by=download_count&query=um%20filme",
+        },
+    }, function(p: any, idioma: string, esperado: string)
+        assert_eq(Legendas.url_busca(p, idioma), base .. esperado)
+    end)
+    assert_has(Legendas.url_hash("00ff", "en"), "&moviehash=00ff&")
+end
+
+function test_legendas__resposta_da_busca()
     local faixas = Legendas.ler_busca(
         '{"data":[{"attributes":{"language":"en","release":"R",'
-            .. '"files":[{"file_id":7}]}},{"attributes":{}}]}'
+            .. '"moviehash_match":true,"files":[{"file_id":7}]}},'
+            .. '{"attributes":{"files":[{"file_id":8}]}},{"attributes":{}}]}'
     )
-    assert_eq(#faixas, 1)
+    assert_eq(#faixas, 2)
     assert_eq(faixas[1].value, "os:7")
+    assert_true(faixas[1].exata)
+    assert_false(faixas[2].exata)
     assert_eq(#Legendas.ler_busca("erro"), 0)
+    local juntas = Legendas.juntar({ faixas[2] }, faixas)
+    assert_eq(#juntas, 2)
+    assert_eq(juntas[1].value, "os:8")
+end
+
+function test_guardadas__a_ultima_no_topo_e_o_limite()
+    local lista: { any } = {}
+    local sairam = 0
+    for n = 1, 202 do
+        local fora
+        lista, fora = Guardadas.registrar(lista, Guardadas.nova(`k{n}`, ""))
+        sairam += #fora
+    end
+    assert_eq(#lista, 200)
+    assert_eq(sairam, 2)
+    assert_eq(lista[1].key, "k202")
+    assert_nil(Guardadas.achar(lista, "k1"))
+    local mesma = Guardadas.nova("k9", "os:1")
+    lista = Guardadas.registrar(lista, mesma)
+    assert_eq(#lista, 200)
+    assert_eq(lista[1].pedida, "os:1")
 end
 
 function test_historico__retoma_de_onde_parou()

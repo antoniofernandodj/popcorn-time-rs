@@ -70,15 +70,25 @@ que o VLC faz.
 
 ## Fase B: as legendas
 
-- [ ] A legenda escolhida na ficha já entra ligada.
-- [ ] Trocar de legenda sem sair do vídeo, com a busca do OpenSubtitles dentro
+- [x] A legenda escolhida na ficha já entra ligada.
+- [x] Trocar de legenda sem sair do vídeo, com a busca do OpenSubtitles dentro
       do menu do player.
-- [ ] Procurar também pelo **hash do arquivo**: acha a legenda sincronizada com
+- [x] Procurar também pelo **hash do arquivo**: acha a legenda sincronizada com
       aquela versão, e não só com o título. O hash lê os primeiros e os últimos
       64 KB, então num torrent espera essas peças chegarem.
-- [ ] Soltar um `.srt` na janela. O arquivo fica guardado para aquele título.
-- [ ] Tamanho, cor, fonte e posição em Configurações, e no painel do player.
-- [ ] O atraso acertado fica guardado por vídeo: é da legenda, e não da pessoa.
+- [x] Soltar um `.srt` na janela. O arquivo fica guardado para aquele título.
+- [x] Tamanho, cor, fonte e posição em Configurações, e no painel do player.
+- [x] O atraso acertado fica guardado por vídeo: é da legenda, e não da pessoa.
+- [ ] Conferir na máquina: a busca com a chave de verdade, e o hash num torrent
+      novo.
+
+O arquivo trazido fica em `dados/legendas/`, uma pasta por vídeo, e a escolha no
+`storage` (`models/guardadas.luau`). Desligar a legenda também é escolha, e volta
+desligada; trocar a da ficha desfaz tudo isso, menos os arquivos. A busca mostra
+já as do título, e as "desta versão" entram na frente quando o hash fica pronto.
+
+No Wayland o sistema não entrega o arquivo solto: o caminho lá é o "Abrir
+arquivo…" do mesmo menu.
 
 ## Fase C: o que o cliente antigo tinha em volta
 

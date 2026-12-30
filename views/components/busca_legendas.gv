@@ -1,0 +1,44 @@
+// As legendas do OpenSubtitles, dentro do menu de legendas do player.
+component {
+  viewmodel {
+    --!strict
+    local LegendasUI = require("../scripts/handlers/legendas")
+    local Stores = require("../scripts/stores")
+
+    return {
+      store = Stores.legendas,
+      commands = {
+        buscar = function(_vm)
+          LegendasUI.buscar()
+        end,
+        usar = function(_vm, value: string)
+          LegendasUI.usar(value)
+        end,
+      },
+    }
+  }
+
+  column(class = busca) {
+    row(class = busca_linha, on_press = buscar()) {
+      text(t("ui.procurar_no_opensubtitles"), class = busca_texto)
+      spinner(class = busca_espera, if = @procurando || @lendo)
+    }
+    text(@motivo, class = busca_aviso, if = @motivo)
+    text(t("ui.lendo_o_video"), class = busca_aviso, if = @lendo)
+    container(class = busca_lista, if = @achadas is not empty) {
+      scrollable(class = vao) {
+        column(class = busca_itens) {
+          each @achadas as a (key = value) {
+            row(class = busca_linha, on_press = usar(@a.value)) {
+              column(class = busca_nome) {
+                text(@a.label, class = busca_texto)
+                text(t("ui.desta_versao"), class = busca_exata, if = @a.exata)
+              }
+              spinner(class = busca_espera, if = @baixando == @a.value)
+            }
+          }
+        }
+      }
+    }
+  }
+}

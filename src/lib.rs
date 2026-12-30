@@ -18,6 +18,7 @@ mod fundo;
 #[cfg(target_os = "android")]
 mod https;
 mod imagens;
+mod legendas;
 mod midia;
 mod pastas;
 #[cfg(not(target_os = "android"))]

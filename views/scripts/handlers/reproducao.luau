@@ -8,6 +8,7 @@ local Biblioteca = require("../models/biblioteca")
 local Historico = require("../models/historico")
 local Item = require("../models/item")
 local Legendas = require("../models/legendas")
+local LegendasUI = require("legendas")
 local Marcas = require("marcas")
 local Stores = require("../stores")
 local Torrent = require("../models/torrent")
@@ -23,6 +24,8 @@ export type Midia = {
     item: Item.Item?,
     -- `fonte` é um torrent, e este é o vídeo dele que interessa.
     torrent: Torrent.Procura?,
+    -- Para achar outras legendas; sem isto, vale o título.
+    procura: Legendas.Procura?,
     -- Toca o episódio seguinte.
     proximo: (() -> ())?,
 }
@@ -59,6 +62,7 @@ function M.carregar_biblioteca(): ()
 end
 
 function M.semear(): ()
+    LegendasUI.semear()
     historico = Historico.ler()
     Stores.reproducao.reset()
     publicar_biblioteca()
@@ -68,87 +72,18 @@ local function falhar(mensagem: string?): ()
     toast({ message = tostring(mensagem), kind = "error" })
 end
 
--- O link do OpenSubtitles expira; o arquivo fica no cache.
-local function baixar_legenda(id: string): string?
-    local a = Ajustes.ler()
-    local caminho = `{a.cache}/legendas/{id}.srt`
-    if read_file(caminho) then
-        return caminho
-    end
-    local token = ""
-    if a.os_usuario ~= "" and a.os_senha ~= "" then
-        local login = fetch(Legendas.url_login, {
-            method = "POST",
-            headers = Legendas.cabecalhos(a.os_chave),
-            body = json.encode({
-                username = a.os_usuario,
-                password = a.os_senha,
-            }),
-            timeout = 20000,
-        })
-        token = if login.ok then Legendas.campo(login.body, "token") else ""
-    end
-    local res = fetch(Legendas.url_download, {
-        method = "POST",
-        headers = Legendas.cabecalhos(a.os_chave, token),
-        body = json.encode({ file_id = tonumber(id) }),
-        timeout = 20000,
-    })
-    local link = if res.ok then Legendas.campo(res.body, "link") else ""
-    if string.match(link, "^https://") then
-        local baixada = download_file(
-            link,
-            caminho,
-            { max_redirects = 3, max_bytes = 5000000, timeout = 20000 }
-        )
-        if baixada.ok then
-            return caminho
-        end
-    end
-    local motivo = Legendas.campo(res.body, "message")
-    local aviso = i18n.tr("Não baixei a legenda; o vídeo abre sem ela.")
-    toast({
-        message = `{aviso} {motivo}`,
-        kind = "warning",
-    })
-    return nil
-end
-
--- O `videoplayer` só lê uma legenda do disco.
-local function legenda_no_disco(url: string): string?
-    if not string.match(url, "^https?://") then
-        return url
-    end
-    local nome = string.sub((string.gsub(url, "[^%w%.]", "_")), -100)
-    local caminho = `{Ajustes.ler().cache}/legendas/{nome}`
-    if read_file(caminho) then
-        return caminho
-    end
-    local baixada = download_file(
-        url,
-        caminho,
-        { max_redirects = 3, max_bytes = 5000000, timeout = 20000 }
-    )
-    if baixada.ok then
-        return caminho
-    end
-    toast({
-        message = i18n.tr("Não baixei a legenda; o vídeo abre sem ela."),
-        kind = "warning",
-    })
-    return nil
-end
-
 --- Põe na tela o vídeo que o `player.play` aceitou, ou a tira.
 local function mostrar(
     nome: string,
     fonte: string,
     titulo: string,
     inicio: number,
-    legenda: string?
+    legenda: string?,
+    atraso: number
 ): ()
     if nome == "" then
         if Stores.player.nome ~= "" then
+            LegendasUI.fechar()
             Stores.player.reset()
             fullscreen_window(false)
         end
@@ -164,49 +99,51 @@ local function mostrar(
         rede = string.match(fonte, "^https?://") ~= nil
             and not string.match(fonte, "^http://127%.0%.0%.1[:/]"),
         legenda = legenda or "",
-        legenda_idioma = a.legenda_idioma,
-        audio_idioma = a.audio_idioma,
+        atraso = atraso,
     })
     if a.tela_cheia then
         fullscreen_window(true, `player-{nome}`)
     end
 end
 
---- O vídeo de dentro abriu: liga as faixas escolhidas na ficha, que contam só
---- as que vêm no arquivo.
+--- O vídeo de dentro abriu: liga as faixas escolhidas na ficha, e as legendas
+--- que a pessoa trouxe da outra vez.
 function M.ao_abrir(): ()
     local nome = Stores.player.nome
-    local todas = video.tracks(nome)
-    for tipo, posicao in faixas :: { [string]: number } do
-        local n = 0
-        for _, faixa in if tipo == "audio" then todas.audio else todas.subtitles do
-            if not faixa.external then
-                if n == posicao then
-                    video.select(nome, tipo :: any, faixa.id)
-                    break
-                end
-                n += 1
-            end
-        end
+    if faixas.audio then
+        LegendasUI.ligar(nome, "audio", faixas.audio)
     end
+    if faixas.subtitles then
+        LegendasUI.ligar(nome, "subtitles", faixas.subtitles)
+    end
+    LegendasUI.ao_abrir(nome)
+end
+
+function M.ao_mudar_faixas(): ()
+    LegendasUI.ao_mudar_faixas(Stores.player.nome, Stores.player.fonte)
 end
 
 --- Abre a mídia no player. Suspende se a legenda precisa ser baixada.
 local function abrir(nova: Midia, fonte: string): boolean
     local a = Ajustes.ler()
     local tipo, resto = string.match(nova.legenda or "", "^(%a+):(.+)$")
+    local comando = nova.player or a.player
     local legenda: string?, faixa: number? = nil, nil
+    local atraso, guardada = 0, false
+    if comando == "dentro" then
+        atraso, guardada = LegendasUI.preparar(
+            nova.key,
+            nova.legenda or "",
+            nova.procura or { imdb = "", titulo = nova.title }
+        )
+    end
     if tipo == "faixa" then
         faixa = tonumber(resto)
-    elseif tipo == "url" then
-        legenda = resto
-    elseif tipo == "os" then
-        legenda = baixar_legenda(resto :: string)
-    end
-
-    local comando = nova.player or a.player
-    if comando == "dentro" and legenda then
-        legenda = legenda_no_disco(legenda)
+    elseif tipo and resto and not guardada then
+        -- Os de fora leem uma URL sozinhos.
+        legenda = if tipo == "url" and comando ~= "dentro"
+            then resto
+            else LegendasUI.no_disco(tipo, resto)
     end
 
     local anterior = Historico.achar(historico, nova.key)
@@ -240,8 +177,18 @@ local function abrir(nova: Midia, fonte: string): boolean
     sessao = s.session
     gravado_em = os.time()
     vista, pausado = inicio, false
-    faixas = { audio = tonumber(nova.audio or ""), subtitles = faixa }
-    mostrar(s.video or "", tostring(res.message), nova.title, inicio, legenda)
+    faixas = {
+        audio = tonumber(nova.audio or ""),
+        subtitles = if guardada then nil else faixa,
+    }
+    mostrar(
+        s.video or "",
+        tostring(res.message),
+        nova.title,
+        inicio,
+        legenda,
+        atraso
+    )
     Stores.reproducao.set({
         tocando = true,
         titulo = nova.title,
@@ -343,7 +290,7 @@ local function terminar(entrada: Historico.Entrada, erro: string): ()
     local m = midia
     atual, midia = nil, nil
     Stores.reproducao.set("tocando", false)
-    mostrar("", "", "", 0)
+    mostrar("", "", "", 0, nil, 0)
     if erro ~= "" then
         falhar(erro)
     elseif entrada.duration > 0 then
@@ -375,6 +322,9 @@ function M.acompanhar(): ()
     local s = json.decode(player.status())
     if s.session ~= sessao then
         return
+    end
+    if Stores.player.nome ~= "" then
+        LegendasUI.anotar(Stores.player.nome)
     end
     Stores.reproducao.set("controles", s.controls)
     if s.paused ~= Stores.reproducao.pausado then

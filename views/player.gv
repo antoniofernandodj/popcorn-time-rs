@@ -3,11 +3,12 @@
 component {
   viewmodel {
     --!strict
+    local AjustesUI = require("scripts/handlers/ajustes")
     local Reproducao = require("scripts/handlers/reproducao")
     local Stores = require("scripts/stores")
 
     return {
-      store = Stores.player,
+      store = Stores.of(Stores.player, Stores.ajustes),
       commands = {
         abriu = function(_vm)
           Reproducao.ao_abrir()
@@ -16,11 +17,25 @@ component {
         acabou = function(_vm)
           Reproducao.acompanhar()
         end,
+        mudou_faixa = function(_vm)
+          Reproducao.ao_mudar_faixas()
+        end,
+        guardar_estilo = function(_vm)
+          AjustesUI.guardar_estilo()
+        end,
         fechar = function(_vm)
           Reproducao.parar()
         end,
       },
     }
+  }
+
+  resources {
+    link(
+      rel = import,
+      href = "components/busca_legendas.gv",
+      as = BuscaLegendas,
+    )
   }
 
   container(class = player_tela) {
@@ -35,7 +50,11 @@ component {
       subtitle = @legenda,
       subtitle_lang = @legenda_idioma,
       audio_lang = @audio_idioma,
+      subtitle_delay = @atraso,
+      ::subtitle_style = @legenda_estilo,
+      on_subtitle_style = guardar_estilo(),
       on_ready = abriu(),
+      on_tracks = mudou_faixa(),
       on_ended = acabou(),
     ) {
       container(
@@ -52,6 +71,7 @@ component {
           class = player_fechar_svg,
         )
       }
+      BuscaLegendas(slot = subtitles)
     }
     // Na tela cheia, o Esc do `videoplayer` vem antes, e só sai dela.
     shortcut(key = escape, on_press = fechar())

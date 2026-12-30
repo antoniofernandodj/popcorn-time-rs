@@ -1,5 +1,8 @@
 {
   "ui": {
+    "aparencia_da_legenda": "Subtitle appearance",
+    "lendo_o_video": "Reading the video to find the ones for this version…",
+    "desta_versao": "this version",
     "configuracoes": "Settings",
     "atalhos_de_teclado": "Keyboard shortcuts",
     "sobre": "About",
@@ -216,6 +219,7 @@
   "Noir": "Noir",
   "Nome": "Name",
   "Nunca apagar": "Never delete",
+  "Não baixei a legenda.": "Could not download the subtitle.",
   "Não baixei a legenda; o vídeo abre sem ela.": "Could not download the subtitle; the video opens without it.",
   "Não consegui carregar:": "Could not load:",
   "Não consegui copiar o arquivo.": "Could not copy the file.",

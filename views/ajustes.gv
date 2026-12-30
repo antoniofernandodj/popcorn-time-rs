@@ -8,12 +8,20 @@ component {
 
     return {
       store = Stores.of(Stores.ajustes, Stores.opcoes, Stores.sistema),
+      computed = {
+        tem_dentro = function(_vm): boolean
+          return media.platform ~= "android"
+        end,
+      },
       commands = {
         alternar = function(_vm, nome: string)
           AjustesUI.alternar(nome)
         end,
         digitar = function(_vm, nome: string)
           AjustesUI.digitar(nome)
+        end,
+        guardar_estilo = function(_vm)
+          AjustesUI.guardar_estilo()
         end,
         escolher_pasta = function(_vm, nome: string)
           AjustesUI.escolher_pasta(nome)
@@ -301,6 +309,16 @@ component {
                     opcoes = @op_faixa,
                     valor = @legenda_idioma,
                     largura = 158,
+                  )
+                }
+              }
+              // O VLC e o mpv têm a deles.
+              row(class = [cfg_linha, cfg_linha--livre, cfg_linha--topo], if = @tem_dentro) {
+                text(t("ui.aparencia_da_legenda"), class = cfg_rotulo)
+                container(class = cfg_estilo) {
+                  subtitlestyle(
+                    ::value = @legenda_estilo,
+                    on_change = guardar_estilo(),
                   )
                 }
               }

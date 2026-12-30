@@ -37,6 +37,8 @@ local PADROES: { [string]: any } = {
     titulos = "traduzido",
     -- Legendas
     legenda_idioma = "",
+    -- A aparência, no formato do `subtitle_style` do `videoplayer`.
+    legenda_estilo = json.object({}),
     os_chave = "",
     os_usuario = "",
     os_senha = "",

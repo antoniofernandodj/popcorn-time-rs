@@ -12,6 +12,8 @@ estilo em `.gss` e comportamento em Luau.
   as mesmas API Servers do Popcorn Time: o app sorteia uma a cada pedido e, se
   ela falhar, tenta a próxima. A lista se troca em Configurações.
 - **Assistir**: no VLC, no mpv ou dentro do próprio app, com legenda, faixa de áudio e retomada.
+  Dentro do app, o menu de legendas procura no OpenSubtitles pela versão exata do vídeo, e cada
+  vídeo lembra a legenda que você trouxe e o atraso acertado.
 - **Favoritos e Assistidos**: guardados neste computador.
 - **Seedbox**: torrents (`librqbit`) e downloads HTTP, com pausa e retomada; dá
   para assistir enquanto baixa.

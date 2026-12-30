@@ -2,7 +2,7 @@
 //!
 //! Globais fechados por domínio (não há shell genérico): `player` (VLC ou mpv),
 //! `torrents` (motor embutido), `downloads` (HTTP), `biblioteca` (arquivos
-//! locais), `imagens` (capas) e `remoto`. Nenhum pode se chamar `media`: esse
+//! locais), `imagens` (capas), `legendas` e `remoto`. Nenhum pode se chamar `media`: esse
 //! nome é do Glacier (viewport e breakpoints).
 //!
 //! Toda função volta na hora. O que demora roda em segundo plano, e o script
@@ -13,7 +13,9 @@ use std::path::{Path, PathBuf};
 use glacier_ui::mlua::{self, Lua, Table};
 
 use crate::pastas::{expandir, pastas};
-use crate::{biblioteca, downloads, imagens, player, remoto, torrents};
+use crate::{
+    biblioteca, downloads, imagens, legendas, player, remoto, torrents,
+};
 
 type Resultado = Result<String, String>;
 /// Os argumentos de uma função que recebe quatro textos.
@@ -192,6 +194,33 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
         })?,
     )?;
     lua.globals().set("imagens", t)?;
+
+    let t = lua.create_table()?;
+    t.set(
+        "hash",
+        lua.create_function(|_, fonte: String| Ok(legendas::hash(&fonte)))?,
+    )?;
+    t.set(
+        "stop",
+        lua.create_function(|_, ()| {
+            legendas::parar();
+            Ok(())
+        })?,
+    )?;
+    t.set(
+        "keep",
+        lua.create_function(|lua, (caminho, chave): (String, String)| {
+            resposta(lua, legendas::guardar(&caminho, &chave))
+        })?,
+    )?;
+    t.set(
+        "forget",
+        lua.create_function(|_, chave: String| {
+            legendas::esquecer(&chave);
+            Ok(())
+        })?,
+    )?;
+    lua.globals().set("legendas", t)?;
 
     let t = lua.create_table()?;
     t.set(
