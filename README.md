@@ -23,8 +23,18 @@ estilo em `.gss` e comportamento em Luau.
 - **Configurações**: temas, idioma, abas, legendas, conexão, pastas, backup e
   controle remoto por JSON-RPC.
 
-Requisito: `vlc` no `PATH`. O player se troca em Configurações ou na própria
-ficha. O de dentro do app precisa da libmpv (`sudo apt install libmpv2`).
+## Requisitos
+
+- **`libmpv2`**, para o vídeo tocar dentro do app:
+
+  ```sh
+  sudo apt install libmpv2
+  ```
+
+- **`vlc`** no `PATH`, enquanto ele for o player padrão. O player se troca em
+  Configurações ou na própria ficha.
+
+## Como rodar
 
 ```
 cargo run
