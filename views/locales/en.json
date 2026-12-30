@@ -1,5 +1,6 @@
 {
   "ui": {
+    "escolher_o_player": "Choose the player",
     "a_seguir": "Up next",
     "a_seguir_em": "Up next in {segundos} s",
     "assistir_ja": "Watch now",

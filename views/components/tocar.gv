@@ -1,0 +1,66 @@
+// "Assistir" com o menu dos players: o botão usa o das configurações, e a
+// escolha no menu toca na hora, só desta vez. Serve a um vídeo de um torrent
+// (`torrent` e `arquivo`) ou a um arquivo pronto (`caminho`).
+component {
+  viewmodel {
+    --!strict
+    local Reproducao = require("../scripts/handlers/reproducao")
+    local Stores = require("../scripts/stores")
+
+    local function tocar(vm: ComponentsTocarVm, programa: string?)
+      local p = vm.props
+      if p.caminho ~= "" then
+        Reproducao.assistir_arquivo(p.caminho, p.titulo, programa)
+      else
+        Reproducao.assistir_torrent(p.torrent, p.arquivo, p.titulo, programa)
+      end
+    end
+
+    return {
+      store = Stores.of(Stores.opcoes, Stores.ajustes),
+      state = { aberto = false },
+      commands = {
+        assistir = function(vm: ComponentsTocarVm)
+          tocar(vm)
+        end,
+        escolher = function(vm: ComponentsTocarVm, valor: string)
+          vm.aberto = false
+          tocar(vm, valor)
+        end,
+      },
+    }
+  }
+
+  props {
+    torrent: string = ""
+    arquivo: number = 0
+    caminho: string = ""
+    titulo: string
+  }
+
+  resources {
+    link(rel = import, href = opcoes.gv, as = Opcoes)
+  }
+
+  row(class = assistir) {
+    container(class = [assistir_botao, assistir_botao--curto], on_press = assistir()) {
+      text(t("ui.assistir"), class = botao_rotulo)
+    }
+    container(class = assistir_risco)
+    popover(::value = @aberto, align = end, panel_width = 130) {
+      row(
+        class = assistir_menu,
+        slot = anchor,
+        :tooltip = @aberto ? "" : t("ui.escolher_o_player"),
+      ) {
+        svg(
+          source = "views/assets/icones/seta_baixo.svg",
+          width = 10,
+          height = 10,
+          class = botao_svg,
+        )
+      }
+      Opcoes(opcoes = @op_player, valor = @player)
+    }
+  }
+}

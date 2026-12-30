@@ -294,6 +294,7 @@
   cursor: pointer;
   border_radius: 2 0 0 2;
 }
+.assistir_botao--curto { padding: 0 15; }
 .assistir_botao:hover { background: var(--botao_hover); }
 .assistir_risco { width: 1; height: 35; background: #00000055; }
 .assistir_menu {

@@ -361,7 +361,7 @@ function test_seedbox__torrent_em_andamento()
     lista[1].barra = Tela.barra(40)
     gravar(tela, "seedbox", "torrents", json.array(lista))
     assert_eq(progresso(tela), "fill 40")
-    assert_has_button(tela, "Assistir")
+    assert_true(tela:has("assistir_botao"))
     assert_complete(tela)
 end
 
@@ -376,14 +376,26 @@ function test_barra_do_player__le_o_progresso()
     assert_eq(tela:get(barra.attrs.value_var), "30")
 end
 
---- O índice do vídeo sai da lista do Seedbox e chega como número ao motor.
+--- O `player` anota o que abriria e em qual programa.
+local function com_player(tela: TestComponent): ()
+    tela:eval([[
+        player.play = function(fonte, opcoes)
+            ctx.aberto, ctx.programa = fonte, opcoes.command
+            return { ok = false, error = "sem player" }
+        end
+    ]])
+end
+
+--- O índice do vídeo sai da lista do Seedbox e chega como número ao motor. O
+--- botão usa o player padrão, e o menu, o que se escolheu, sem trocar o padrão.
 function test_seedbox__assiste_o_video_do_pacote()
     local tela = nova()
+    com_player(tela)
     tela:eval([[
         torrents = {
             stream_url = function(id, indice)
                 ctx.pedido = `{id} {indice} {type(indice)}`
-                return { ok = false, error = "sem motor" }
+                return { ok = true, message = "http://127.0.0.1:1/x" }
             end,
         }
     ]])
@@ -410,14 +422,42 @@ function test_seedbox__assiste_o_video_do_pacote()
             },
         })
     )
-    local botao = tela:find({ kind = "button", text = "Assistir" })
-    assert(botao)
-    -- `Seedbox@…::assistir_torrent([…])`: o comando e os argumentos dele.
-    local acao, argumentos =
-        string.match(botao.attrs.on_click, "::([%w_]+)%((.+)%)$")
-    assert(acao and argumentos, botao.attrs.on_click)
-    comando(tela, "Seedbox", acao, table.unpack(json.decode(argumentos)))
+    comando(tela, "Tocar", "assistir")
     assert_eq(tela:get("pedido"), "h 3 number")
+    assert_eq(tela:get("programa"), "vlc")
+    comando(tela, "Tocar", "escolher", "mpv")
+    assert_eq(tela:get("programa"), "mpv")
+    assert_eq(ler(tela, "ajustes", "player"), "vlc")
+end
+
+--- Um download pronto toca pelo caminho, com o mesmo menu.
+function test_seedbox__assiste_o_arquivo_pronto()
+    local tela = nova()
+    com_player(tela)
+    comando(tela, "Janela", "abrir_painel", "seedbox")
+    gravar(
+        tela,
+        "seedbox",
+        "torrents",
+        json.array({
+            {
+                id = "7",
+                name = "Filme",
+                pending = false,
+                state = "pronto",
+                error = "",
+                progress = 100,
+                paused = false,
+                finished = true,
+                path = "/videos/filme.mp4",
+                detail = "",
+                videos = json.array({}),
+            },
+        })
+    )
+    comando(tela, "Tocar", "escolher", "mpv")
+    assert_eq(tela:get("aberto"), "/videos/filme.mp4")
+    assert_eq(tela:get("programa"), "mpv")
 end
 
 function test_colecao__guarda_e_remove()

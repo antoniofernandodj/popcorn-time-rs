@@ -500,12 +500,27 @@ function M.reproduzir_biblioteca(id: string): ()
     end
 end
 
---- Um download HTTP concluído: a mesma chave da Biblioteca, o caminho.
-function M.assistir_arquivo(caminho: string, titulo: string): ()
-    M.tocar({ key = caminho, title = titulo, fonte = caminho })
+--- Um download HTTP concluído: a mesma chave da Biblioteca, o caminho. Sem
+--- `programa`, vale o player das configurações.
+function M.assistir_arquivo(
+    caminho: string,
+    titulo: string,
+    programa: string?
+): ()
+    M.tocar({
+        key = caminho,
+        title = titulo,
+        fonte = caminho,
+        player = programa,
+    })
 end
 
-function M.assistir_torrent(id: string, arquivo: number, titulo: string): ()
+function M.assistir_torrent(
+    id: string,
+    arquivo: number,
+    titulo: string,
+    programa: string?
+): ()
     local res = torrents.stream_url(id, arquivo)
     if not res.ok then
         falhar(res.error)
@@ -515,6 +530,7 @@ function M.assistir_torrent(id: string, arquivo: number, titulo: string): ()
         key = `torrent:{id}:{arquivo}`,
         title = titulo,
         fonte = tostring(res.message),
+        player = programa,
     })
 end
 
