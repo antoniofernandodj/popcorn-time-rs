@@ -77,7 +77,7 @@ declare ctx: {
     nota: boolean,
     opcoes: { [any]: any },
     player: string,
-    players: { { label: string, value: string } },
+    players: { { label: string, value: string, falta: string? } },
     rotulo: string,
     serie: boolean,
     temporadas: { { id: string, label: string } },
@@ -248,8 +248,9 @@ export type ColecaoVm = {
 -- components/assistir.gv
 export type ComponentsAssistirVm = {
     aberto: boolean,
+    rotulo: unknown,
     props: {
-        players: { { label: string, value: string } },
+        players: { { label: string, value: string, falta: string? } },
         player: string,
     },
     reset: (self: ComponentsAssistirVm, ...string) -> (),
@@ -261,7 +262,7 @@ export type ComponentsEscolhaVm = {
     aberto: boolean,
     props: {
         campo: string,
-        opcoes: { { label: string, value: string } },
+        opcoes: { { label: string, value: string, falta: string? } },
         valor: string,
         largura: number,
     },
@@ -288,7 +289,7 @@ export type ComponentsFiltroVm = {
     props: {
         rotulo: string,
         campo: string,
-        opcoes: { { label: string, value: string } },
+        opcoes: { { label: string, value: string, falta: string? } },
         valor: string,
         extra: string,
     },
@@ -333,7 +334,10 @@ export type ComponentsFiltrosVm = {
     contagem: unknown,
     da_aba: {
         status: "loading" | "error" | "ready",
-        data: { aba: string, lista: { { label: string, value: string } } }?,
+        data: {
+            aba: string,
+            lista: { { label: string, value: string, falta: string? } },
+        }?,
         error: string,
         refreshing: boolean,
     },
@@ -487,10 +491,27 @@ export type JanelaVm = {
     titulo: string,
     tocando: boolean,
     barra_propria: unknown,
+    com_filme: unknown,
     ficha_aberta: unknown,
     props: {},
     reset: (self: JanelaVm, ...string) -> (),
     valid: (self: JanelaVm, ...string) -> boolean,
+}
+
+-- player.gv
+export type PlayerVm = {
+    audio_idioma: string,
+    fonte: string,
+    inicio: number,
+    legenda: string,
+    legenda_idioma: string,
+    nome: string,
+    rede: boolean,
+    titulo: string,
+    volume: number,
+    props: {},
+    reset: (self: PlayerVm, ...string) -> (),
+    valid: (self: PlayerVm, ...string) -> boolean,
 }
 
 -- seedbox.gv

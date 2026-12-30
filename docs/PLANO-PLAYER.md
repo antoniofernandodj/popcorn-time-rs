@@ -44,19 +44,25 @@ Tocar direto de um site, fora do `127.0.0.1`, pede `network = true` no
 
 Depende das fases F0 a F4 do glacier-ui.
 
-- [ ] A opção "Dentro do app" em Configurações e no menu do "Assistir Agora", ao
+- [x] A opção "Dentro do app" em Configurações e no menu do "Assistir Agora", ao
       lado de VLC e mpv. O padrão continua o VLC.
-- [ ] Uma tela `views/player.gv`, por cima da janela, sem a grade embaixo: ela
-      seria redesenhada a cada quadro do vídeo.
-- [ ] `Reproducao.tocar` passa a escolher entre o player de dentro e o de fora.
+- [x] Uma tela `views/player.gv`, por cima da janela. O app fica embaixo sem ser
+      desenhado (`visibility: hidden`), e volta com a rolagem onde estava.
+- [x] `Reproducao.tocar` passa a escolher entre o player de dentro e o de fora.
       O resto do `handlers/reproducao.luau` (histórico, assistido, torrent à
       espera dos metadados) serve aos dois.
-- [ ] A posição vem do estado do player, e não do `player.status()` a cada
-      segundo. O histórico segue gravado a cada 10 s, e também ao pausar, ao
-      avançar e ao fechar.
-- [ ] O controle remoto (`src/remoto.rs`) comanda o player que estiver ativo.
-      Hoje ele chama o `player.rs` direto; passa a avisar o script.
-- [ ] Sem a libmpv instalada, a opção aparece desligada e diz o que instalar.
+- [x] O histórico segue gravado a cada 10 s, e também ao pausar, ao avançar e ao
+      fechar.
+- [x] O controle remoto (`src/remoto.rs`) comanda o player que estiver ativo.
+- [x] Sem a libmpv instalada, a opção aparece desligada e diz o que instalar.
+- [x] Um avanço larga a leitura que espera uma peça: resolvido no glacier-ui, para
+      qualquer endereço HTTP.
+- [ ] Medir o tempo até o primeiro quadro num torrent novo, e conferir um filme e
+      um episódio por torrent na máquina.
+
+Uma decisão mudou: quem escolhe entre o de dentro e o de fora é o `src/player.rs`,
+e não o script. O `player.status()`, o histórico e o controle remoto não precisam
+saber qual dos dois toca, e um comando do celular não espera o script.
 
 **Pronto quando** um episódio por torrent, um filme por torrent e um arquivo da
 Biblioteca tocam, retomam, marcam como assistido e entram no histórico, igual ao

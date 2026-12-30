@@ -10,6 +10,8 @@
 .janela { width: fill; height: fill; }
 .preenche { width: fill; height: fill; }
 .vao { width: fill; }
+/* Está debaixo de algo que toma a janela: não é pintado, e guarda a rolagem. */
+.coberto { visibility: hidden; }
 
 /* Barra de título */
 .titulo_barra  { width: fill; height: 36; background: var(--barra); }
@@ -71,6 +73,13 @@
 .menu_rotulo--on { color: var(--menu_texto); }
 .menu_opcao:hover { background: var(--menu_item); }
 .menu_opcao:hover .menu_rotulo { color: var(--menu_texto); }
+
+.menu_opcao--fora { cursor: default; }
+.menu_opcao--fora .menu_rotulo, .menu_opcao--fora:hover .menu_rotulo {
+  color: var(--fraco);
+}
+.menu_opcao--fora:hover { background: #00000000; }
+.menu_falta { size: 11; color: var(--fraco); }
 
 /* Grade */
 .grade_rolagem { width: fill; height: fill; }
@@ -172,6 +181,11 @@
 .tocando_texto  { width: fill; spacing: 14; align_y: center; }
 .tocando_barra  { width: 220; }
 .tocando_botoes { spacing: 14; align_y: center; }
+
+/* O filme dentro do app */
+.player_tela       { width: fill; height: fill; background: #000000; }
+.player_fechar     { cursor: pointer; padding: 4; }
+.player_fechar_svg { color: #FFFFFF; }
 
 /* Ficha */
 .ficha          { width: fill; height: fill; background: #000000; }

@@ -1,0 +1,59 @@
+// O filme dentro do app. Quem o abre e o fecha é o `handlers/reproducao.luau`;
+// a posição vai para o histórico pelo mesmo caminho da do VLC.
+component {
+  viewmodel {
+    --!strict
+    local Reproducao = require("scripts/handlers/reproducao")
+    local Stores = require("scripts/stores")
+
+    return {
+      store = Stores.player,
+      commands = {
+        abriu = function(_vm)
+          Reproducao.ao_abrir()
+        end,
+        -- O fim, sem esperar o tique de um segundo.
+        acabou = function(_vm)
+          Reproducao.acompanhar()
+        end,
+        fechar = function(_vm)
+          Reproducao.parar()
+        end,
+      },
+    }
+  }
+
+  container(class = player_tela) {
+    videoplayer(
+      name = @nome,
+      src = @fonte,
+      title = @titulo,
+      autoplay = true,
+      start = @inicio,
+      volume = @volume,
+      network = @rede,
+      subtitle = @legenda,
+      subtitle_lang = @legenda_idioma,
+      audio_lang = @audio_idioma,
+      on_ready = abriu(),
+      on_ended = acabou(),
+    ) {
+      container(
+        slot = top,
+        class = player_fechar,
+        on_press = fechar(),
+        :tooltip = t("ui.fechar_o_video"),
+        tooltip_position = bottom,
+      ) {
+        svg(
+          source = "glacier:close",
+          width = 20,
+          height = 20,
+          class = player_fechar_svg,
+        )
+      }
+    }
+    // Na tela cheia, o Esc do `videoplayer` vem antes, e só sai dela.
+    shortcut(key = escape, on_press = fechar())
+  }
+}

@@ -1,4 +1,9 @@
-//! O player externo: um por vez, com a posição lida pelo stdout.
+//! O que está tocando: um por vez, dentro do app ou num player externo.
+//!
+//! Quem usa isto (a tela, o histórico, o controle remoto) não sabe qual dos
+//! dois é. De dentro, a tela é que abre o vídeo (`views/player.gv`), pelo nome
+//! da sessão, e o estado vem do `glacier_ui::video`. De fora, a posição é lida
+//! pelo stdout:
 //!
 //! - VLC (o padrão): a interface `oldrc` recebe `get_time` e `get_length` pelo
 //!   stdin. Não abre porta, e o VLC fecha junto com o app.
@@ -10,8 +15,13 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
+use glacier_ui::video;
+
 pub use crate::midia::Pedido;
 use crate::midia::validar;
+
+/// O `command` do player de dentro do app.
+const DENTRO: &str = "dentro";
 
 const SCRIPT_DO_MPV: &str = r#"
 local function avisar()
@@ -52,6 +62,10 @@ struct Sessao {
     /// novo.
     numero: u64,
     processo: Option<Arc<Mutex<Child>>>,
+    /// O nome do `videoplayer`, enquanto o que toca é o de dentro. É um por
+    /// sessão: o estado do vídeo anterior não se confunde com o do novo.
+    dentro: Option<String>,
+    volume: f64,
     chave: String,
     titulo: String,
     posicao: f64,
@@ -62,6 +76,31 @@ struct Sessao {
     erro: Option<String>,
 }
 
+impl Sessao {
+    fn ativa(&self) -> bool {
+        self.processo.is_some() || self.dentro.is_some()
+    }
+
+    /// Traz o estado do vídeo de dentro. No fim dele, a sessão acaba.
+    fn atualizar(&mut self) {
+        let Some(e) = self.dentro.as_deref().and_then(video::retrato) else {
+            return;
+        };
+        let numero = |campo: &str| e.estado[campo].as_f64().unwrap_or(0.0);
+        // Antes de abrir, tudo é zero, e apagaria o ponto de onde retomar.
+        if numero("duration") > 0.0 {
+            self.posicao = numero("position");
+            self.duracao = numero("duration");
+            self.volume = numero("volume");
+        }
+        let status = e.estado["status"].as_str().unwrap_or_default();
+        self.pausado = status == "paused";
+        if status == "ended" {
+            self.dentro = None;
+        }
+    }
+}
+
 static SESSAO: Mutex<Option<Sessao>> = Mutex::new(None);
 
 fn sessao() -> MutexGuard<'static, Option<Sessao>> {
@@ -70,6 +109,9 @@ fn sessao() -> MutexGuard<'static, Option<Sessao>> {
 
 pub fn tocar(pedido: Pedido) -> Result<String, String> {
     let fonte = validar(&pedido.fonte)?;
+    if pedido.programa == DENTRO {
+        return tocar_dentro(pedido, fonte);
+    }
     let programa = match pedido.programa.trim() {
         "" => "vlc",
         outro => outro,
@@ -188,11 +230,40 @@ pub fn tocar(pedido: Pedido) -> Result<String, String> {
     Ok("abrindo no player".into())
 }
 
+/// Só abre a sessão: devolve o endereço, e a tela o põe no `videoplayer`.
+fn tocar_dentro(pedido: Pedido, fonte: String) -> Result<String, String> {
+    video::available()?;
+    let mut s = sessao();
+    let numero = s.as_ref().map_or(1, |a| a.numero + 1);
+    if let Some(anterior) = s.as_ref().and_then(|a| a.processo.clone()) {
+        encerrar(&anterior);
+    }
+    *s = Some(Sessao {
+        numero,
+        dentro: Some(format!("filme-{numero}")),
+        chave: pedido.chave,
+        titulo: pedido.titulo,
+        posicao: pedido.inicio,
+        ..Default::default()
+    });
+    Ok(fonte)
+}
+
+/// O de dentro para quando a tela dele sai, e ela sai quando vê a sessão
+/// inativa.
 pub fn parar() {
-    let processo = sessao().as_ref().and_then(|s| s.processo.clone());
+    let processo = sessao().as_mut().and_then(|s| {
+        s.atualizar();
+        s.dentro = None;
+        s.processo.clone()
+    });
     if let Some(p) = processo {
         encerrar(&p);
     }
+}
+
+fn de_dentro() -> Option<String> {
+    sessao().as_ref().and_then(|s| s.dentro.clone())
 }
 
 fn comandar(comando: &str) -> Result<String, String> {
@@ -211,11 +282,19 @@ fn comandar(comando: &str) -> Result<String, String> {
 }
 
 pub fn alternar_pausa() -> Result<String, String> {
+    if let Some(nome) = de_dentro() {
+        video::toggle(&nome);
+        return Ok(String::new());
+    }
     comandar("pause")
 }
 
 /// Avança `segundos`; negativo volta.
 pub fn avancar(segundos: f64) -> Result<String, String> {
+    if let Some(nome) = de_dentro() {
+        video::skip(&nome, segundos);
+        return Ok(String::new());
+    }
     let (posicao, duracao) = sessao()
         .as_ref()
         .map_or((0.0, 0.0), |s| (s.posicao, s.duracao));
@@ -225,21 +304,31 @@ pub fn avancar(segundos: f64) -> Result<String, String> {
 
 /// `0` a `100`; no VLC, 256 é 100%.
 pub fn volume(porcento: f64) -> Result<String, String> {
+    if let Some(nome) = de_dentro() {
+        video::set_volume(&nome, porcento.clamp(0.0, 100.0) / 100.0);
+        return Ok(String::new());
+    }
     comandar(&format!(
         "volume {}",
         (porcento.clamp(0.0, 100.0) * 2.56) as u32
     ))
 }
 
-/// JSON: `{ active, paused, key, title, position, duration, error }`.
+/// JSON: `{ active, paused, key, title, position, duration, error }`, e o nome
+/// do vídeo (`video`) e o `volume` quando é o de dentro.
 pub fn status() -> String {
-    let s = sessao();
+    let mut s = sessao();
+    if let Some(s) = s.as_mut() {
+        s.atualizar();
+    }
     let vazia = Sessao::default();
     let s = s.as_ref().unwrap_or(&vazia);
     serde_json::json!({
-        "active": s.processo.is_some(),
+        "active": s.ativa(),
         "paused": s.pausado,
-        "controls": s.entrada.is_some(),
+        "controls": s.entrada.is_some() || s.dentro.is_some(),
+        "video": s.dentro.as_deref().unwrap_or(""),
+        "volume": s.volume,
         "session": s.numero, "key": s.chave, "title": s.titulo,
         "position": s.posicao,
         "duration": s.duracao,
@@ -408,6 +497,21 @@ fn gravar_script() -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// O endereço que não passa pelo `validar` não chega ao vídeo de dentro, e
+    /// o que toca segue como estava.
+    #[test]
+    fn o_de_dentro_so_recebe_endereco_validado() {
+        for fonte in ["file:///etc/passwd", "--input-ipc-server=/tmp/x", ""] {
+            let pedido = Pedido {
+                fonte: fonte.into(),
+                programa: DENTRO.into(),
+                ..Default::default()
+            };
+            assert!(tocar(pedido).is_err(), "{fonte}");
+        }
+        assert_eq!(de_dentro(), None);
+    }
 
     #[test]
     fn le_a_posicao() {

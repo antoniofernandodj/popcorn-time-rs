@@ -23,6 +23,20 @@ local function opcoes(pares: { { string } }): { Tela.Opcao }
     return json.array(saida)
 end
 
+-- O de dentro precisa da libmpv na máquina: sem ela, a linha diz o que falta.
+local function players(): { Tela.Opcao }
+    local saida = opcoes({ { "VLC", "vlc" }, { "mpv", "mpv" } })
+    if media.platform ~= "android" then
+        local serve, falta = video.available()
+        table.insert(saida, 1, {
+            label = i18n.tr("Dentro do app"),
+            value = "dentro",
+            falta = if serve then nil else tostring(falta),
+        })
+    end
+    return saida
+end
+
 local function traduzir(): ()
     local tr = i18n.tr
     Stores.opcoes.set({
@@ -54,7 +68,7 @@ local function traduzir(): ()
             { tr("Média"), "media" },
             { tr("Baixa"), "baixa" },
         }),
-        op_player = opcoes({ { "VLC", "vlc" }, { "mpv", "mpv" } }),
+        op_player = players(),
         op_colecao = opcoes({
             { tr("Filmes"), "filmes" },
             { tr("Séries"), "series" },
@@ -452,6 +466,7 @@ function M.redefinir_tudo(): ()
             "colecao",
             "filtros",
             "trafego",
+            "volume",
         }
     do
         storage.remove(nome)

@@ -100,6 +100,21 @@ Stores.reproducao = app_store("reproducao", {
     progresso = 0,
 })
 
+-- O filme dentro do app: o que o `views/player.gv` abre.
+Stores.player = app_store("player", {
+    -- O nome da sessão. Vazio, a tela dele não existe.
+    nome = "",
+    fonte = "",
+    titulo = "",
+    inicio = 0,
+    volume = 1,
+    -- O endereço é da internet, e não um arquivo ou o servidor do torrent.
+    rede = false,
+    legenda = "",
+    legenda_idioma = "",
+    audio_idioma = "",
+})
+
 Stores.seedbox = app_store("seedbox", {
     torrents = json.array({}) :: { Tela.TorrentDaTela },
     status = "",

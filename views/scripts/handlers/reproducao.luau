@@ -1,5 +1,7 @@
 --!strict
--- O player: abrir de onde parou, acompanhar a posição e gravar o histórico.
+-- O player: abrir de onde parou, acompanhar a posição e gravar o histórico. O
+-- de dentro do app e os de fora passam pelo mesmo `player`; só a abertura e o
+-- fechamento da tela são diferentes.
 
 local Ajustes = require("../models/ajustes")
 local Biblioteca = require("../models/biblioteca")
@@ -32,6 +34,11 @@ local atual: Historico.Entrada? = nil
 local midia: Midia? = nil
 local sessao = 0
 local gravado_em = 0
+-- Onde estava no tique anterior: um salto é gravado na hora.
+local vista = 0
+local pausado = false
+-- As faixas embutidas a ligar quando o vídeo de dentro abrir.
+local faixas: { audio: number?, subtitles: number? } = {}
 local arquivos: { any } = {}
 
 -- O histórico mudou: a grade "Em andamento" e a ficha podem estar mostrando.
@@ -107,6 +114,83 @@ local function baixar_legenda(id: string): string?
     return nil
 end
 
+-- O `videoplayer` só lê uma legenda do disco.
+local function legenda_no_disco(url: string): string?
+    if not string.match(url, "^https?://") then
+        return url
+    end
+    local nome = string.sub((string.gsub(url, "[^%w%.]", "_")), -100)
+    local caminho = `{Ajustes.ler().cache}/legendas/{nome}`
+    if read_file(caminho) then
+        return caminho
+    end
+    local baixada = download_file(
+        url,
+        caminho,
+        { max_redirects = 3, max_bytes = 5000000, timeout = 20000 }
+    )
+    if baixada.ok then
+        return caminho
+    end
+    toast({
+        message = i18n.tr("Não baixei a legenda; o vídeo abre sem ela."),
+        kind = "warning",
+    })
+    return nil
+end
+
+--- Põe na tela o vídeo que o `player.play` aceitou, ou a tira.
+local function mostrar(
+    nome: string,
+    fonte: string,
+    titulo: string,
+    inicio: number,
+    legenda: string?
+): ()
+    if nome == "" then
+        if Stores.player.nome ~= "" then
+            Stores.player.reset()
+            fullscreen_window(false)
+        end
+        return
+    end
+    local a = Ajustes.ler()
+    Stores.player.set({
+        nome = nome,
+        fonte = fonte,
+        titulo = titulo,
+        inicio = inicio,
+        volume = tonumber(storage.get("volume")) or 1,
+        rede = string.match(fonte, "^https?://") ~= nil
+            and not string.match(fonte, "^http://127%.0%.0%.1[:/]"),
+        legenda = legenda or "",
+        legenda_idioma = a.legenda_idioma,
+        audio_idioma = a.audio_idioma,
+    })
+    if a.tela_cheia then
+        fullscreen_window(true, `player-{nome}`)
+    end
+end
+
+--- O vídeo de dentro abriu: liga as faixas escolhidas na ficha, que contam só
+--- as que vêm no arquivo.
+function M.ao_abrir(): ()
+    local nome = Stores.player.nome
+    local todas = video.tracks(nome)
+    for tipo, posicao in faixas :: { [string]: number } do
+        local n = 0
+        for _, faixa in if tipo == "audio" then todas.audio else todas.subtitles do
+            if not faixa.external then
+                if n == posicao then
+                    video.select(nome, tipo :: any, faixa.id)
+                    break
+                end
+                n += 1
+            end
+        end
+    end
+end
+
 --- Abre a mídia no player. Suspende se a legenda precisa ser baixada.
 local function abrir(nova: Midia, fonte: string): boolean
     local a = Ajustes.ler()
@@ -120,6 +204,11 @@ local function abrir(nova: Midia, fonte: string): boolean
         legenda = baixar_legenda(resto :: string)
     end
 
+    local comando = nova.player or a.player
+    if comando == "dentro" and legenda then
+        legenda = legenda_no_disco(legenda)
+    end
+
     local anterior = Historico.achar(historico, nova.key)
     local inicio = Historico.inicio(anterior)
     local res = player.play(fonte, {
@@ -129,7 +218,7 @@ local function abrir(nova: Midia, fonte: string): boolean
         subtitle_track = faixa,
         audio_track = tonumber(nova.audio or ""),
         start = inicio,
-        command = nova.player or a.player,
+        command = comando,
         fullscreen = a.tela_cheia,
         passthrough = a.passthrough,
     })
@@ -147,8 +236,12 @@ local function abrir(nova: Midia, fonte: string): boolean
         position = inicio,
         duration = if anterior then anterior.duration else 0,
     }
-    sessao = json.decode(player.status()).session
+    local s = json.decode(player.status())
+    sessao = s.session
     gravado_em = os.time()
+    vista, pausado = inicio, false
+    faixas = { audio = tonumber(nova.audio or ""), subtitles = faixa }
+    mostrar(s.video or "", tostring(res.message), nova.title, inicio, legenda)
     Stores.reproducao.set({
         tocando = true,
         titulo = nova.title,
@@ -250,6 +343,7 @@ local function terminar(entrada: Historico.Entrada, erro: string): ()
     local m = midia
     atual, midia = nil, nil
     Stores.reproducao.set("tocando", false)
+    mostrar("", "", "", 0)
     if erro ~= "" then
         falhar(erro)
     elseif entrada.duration > 0 then
@@ -296,9 +390,16 @@ function M.acompanhar(): ()
             progresso = Historico.porcento(entrada),
         })
     end
+    -- Pausar ou pular é quando se costuma parar: não espera os dez segundos.
+    local mudou = s.paused and not pausado or math.abs(s.position - vista) > 5
+    vista, pausado = s.position, s.paused
     if not s.active then
+        -- O próximo filme abre no volume deste.
+        if (s.volume or 0) > 0 then
+            storage.set("volume", s.volume)
+        end
         terminar(entrada, s.error)
-    elseif entrada.duration > 0 and os.time() - gravado_em >= 10 then
+    elseif entrada.duration > 0 and (mudou or os.time() - gravado_em >= 10) then
         registrar(entrada)
     end
 end
@@ -306,6 +407,10 @@ end
 function M.parar(): ()
     desistir()
     player.stop()
+    -- A tela do vídeo de dentro sai já, e não no próximo tique.
+    if Stores.player.nome ~= "" then
+        M.acompanhar()
+    end
 end
 
 function M.pausar(): ()

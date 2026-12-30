@@ -13,7 +13,16 @@ component(scope = parent) {
     scrollable(class = menu_rolagem) {
       column(class = menu_lista) {
         each @opcoes as o {
+          column(
+            class = [menu_opcao, menu_opcao--fora],
+            tooltip = @o.falta,
+            if = @o.falta,
+          ) {
+            text(@o.label, class = menu_rotulo)
+            text(t("ui.falta_a_libmpv"), class = menu_falta)
+          }
           container(
+            else,
             class = menu_opcao, :class.menu_opcao--on = @o.value == @valor,
             on_press = escolher(@o.value),
           ) {

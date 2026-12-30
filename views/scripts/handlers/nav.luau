@@ -4,6 +4,7 @@
 local Ajustes = require("../models/ajustes")
 local CatalogoUI = require("catalogo")
 local FichaUI = require("ficha")
+local Reproducao = require("reproducao")
 local Stores = require("../stores")
 local Tela = require("../models/tela")
 
@@ -70,7 +71,9 @@ end
 
 --- Fecha o que estiver por cima, um de cada vez. `false` se não havia nada.
 function M.voltar(): boolean
-    if
+    if Stores.player.nome ~= "" then
+        Reproducao.parar()
+    elseif
         Stores.navegacao.painel == "atalhos"
         or Stores.navegacao.painel == "sobre"
     then

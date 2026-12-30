@@ -7,10 +7,21 @@ component {
     --!strict
     local Escolhas = require("../scripts/handlers/escolhas")
     local FichaUI = require("../scripts/handlers/ficha")
+    local Stores = require("../scripts/stores")
 
     return {
       -- O menu dos players.
       state = { aberto = false },
+      computed = {
+        rotulo = function(vm: ComponentsAssistirVm): string
+          for _, opcao in Stores.opcoes.op_player do
+            if opcao.value == vm.props.player then
+              return opcao.label
+            end
+          end
+          return vm.props.player
+        end,
+      },
       commands = {
         assistir = function(_vm)
           FichaUI.assistir()
@@ -43,9 +54,11 @@ component {
       align = end,
       panel_width = 130,
     ) {
-      row(class = assistir_menu, slot = anchor, tooltip = @player) {
+      row(class = assistir_menu, slot = anchor, tooltip = @rotulo) {
         svg(
-          source = "views/assets/icones/cone.svg",
+          :source = @player == "dentro"
+          ? "glacier:play"
+          : "views/assets/icones/cone.svg",
           width = 17,
           height = 17,
           class = botao_svg,

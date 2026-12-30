@@ -326,6 +326,97 @@ declare audio: {
     available: () -> boolean,
 }
 
+-- O que o `::state` de um `video` recebe. Uma transmissão ao vivo tem `duration = 0`.
+export type VideoState = {
+    status: "idle" | "loading" | "playing" | "paused" | "buffering" | "ended" | "error",
+    -- Segundos. `buffered` é até onde já baixou.
+    position: number,
+    duration: number,
+    buffered: number,
+    seekable: boolean,
+    -- 1 é o normal; vai até 2.
+    volume: number,
+    muted: boolean,
+    speed: number,
+    -- Segundos; positivo atrasa a legenda.
+    subtitle_delay: number,
+    error: string,
+    -- O último pedido que não deu certo (uma legenda ilegível), com o filme seguindo.
+    notice: string,
+}
+export type VideoTrack = {
+    id: number,
+    title: string,
+    lang: string,
+    codec: string,
+    selected: boolean,
+    default: boolean,
+    forced: boolean,
+    -- Um arquivo posto por `add_subtitle` ou `subtitle =`.
+    external: boolean,
+    -- A capa de um arquivo de áudio, que o formato guarda como vídeo.
+    cover: boolean,
+    width: number,
+    height: number,
+    fps: number,
+    -- O arquivo de uma legenda que veio de fora, e a codificação em que ele foi lido ("" no
+    -- que já veio dentro do vídeo).
+    file: string,
+    encoding: string,
+}
+export type VideoChapter = { start: number, title: string }
+-- O que o `::tracks` de um `video` recebe.
+export type VideoTracks = {
+    audio: { VideoTrack },
+    subtitles: { VideoTrack },
+    video: { VideoTrack },
+    chapters: { VideoChapter },
+}
+
+-- `video(name = "…")`: controla o player pelo nome. Precisa da feature `video` do glacier-ui.
+declare video: {
+    play: (name: string) -> (),
+    pause: (name: string) -> (),
+    toggle: (name: string) -> (),
+    stop: (name: string) -> (),
+    -- Segundos; com `relative`, a partir de onde está.
+    seek: (name: string, segundos: number, opts: { relative: boolean? }?) -> (),
+    set: (
+        name: string,
+        campos: {
+            volume: number?,
+            muted: boolean?,
+            speed: number?,
+            loop: boolean?,
+            -- Segundos; positivo atrasa a legenda.
+            subtitle_delay: number?,
+            -- `windows-1251`, `Shift_JIS`… `auto` volta a descobrir.
+            subtitle_encoding: string?,
+        }
+    ) -> (),
+    -- Soma ao volume (`0.05`) e anda degraus de velocidade (`1`, `-1`).
+    volume_by: (name: string, quanto: number) -> (),
+    speed_by: (name: string, degraus: number) -> (),
+    -- Soma ao atraso da legenda, em segundos.
+    subtitle_delay_by: (name: string, segundos: number) -> (),
+    next_audio: (name: string) -> (),
+    toggle_subtitles: (name: string) -> (),
+    -- `id` de uma faixa; `nil` desliga.
+    select: (name: string, tipo: "audio" | "subtitles" | "video", id: number?) -> (),
+    -- SRT, ASS, VTT, SUB, SMI, PGS ou VobSub, solto ou num `.zip`/`.gz`. `select = false` só
+    -- acrescenta à lista; `encoding` dispensa a descoberta.
+    add_subtitle: (
+        name: string,
+        arquivo: string,
+        opts: { title: string?, lang: string?, select: boolean?, encoding: string? }?
+    ) -> (),
+    -- Um player que ainda não abriu devolve o estado `idle`: serve de valor inicial no `state`.
+    state: (name: string) -> VideoState,
+    tracks: (name: string) -> VideoTracks,
+    -- `false` e o que falta: a feature, ou a libmpv na máquina.
+    available: () -> (boolean, string?),
+}
+
 -- `contents` é gravado como BYTES (0.168+): a string Luau pode ser binária.
 declare function write_file(path: string, contents: string): (boolean, string?)
 -- Lê o arquivo inteiro, em bytes crus, sem suspender (0.168+). Devolve o
@@ -403,7 +494,8 @@ declare function pick_font(opts: any): string?
 declare function progress(opts: any): ()
 declare function progress_set(value: (number | string)?, label: string?): ()
 declare function progress_close(): ()
-declare function open_dialog(name: string, data: { [string]: any }?): string?
+-- O `value` do `choice` clicado (nil: desistiu) e os campos do diálogo como ficaram.
+declare function open_dialog(name: string, data: { [string]: any }?): (string?, { [string]: any })
 
 declare function navigate(tela: string): ()
 declare function navigate_back(): ()
@@ -420,6 +512,10 @@ declare function close_window(): ()
 declare function minimize_window(): ()
 declare function restore_window(): ()
 declare function toggle_minimize_window(): ()
+-- `true` entra em tela cheia, `false` sai, sem argumento alterna. A tela lê
+-- `@glacier_window_fullscreen`.
+-- Com `id`, só o nó com aquele `id` ocupa a tela.
+declare function fullscreen_window(on: boolean?, id: string?): ()
 
 declare function append_textarea(binding: string, text: string): ()
 
@@ -529,11 +625,11 @@ export type PlayOptions = {
 declare player: {
     play: (source: string, opts: PlayOptions?) -> CommandResult,
     stop: () -> (),
-    -- Só com o VLC (`controls` em `status`).
+    -- Com o de dentro do app e com o VLC (`controls` em `status`).
     toggle_pause: () -> CommandResult,
     seek: (seconds: number) -> CommandResult,
     -- JSON: { active, paused, controls, session, key, title, position,
-    -- duration, error }
+    -- duration, error, video, volume }; `video` é o nome do de dentro.
     status: () -> string,
 }
 
@@ -621,9 +717,10 @@ export type ViewModelDecl = {
     state: { [string]: any }?,
     -- Props que, mudando, devolvem o estado ao padrão e rodam o `init`.
     reset_on: { string }?,
-    init: ((vm: ViewModel) -> ())?,
-    computed: { [string]: (vm: ViewModel) -> any }?,
-    validate: { [string]: (vm: ViewModel) -> string? }?,
+    -- `any`: cada função anota o `vm` com o tipo gerado do seu ViewModel.
+    init: ((vm: any) -> ())?,
+    computed: { [string]: (vm: any) -> any }?,
+    validate: { [string]: (vm: any) -> string? }?,
     -- Uma função, ou `{ run, can, validate }`.
     commands: { [string]: any }?,
     -- Leituras assíncronas: `@nome.status` ("loading" | "error" | "ready"),
@@ -665,7 +762,11 @@ declare function unload_component(alias: string): ()
 -- ── Testes (`glacier test`): só existem em arquivos *.test.luau ──────────────
 -- Um teste é uma função global `test_*`; o `---` acima dela é a documentação.
 export type TestComponent = {
-    call: (self: TestComponent, action: string, value: string?) -> (),
+    -- Uma função global da tela. Um texto só é o valor de um evento; com vários
+    -- argumentos, cada um chega com o seu tipo.
+    call: (self: TestComponent, action: string, ...any) -> (),
+    -- O que o clique no nó achado faz (`on_click` ou `on_press`).
+    click: (self: TestComponent, query: TestQuery) -> (),
     get: (self: TestComponent, key: string) -> string?,
     -- Como `ctx.chave = valor` num script: texto, número e booleano viram
     -- texto; uma tabela vira JSON (use `json.array({})` para a lista vazia);
@@ -694,12 +795,23 @@ export type TestComponent = {
     -- Chaves que o markup LÊ e o ctx não tem (ordenadas). Ver
     -- `glacier docs testes`.
     missing: (self: TestComponent) -> { string },
+    -- Um `app_store` da tela.
+    store: (self: TestComponent, name: string) -> TestStore,
+    -- Roda um trecho na VM da tela (os mesmos stores e módulos dela) e devolve o
+    -- `return`, com o tipo.
+    eval: (self: TestComponent, code: string) -> any,
+    -- Responde o diálogo em que um handler suspendeu (`confirm`, `prompt`…).
+    -- `fields`: o que o usuário preencheu num `dialog` com formulário.
+    answer: (self: TestComponent, value: any, fields: { [string]: any }?) -> (),
     -- A árvore avaliada (ver `glacier docs testes`).
     render: (self: TestComponent) -> RenderNode,
     texts: (self: TestComponent) -> { string },
     buttons: (self: TestComponent) -> { string },
-    find: (self: TestComponent, query: RenderQuery) -> RenderNode?,
-    find_all: (self: TestComponent, query: RenderQuery) -> { RenderNode },
+    -- Uma consulta é uma tabela ou, no caso comum, só a classe (`"aba"`) ou o id (`"#raiz"`).
+    has: (self: TestComponent, query: TestQuery) -> boolean,
+    count: (self: TestComponent, query: TestQuery) -> number,
+    find: (self: TestComponent, query: TestQuery) -> RenderNode?,
+    find_all: (self: TestComponent, query: TestQuery) -> { RenderNode },
     set_viewport: (self: TestComponent, width: number, height: number) -> (),
     style: (
         self: TestComponent,
@@ -713,7 +825,14 @@ export type TestComponent = {
         index: number?
     ) -> TestViewModel,
 }
+export type TestStore = {
+    get: (self: TestStore, field: string) -> any,
+    -- `:set("campo", valor)` ou `:set({ a = 1, b = 2 })`, como no app.
+    set: (self: TestStore, field_or_values: string | { [string]: any }, value: any?) -> (),
+    reset: (self: TestStore, field: string?) -> (),
+}
 export type TestViewModel = {
+    store: (self: TestViewModel, name: string) -> TestStore,
     get: (self: TestViewModel, name: string) -> any,
     set: (self: TestViewModel, name: string, value: any) -> (),
     -- Só no `viewmodel_test`: numa tela a prop vem de quem usa o componente.
@@ -726,7 +845,7 @@ export type TestViewModel = {
     resolve: (self: TestViewModel, query: string, data: any) -> (),
     reject: (self: TestViewModel, query: string, message: string) -> (),
     reload: (self: TestViewModel, query: string) -> (),
-    answer: (self: TestViewModel, value: any) -> (),
+    answer: (self: TestViewModel, value: any, fields: { [string]: any }?) -> (),
     toasts: (self: TestViewModel) -> { { kind: string, message: string } },
 }
 export type RenderNode = {
@@ -749,6 +868,20 @@ export type RenderQuery = {
     role: string?,
     name: string?,
 }
+export type TestQuery = RenderQuery | string
+export type NewOptions = {
+    -- O tamanho da janela: `{ 390, 844 }`.
+    viewport: { number }?,
+    -- Chaves que a tela já encontra, como o `data` do `open_window`.
+    data: { [string]: any }?,
+    -- Campos de `app_store`, gravados antes do `init`: `{ sessao = { usuario = "ana" } }`.
+    stores: { [string]: { [string]: any } }?,
+    -- `false`: o teste chama o `init` do script quando quiser.
+    init: boolean?,
+}
+-- A tela como o app a abre: carrega (`views/app.gv`, se o caminho faltar) e roda o
+-- `init` do script dela, se houver um. `component` só carrega.
+declare function new(path: (string | NewOptions)?, options: NewOptions?): TestComponent
 declare function assert_eq(got: any, expected: any): ()
 declare function assert_ne(got: any, unexpected: any): ()
 declare function assert_nil(value: any): ()

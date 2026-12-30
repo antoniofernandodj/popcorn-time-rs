@@ -11,7 +11,7 @@ estilo em `.gss` e comportamento em Luau.
 - **Catálogo**: Filmes, Séries e Anime, com gêneros, ordem e busca. A fonte são
   as mesmas API Servers do Popcorn Time: o app sorteia uma a cada pedido e, se
   ela falhar, tenta a próxima. A lista se troca em Configurações.
-- **Assistir**: no VLC (ou no mpv), com legenda, faixa de áudio e retomada.
+- **Assistir**: no VLC, no mpv ou dentro do próprio app, com legenda, faixa de áudio e retomada.
 - **Favoritos e Assistidos**: guardados neste computador.
 - **Seedbox**: torrents (`librqbit`) e downloads HTTP, com pausa e retomada; dá
   para assistir enquanto baixa.
@@ -24,7 +24,7 @@ estilo em `.gss` e comportamento em Luau.
   controle remoto por JSON-RPC.
 
 Requisito: `vlc` no `PATH`. O player se troca em Configurações ou na própria
-ficha.
+ficha. O de dentro do app precisa da libmpv (`sudo apt install libmpv2`).
 
 ```
 cargo run
@@ -44,7 +44,7 @@ src/
 ├── pastas.rs                   onde o app grava, no desktop e no Android
 ├── services.rs                 a ponte Rust→Luau, um global por domínio
 ├── midia.rs                    o pedido ao player, comum às plataformas
-├── player.rs                   VLC ou mpv: posição, pausa, faixas
+├── player.rs                   o que está tocando: dentro do app, VLC ou mpv
 ├── player_android.rs           o mesmo no Android, com o app do VLC
 ├── torrents.rs                 o motor BitTorrent
 ├── stream.rs                   HTTP em 127.0.0.1: torrent → player
@@ -55,6 +55,7 @@ src/
 views/
 ├── app.gv                      o aplicativo: fontes, temas, o diálogo remover
 ├── janela.gv                   titlebar, abas, atalhos, barra do player
+├── player.gv                   o vídeo dentro do app, por cima de tudo
 ├── catalogo.gv ficha.gv        a grade e a ficha (filme e série)
 ├── biblioteca.gv seedbox.gv colecao.gv ajustes.gv atalhos.gv sobre.gv
 ├── components/                 icone, capa, filtro, escolha, caixa, faixa…

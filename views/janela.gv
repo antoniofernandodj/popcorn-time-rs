@@ -22,6 +22,9 @@ component {
         ficha_aberta = function(_vm): boolean
           return Stores.ficha.aberta
         end,
+        com_filme = function(_vm): boolean
+          return Stores.player.nome ~= ""
+        end,
       },
       commands = {
         ir_aba = function(_vm, aba: string)
@@ -64,6 +67,7 @@ component {
     link(rel = import, href = ajustes.gv, as = Ajustes)
     link(rel = import, href = atalhos.gv, as = Atalhos)
     link(rel = import, href = sobre.gv, as = Sobre)
+    link(rel = import, href = player.gv, as = Player)
     link(rel = import, href = "components/icone.gv", as = Icone)
     link(rel = import, href = "components/abas.gv", as = Abas)
     link(rel = import, href = "components/filtro.gv", as = Filtro)
@@ -82,19 +86,6 @@ component {
   }
 
   stack(class = janela) {
-    shortcut(key = ctrl+f, on_press = abrir_busca())
-    shortcut(key = escape, on_press = voltar())
-    shortcut(key = ctrl+1, on_press = ir_aba("filmes"))
-    shortcut(key = ctrl+2, on_press = ir_aba("series"))
-    shortcut(key = ctrl+3, on_press = ir_aba("anime"))
-    shortcut(key = ctrl+4, on_press = ir_aba("favoritos"))
-    shortcut(key = ctrl+5, on_press = ir_aba("assistidos"))
-    shortcut(key = ctrl+6, on_press = ir_aba("biblioteca"))
-    shortcut(key = ctrl+d, on_press = abrir_painel("seedbox"))
-    shortcut(key = ctrl+t, on_press = abrir_painel("colecao"))
-    shortcut(key = "ctrl+,", on_press = abrir_painel("ajustes"))
-    shortcut(key = ctrl+p, on_press = pausar())
-
     safearea(
       class = janela, top = true, right = true, bottom = true, left = true,
     ) {
@@ -138,120 +129,152 @@ component {
           }
         }
 
-        if @painel == "" || @painel == "seedbox" || @painel == "colecao" {
-          if @media.is("desktop") {
-            row(class = nav) {
-              Abas(abas = @abas)
-              Filtros(idioma = @__locale)
-              space
-              row(class = nav_icones) {
-                Busca
-                Paineis
+        stack(class = preenche) {
+          column(class = janela, :class.coberto = @com_filme) {
+            shortcut(key = ctrl+f, on_press = abrir_busca())
+            shortcut(key = escape, on_press = voltar())
+            shortcut(key = ctrl+1, on_press = ir_aba("filmes"))
+            shortcut(key = ctrl+2, on_press = ir_aba("series"))
+            shortcut(key = ctrl+3, on_press = ir_aba("anime"))
+            shortcut(key = ctrl+4, on_press = ir_aba("favoritos"))
+            shortcut(key = ctrl+5, on_press = ir_aba("assistidos"))
+            shortcut(key = ctrl+6, on_press = ir_aba("biblioteca"))
+            shortcut(key = ctrl+d, on_press = abrir_painel("seedbox"))
+            shortcut(key = ctrl+t, on_press = abrir_painel("colecao"))
+            shortcut(key = "ctrl+,", on_press = abrir_painel("ajustes"))
+            shortcut(key = ctrl+p, on_press = pausar())
+
+            // Sempre presente: se ela sumisse com a barra, o que vem depois
+            // mudaria de lugar na árvore e perderia a rolagem.
+            column(class = vao) {
+              if @painel == "" || @painel == "seedbox" || @painel == "colecao" {
+                if @media.is("desktop") {
+                  row(class = nav) {
+                    Abas(abas = @abas)
+                    Filtros(idioma = @__locale)
+                    space
+                    row(class = nav_icones) {
+                      Busca
+                      Paineis
+                    }
+                  }
+                } else if !@ficha_aberta || @painel != "" {
+                  // A ficha toma a tela toda: nela, a barra só tiraria altura.
+                  column(class = nav) {
+                    row(class = nav_linha) {
+                      // No celular as abas viram um menu, como os filtros.
+                      row(class = nav_aba, if = @media.is("celular")) {
+                        Filtro(
+                          rotulo = "",
+                          campo = aba,
+                          opcoes = @abas,
+                          valor = @aba,
+                        )
+                      }
+                      Abas(abas = @abas, else)
+                      space
+                      row(class = nav_icones) {
+                        Busca(if = !@busca_aberta)
+                        Paineis(if = !@media.is("celular"))
+                      }
+                    }
+                    if @busca_aberta {
+                      Busca
+                    }
+                    Filtros(idioma = @__locale)
+                  }
+                }
               }
             }
-          } else if !@ficha_aberta || @painel != "" {
-            // A ficha toma a tela toda: nela, a barra só tiraria altura.
-            column(class = nav) {
-              row(class = nav_linha) {
-                // No celular as abas viram um menu, como os filtros.
-                row(class = nav_aba, if = @media.is("celular")) {
-                  Filtro(
-                    rotulo = "",
-                    campo = aba,
-                    opcoes = @abas,
-                    valor = @aba,
+
+            stack(class = preenche) {
+              // Coberto, o catálogo segue vivo: ao voltar, a rolagem está onde
+              // estava.
+              column(
+                class = preenche,
+                :class.coberto = @painel != "" || @ficha_aberta,
+              ) {
+                if @aba == "biblioteca" {
+                  Biblioteca
+                } else {
+                  Catalogo
+                }
+              }
+
+              column(class = preenche, if = @painel != "") {
+                if @painel == "seedbox" {
+                  Seedbox
+                } else if @painel == "colecao" {
+                  Colecao
+                } else if @painel == "ajustes" {
+                  Ajustes
+                } else if @painel == "atalhos" {
+                  Atalhos
+                } else if @painel == "sobre" {
+                  Sobre
+                }
+              }
+
+              Ficha(if = @ficha_aberta && @painel == "")
+            }
+
+            row(class = tocando, if = @tocando) {
+              row(class = tocando_texto) {
+                text(@titulo, class = tocando_titulo)
+                text(@tempo, class = tocando_tempo)
+              }
+              progressbar(
+                ::value = @progresso,
+                max = 100,
+                height = 4,
+                class = tocando_barra,
+              )
+              row(class = tocando_botoes) {
+                if @controles {
+                  Icone(
+                    nome = voltar_10,
+                    lado = 16,
+                    :dica = t("ui.voltar_10_segundos"),
+                    acao = avancar(-10),
+                  )
+                  Icone(
+                    nome = tocar,
+                    lado = 16,
+                    :dica = t("ui.continuar"),
+                    if = @pausado,
+                    acao = pausar(),
+                  )
+                  Icone(
+                    nome = pausar,
+                    lado = 16,
+                    :dica = t("ui.pausar"),
+                    else,
+                    acao = pausar(),
+                  )
+                  Icone(
+                    nome = avancar_10,
+                    lado = 16,
+                    :dica = t("ui.avancar_10_segundos"),
+                    acao = avancar(10),
                   )
                 }
-                Abas(abas = @abas, else)
-                space
-                row(class = nav_icones) {
-                  Busca(if = !@busca_aberta)
-                  Paineis(if = !@media.is("celular"))
-                }
+                Icone(
+                  nome = parar,
+                  lado = 16,
+                  :dica = t("ui.parar"),
+                  acao = parar(),
+                )
               }
-              if @busca_aberta {
-                Busca
-              }
-              Filtros(idioma = @__locale)
             }
-          }
-        }
 
-        stack(class = preenche) {
-          column(class = preenche) {
-            if @painel == "seedbox" {
-              Seedbox
-            } else if @painel == "colecao" {
-              Colecao
-            } else if @painel == "ajustes" {
-              Ajustes
-            } else if @painel == "atalhos" {
-              Atalhos
-            } else if @painel == "sobre" {
-              Sobre
-            } else if @aba == "biblioteca" {
-              Biblioteca
-            } else {
-              Catalogo
-            }
-          }
-
-          Ficha(if = @ficha_aberta && @painel == "")
-        }
-
-        row(class = tocando, if = @tocando) {
-          row(class = tocando_texto) {
-            text(@titulo, class = tocando_titulo)
-            text(@tempo, class = tocando_tempo)
-          }
-          progressbar(
-            ::value = @progresso,
-            max = 100,
-            height = 4,
-            class = tocando_barra,
-          )
-          row(class = tocando_botoes) {
-            if @controles {
-              Icone(
-                nome = voltar_10,
-                lado = 16,
-                :dica = t("ui.voltar_10_segundos"),
-                acao = avancar(-10),
-              )
-              Icone(
-                nome = tocar,
-                lado = 16,
-                :dica = t("ui.continuar"),
-                if = @pausado,
-                acao = pausar(),
-              )
-              Icone(
-                nome = pausar,
-                lado = 16,
-                :dica = t("ui.pausar"),
-                else,
-                acao = pausar(),
-              )
-              Icone(
-                nome = avancar_10,
-                lado = 16,
-                :dica = t("ui.avancar_10_segundos"),
-                acao = avancar(10),
-              )
-            }
-            Icone(
-              nome = parar,
-              lado = 16,
-              :dica = t("ui.parar"),
-              acao = parar(),
+            Paineis(
+              if = @media.is("celular") && (!@ficha_aberta || @painel != "")
+              && @painel != "ajustes",
             )
           }
-        }
 
-        Paineis(
-          if = @media.is("celular") && (!@ficha_aberta || @painel != "")
-          && @painel != "ajustes",
-        )
+          Player(if = @com_filme)
+        }
       }
     }
 

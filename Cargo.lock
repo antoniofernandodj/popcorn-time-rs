@@ -2052,8 +2052,7 @@ dependencies = [
 [[package]]
 name = "glacier-build"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8e5ef925a7e8aca8699c267435b23fb3834183f4039dcf3c6cfaa4f39893f83"
+source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#7e24e25edc1c19b71eb26f556689025b3aeb4658"
 dependencies = [
  "glacier-deps",
  "glacier-markup",
@@ -2062,14 +2061,12 @@ dependencies = [
 [[package]]
 name = "glacier-deps"
 version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ccc4967ac4db99b9c37c7d5745c8c80b59b3836a16d2eb994c140f76d439eff5"
+source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#7e24e25edc1c19b71eb26f556689025b3aeb4658"
 
 [[package]]
 name = "glacier-markup"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f685046c1f53483dc99c5abd0735652c11d7d421c75c45a11c2ae0f490a998a7"
+version = "0.1.1"
+source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#7e24e25edc1c19b71eb26f556689025b3aeb4658"
 dependencies = [
  "regex",
  "roxmltree 0.21.1",
@@ -2077,10 +2074,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "glacier-media"
+version = "0.1.0"
+source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#7e24e25edc1c19b71eb26f556689025b3aeb4658"
+dependencies = [
+ "chardetng",
+ "encoding_rs",
+ "flate2",
+ "libloading 0.8.9",
+ "zip",
+]
+
+[[package]]
 name = "glacier-ui"
-version = "0.199.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85efe324f8d26899947a5728cd3fcdab8e71c74ed0987f2c20d5559a1ba62547"
+version = "0.200.0"
+source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#7e24e25edc1c19b71eb26f556689025b3aeb4658"
 dependencies = [
  "android_logger",
  "base64 0.22.1",
@@ -2090,6 +2098,7 @@ dependencies = [
  "flate2",
  "futures",
  "glacier-markup",
+ "glacier-media",
  "gtk",
  "http-body-util",
  "hyper",
@@ -2124,6 +2133,7 @@ dependencies = [
  "web-sys",
  "windows-sys 0.59.0",
  "winit",
+ "zbus",
  "zip",
 ]
 

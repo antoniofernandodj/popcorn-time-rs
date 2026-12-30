@@ -4,7 +4,8 @@
 -- quem publica, pelo `glacier check` em quem mostra.
 
 --- Uma linha de um menu suspenso.
-export type Opcao = { label: string, value: string }
+--- `falta` é o que instalar para ela servir: com ele, a linha não se escolhe.
+export type Opcao = { label: string, value: string, falta: string? }
 
 --- A de uma faixa da ficha: `curto` é o que cabe no botão.
 export type OpcaoDeFaixa = { label: string, value: string, curto: string }
