@@ -1,0 +1,125 @@
+# O player dentro do app
+
+Status: plano. Data: 30/12/2026.
+
+Hoje o app abre o VLC ou o mpv numa janela à parte. O objetivo é tocar dentro
+da janela do app, com o que o cliente antigo do Popcorn Time tinha e o que falta
+nele.
+
+O player é do glacier-ui, para servir a outros apps: o plano dele, com o motor,
+os formatos, os controles e as medidas, está em `docs/PLANO_PLAYER_VIDEO.md` de
+lá. Aqui fica só o que é do Popcorn.
+
+## O que é de cada um
+
+| glacier-ui (`videoplayer`)              | este app                                 |
+|-----------------------------------------|------------------------------------------|
+| tocar, avançar, volume, velocidade      | o endereço do vídeo: torrent ou arquivo  |
+| faixas de áudio e legenda, estilo       | buscar no OpenSubtitles                  |
+| tela cheia, atalhos, avisos             | histórico, assistido, retomar            |
+| o estado: posição, duração, erro        | próximo episódio                         |
+| espera por dados                        | peers, velocidade e quanto já baixou     |
+
+## De onde vem o vídeo
+
+O servidor em `127.0.0.1` do `src/stream.rs` continua: ele já entrega um torrent
+pela metade, com `Range`, e prioriza as peças pedidas. O player abre a mesma URL
+que o VLC abre hoje.
+
+O glacier-ui também vai aceitar uma leitura direta, sem HTTP (a `Fonte`). A
+troca só vale a pena se o HTTP der problema: o VLC externo e o Android
+continuam precisando do servidor.
+
+Dois pontos a conferir:
+
+- o player abre o arquivo, lê o índice no fim e volta ao começo. São peças
+  distantes: o tempo até o primeiro quadro tem de ser medido num torrent novo;
+- uma leitura à espera de peças pode demorar mais que o prazo de rede do
+  player. O prazo precisa ser largo, e um avanço tem de cancelar a espera.
+
+Tocar direto de um site, fora do `127.0.0.1`, pede `network = true` no
+`videoplayer`.
+
+## Fase A: o player novo ao lado dos outros
+
+Depende das fases F0 a F4 do glacier-ui.
+
+- [ ] A opção "Dentro do app" em Configurações e no menu do "Assistir Agora", ao
+      lado de VLC e mpv. O padrão continua o VLC.
+- [ ] Uma tela `views/player.gv`, por cima da janela, sem a grade embaixo: ela
+      seria redesenhada a cada quadro do vídeo.
+- [ ] `Reproducao.tocar` passa a escolher entre o player de dentro e o de fora.
+      O resto do `handlers/reproducao.luau` (histórico, assistido, torrent à
+      espera dos metadados) serve aos dois.
+- [ ] A posição vem do estado do player, e não do `player.status()` a cada
+      segundo. O histórico segue gravado a cada 10 s, e também ao pausar, ao
+      avançar e ao fechar.
+- [ ] O controle remoto (`src/remoto.rs`) comanda o player que estiver ativo.
+      Hoje ele chama o `player.rs` direto; passa a avisar o script.
+- [ ] Sem a libmpv instalada, a opção aparece desligada e diz o que instalar.
+
+**Pronto quando** um episódio por torrent, um filme por torrent e um arquivo da
+Biblioteca tocam, retomam, marcam como assistido e entram no histórico, igual ao
+que o VLC faz.
+
+## Fase B: as legendas
+
+- [ ] A legenda escolhida na ficha já entra ligada.
+- [ ] Trocar de legenda sem sair do vídeo, com a busca do OpenSubtitles dentro
+      do menu do player.
+- [ ] Procurar também pelo **hash do arquivo**: acha a legenda sincronizada com
+      aquela versão, e não só com o título. O hash lê os primeiros e os últimos
+      64 KB, então num torrent espera essas peças chegarem.
+- [ ] Soltar um `.srt` na janela. O arquivo fica guardado para aquele título.
+- [ ] Tamanho, cor, fonte e posição em Configurações, e no painel do player.
+- [ ] O atraso acertado fica guardado por vídeo: é da legenda, e não da pessoa.
+
+## Fase C: o que o cliente antigo tinha em volta
+
+- [ ] "A seguir", com contagem, no último minuto do episódio: tocar já ou não.
+- [ ] Começar a baixar o episódio seguinte antes de este acabar. Não vale com
+      limite de velocidade apertado: o de agora vem primeiro.
+- [ ] O painel do torrent: velocidade, peers e quanto baixou.
+- [ ] O trecho já baixado na barra de posição, pelas peças do `librqbit`.
+- [ ] Minimizar o player e continuar navegando: uma janela pequena própria.
+- [ ] A lista de atalhos do player em `views/atalhos.gv`. O `Esc` ganha um nível:
+      sai da tela cheia, fecha o player, e só depois o resto.
+
+Fica de fora o trailer do YouTube: exige o `yt-dlp`, que quebra a cada mudança
+do site. O app já abre endereços no navegador.
+
+## Fase D: virar o padrão
+
+- [ ] O `.deb` passa a depender do `libmpv2`. O `[package.metadata.deb]` não
+      declara dependência nenhuma hoje.
+- [ ] O pacote do Windows leva a `libmpv-2.dll` e o texto da licença.
+- [ ] README, LEIA-ME e a tela Sobre: o VLC deixa de ser requisito.
+- [ ] "Dentro do app" vira o padrão só para quem nunca escolheu um player.
+
+VLC e mpv continuam como opção: servem de saída quando um arquivo falha, e há
+quem prefira.
+
+## Android
+
+Continua com o app do VLC até o glacier-ui ter o player lá, que é a última etapa
+do plano de lá.
+
+## Segurança
+
+Hoje um vídeo malicioso ataca o VLC, num processo separado. Dentro do app, ele
+ataca **o app**, que tem as senhas das configurações e acesso aos arquivos. Isto
+muda a conta do [plano contra malware](PLANO-PROTECAO-CONTRA-MALWARE.md):
+
+- [ ] a conferência do que se baixa (as fases 1 e 2 de lá) vem **antes** de o
+      player novo virar o padrão;
+- [ ] a libmpv do pacote do Windows é atualizada a cada release;
+- [ ] o player só recebe endereços que passam pelo `midia::validar`.
+
+## O que decidir
+
+1. **A licença do app.** O repositório não tem arquivo de licença. Distribuir a
+   libmpv no Windows exige resolver isso: com uma versão GPL dela, o app também
+   precisa ser compatível com a GPL; com uma LGPL, não. No Linux ela vem da
+   distribuição.
+2. **O padrão.** A recomendação é mudar só na Fase D, depois de umas semanas
+   com as duas opções lado a lado.

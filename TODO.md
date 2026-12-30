@@ -29,6 +29,16 @@ O plano completo está em
 - [ ] Fase 5: recomendar sandbox/VM e documentar.
 - [ ] Fase 6: testes e logs.
 
+## O player dentro do app
+
+O plano está em [docs/PLANO-PLAYER.md](docs/PLANO-PLAYER.md). Ele depende do
+player do glacier-ui, que ainda não existe.
+
+- [ ] Fase A: o player novo como opção, ao lado do VLC e do mpv.
+- [ ] Fase B: legendas dentro do player.
+- [ ] Fase C: "a seguir", painel do torrent, janela pequena.
+- [ ] Fase D: empacotar a libmpv e virar o padrão.
+
 ## Backup
 
 Configurações → Banco de Dados (`views/scripts/handlers/ajustes.luau`). O teste
