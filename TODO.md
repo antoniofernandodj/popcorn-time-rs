@@ -39,6 +39,19 @@ estão prontas, e falta conferi-las com torrents de verdade.
 - [x] Fase C: "a seguir", painel do torrent, janela pequena.
 - [ ] Fase D: a libmpv já vai nos pacotes. Virar o padrão espera as fases 1 e 2
       da proteção contra malware, acima.
+- [ ] Medir e aliviar a rotina de um segundo (`acompanhar`, em
+      `views/scripts/app.luau`) enquanto um vídeo toca. Com o 4K de 24 quadros
+      numa Intel HD 2500, nenhum quadro se perde, mas uns 5% saem do ritmo, e a
+      suspeita é ela: costuma levar perto de 25 ms na thread que desenha a
+      janela.
+  - [ ] Medir cada parte: torrents, validação, reprodução, controle remoto e
+        catálogo.
+  - [ ] Com um vídeo tocando, deixar só o necessário, como o histórico e o
+        controle remoto.
+  - [ ] Ver também os avisos de posição do vídeo (`VideoAviso`), que às vezes
+        passam de 20 ms.
+  - [ ] Comparar o "fora do ritmo" antes e depois, no mesmo filme, com
+        `GLACIER_PERF=1 cargo run --release`.
 
 ## Backup
 
