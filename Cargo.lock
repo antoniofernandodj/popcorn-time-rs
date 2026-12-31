@@ -2052,7 +2052,8 @@ dependencies = [
 [[package]]
 name = "glacier-build"
 version = "0.2.0"
-source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#8a5b16c974626915e128fddbae286f8f6ddfaffb"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c8e5ef925a7e8aca8699c267435b23fb3834183f4039dcf3c6cfaa4f39893f83"
 dependencies = [
  "glacier-deps",
  "glacier-markup",
@@ -2061,12 +2062,14 @@ dependencies = [
 [[package]]
 name = "glacier-deps"
 version = "0.1.0"
-source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#8a5b16c974626915e128fddbae286f8f6ddfaffb"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ccc4967ac4db99b9c37c7d5745c8c80b59b3836a16d2eb994c140f76d439eff5"
 
 [[package]]
 name = "glacier-markup"
-version = "0.1.1"
-source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#8a5b16c974626915e128fddbae286f8f6ddfaffb"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eafa72798b37553ead2ed5c2c50cdab57cba7e6d1fa57f0830afb9966977463d"
 dependencies = [
  "regex",
  "roxmltree 0.21.1",
@@ -2076,7 +2079,8 @@ dependencies = [
 [[package]]
 name = "glacier-media"
 version = "0.1.0"
-source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#8a5b16c974626915e128fddbae286f8f6ddfaffb"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e6b3111462af89ec9a365fbb3197b93e79a32851e4299387a23307fe79fea419"
 dependencies = [
  "chardetng",
  "encoding_rs",
@@ -2087,8 +2091,9 @@ dependencies = [
 
 [[package]]
 name = "glacier-ui"
-version = "0.200.0"
-source = "git+https://github.com/antoniofernandodj/glacier-ui?branch=claude%2Fdazzling-noether-5uc0bz#8a5b16c974626915e128fddbae286f8f6ddfaffb"
+version = "0.201.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ecb0249aeb1ad4caf0fe56cc4d12d8db35951a3b17cffd503363c584f9f457c"
 dependencies = [
  "android_logger",
  "base64 0.22.1",

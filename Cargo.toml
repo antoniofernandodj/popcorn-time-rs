@@ -47,19 +47,10 @@ urlencoding = "2"
 # O motor. Ele reexporta o `iced` (`glacier_ui::iced`), então este é o único
 # crate de UI que o projeto precisa declarar. No Android não há bandeja. Mude a
 # versão nos dois.
-#
-# O player de dentro do app ainda não saiu no crates.io: até lá, os três vêm do
-# ramo dele, e o `Cargo.lock` fixa o commit. Os três mudam juntos: o
-# `glacier-build` gera código para o motor da mesma versão.
 [target.'cfg(not(target_os = "android"))'.dependencies]
-glacier-ui = { git = "https://github.com/antoniofernandodj/glacier-ui", branch = "claude/dazzling-noether-5uc0bz", features = [
-    "tray",
-    "video",
-] }
+glacier-ui = { version = "0.201.0", features = ["tray", "video"] }
 [target.'cfg(target_os = "android")'.dependencies]
-glacier-ui = { git = "https://github.com/antoniofernandodj/glacier-ui", branch = "claude/dazzling-noether-5uc0bz", features = [
-    "android",
-] }
+glacier-ui = { version = "0.201.0", features = ["android"] }
 # Só para iniciar o HTTPS: ver `src/https.rs`. As versões são as que o
 # `reqwest` usa; com outra, a inicialização não valeria para ele.
 rustls-platform-verifier = "0.7"
@@ -69,7 +60,7 @@ log = "0.4"
 
 # Compila as telas no release: ver `build.rs`.
 [build-dependencies]
-glacier-build = { git = "https://github.com/antoniofernandodj/glacier-ui", branch = "claude/dazzling-noether-5uc0bz", default-features = false }
+glacier-build = { version = "0.2", default-features = false }
 
 # Só para `examples/prova_video`: abre a libmpv sem linkar.
 [target.'cfg(not(target_os = "android"))'.dev-dependencies]
