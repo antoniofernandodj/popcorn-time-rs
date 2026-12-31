@@ -2078,9 +2078,9 @@ dependencies = [
 
 [[package]]
 name = "glacier-media"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6b3111462af89ec9a365fbb3197b93e79a32851e4299387a23307fe79fea419"
+checksum = "56d3dd9bef3d408f5977819297122e467d001e48cf64505f309271bce280e90e"
 dependencies = [
  "chardetng",
  "encoding_rs",
@@ -2091,9 +2091,9 @@ dependencies = [
 
 [[package]]
 name = "glacier-ui"
-version = "0.201.0"
+version = "0.201.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ecb0249aeb1ad4caf0fe56cc4d12d8db35951a3b17cffd503363c584f9f457c"
+checksum = "aba37084c682d0b663390c47c79cd158667fe504bd25709cb4e41c2c4016316a"
 dependencies = [
  "android_logger",
  "base64 0.22.1",
