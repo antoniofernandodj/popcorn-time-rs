@@ -103,6 +103,24 @@ O plano para gerar o APK está em
 - [x] Fase 4: o primeiro APK aberto num aparelho.
 - [ ] Fase 5: digitação (a reprodução pelo VLC está pronta).
 
+### Assistir dentro do app no Android
+
+Hoje o "Assistir" abre o app do VLC. O player de dentro usa a libmpv, que o
+Android não traz e o APK não leva, e o `Cargo.toml` só liga o recurso `video` do
+glacier-ui fora do Android. É a fase F9 do `docs/PLANO_PLAYER_VIDEO.md` do
+glacier-ui, onde fica a maior parte do trabalho.
+
+- [ ] Protótipo, antes de tudo: abrir um vídeo dentro do app num celular de
+      verdade, com imagem e som. O emulador não mostra o desempenho real.
+  - [ ] Pôr no APK uma libmpv para `arm64-v8a`, e ver quanto ele cresce.
+  - [ ] Decodificar pelo chip do celular (MediaCodec): pela CPU, um filme pesado
+        engasga e gasta muita bateria.
+  - [ ] Fazer o som sair pelo Android.
+- [ ] Pausar quando entra uma ligação (foco de áudio).
+- [ ] Manter a tela acesa, e cuidar da rotação e do segundo plano.
+- [ ] Ligar o recurso `video` no Android e oferecer o player de dentro no
+      "Assistir", com o VLC ainda como opção.
+
 ## Atalhos de teclado
 
 Declarados em `views/app.gv` e listados em `views/atalhos.gv`.
