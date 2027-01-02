@@ -79,8 +79,8 @@ que o VLC faz.
 - [x] Soltar um `.srt` na janela. O arquivo fica guardado para aquele título.
 - [x] Tamanho, cor, fonte e posição em Configurações, e no painel do player.
 - [x] O atraso acertado fica guardado por vídeo: é da legenda, e não da pessoa.
-- [ ] Conferir na máquina: a busca com a chave de verdade, e o hash num torrent
-      novo.
+- [ ] Conferir na máquina: a busca e o download no OpenSubtitles.org, e o hash
+      num torrent novo.
 
 O arquivo trazido fica em `dados/legendas/`, uma pasta por vídeo, e a escolha no
 `storage` (`models/guardadas.luau`). Desligar a legenda também é escolha, e volta

@@ -10,10 +10,6 @@ component {
         transparencia = function(_vm): string
           return Stores.ajustes.transparencia
         end,
-        -- O OpenSubtitles só responde com uma chave.
-        procura_legendas = function(_vm): boolean
-          return Stores.ajustes.os_chave ~= ""
-        end,
       },
       commands = {
         segurar_clique = function(_vm) end,

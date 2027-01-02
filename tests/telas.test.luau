@@ -147,9 +147,9 @@ end
 function test_ajustes__campo_de_texto_grava()
     local tela = nova()
     comando(tela, "Janela", "abrir_painel", "ajustes")
-    gravar(tela, "ajustes", "os_usuario", "ana")
-    comando(tela, "Ajustes", "digitar", "os_usuario")
-    assert_eq(dentro(tela, 'storage.get("ajustes").os_usuario'), "ana")
+    gravar(tela, "ajustes", "remoto_usuario", "ana")
+    comando(tela, "Ajustes", "digitar", "remoto_usuario")
+    assert_eq(dentro(tela, 'storage.get("ajustes").remoto_usuario'), "ana")
 end
 
 --- Cada menu tem o seu estado: abrir um não abre os outros, e a escolha o

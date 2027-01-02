@@ -294,68 +294,111 @@ end
 --- campos.
 function test_ajustes__backup_sem_segredos()
     Ajustes.gravar("tema", "claro")
-    Ajustes.gravar("os_senha", "segredo")
+    Ajustes.gravar("remoto_senha", "segredo")
+    -- Uma senha de um campo que já não existe.
+    local salvo: any = storage.get("ajustes")
+    salvo.os_senha = "antiga"
+    storage.set("ajustes", salvo)
     Ajustes.gravar("inexistente", 1)
     local copia = Ajustes.exportar()
     assert_eq(copia.tema, "claro")
+    assert_nil(copia.remoto_senha)
     assert_nil(copia.os_senha)
     assert_nil(copia.inexistente)
     Ajustes.importar({
         tema = 3,
         titulos = "original",
-        os_senha = "outra",
+        remoto_senha = "outra",
         inexistente = true,
     })
     local lido = Ajustes.ler()
     assert_eq(lido.tema, "claro")
     assert_eq(lido.titulos, "original")
-    assert_eq(lido.os_senha, "segredo")
+    assert_eq(lido.remoto_senha, "segredo")
     Ajustes.restaurar()
     assert_eq(Ajustes.ler().tema, "escuro")
 end
 
 function test_legendas__endereco_da_busca()
-    local base = "https://api.opensubtitles.com/api/v1/subtitles?"
+    local base = "https://rest.opensubtitles.org/search/"
     each({
-        -- Num filme, o IMDb basta. Sem idioma, os do app.
+        -- Num filme, o IMDb basta, com os sete dígitos.
         {
-            { imdb = "tt0032599", titulo = "x" },
-            "",
-            "imdb_id=32599&languages=en%2Cpt-br%2Cpt-pt"
-                .. "&order_by=download_count",
-        },
-        -- Num episódio, é o da série.
-        {
-            { imdb = "tt01", titulo = "x", temporada = "2", numero = "3" },
+            { imdb = "tt32599", titulo = "x" },
             "en",
-            "episode_number=3&languages=en&order_by=download_count"
-                .. "&parent_imdb_id=1&season_number=2",
+            { "imdbid-0032599/sublanguageid-eng" },
+        },
+        -- Num episódio, é o da série. Um pedido por idioma.
+        {
+            { imdb = "tt0903747", titulo = "x", temporada = "2", numero = "3" },
+            "pt",
+            {
+                "episode-3/imdbid-0903747/season-2/sublanguageid-pob",
+                "episode-3/imdbid-0903747/season-2/sublanguageid-por",
+            },
         },
         {
-            { imdb = "", titulo = "Um Filme" },
+            { imdb = "", titulo = "Um/Filme" },
             "en",
-            "languages=en&order_by=download_count&query=um%20filme",
+            { "query-um%20filme/sublanguageid-eng" },
         },
-    }, function(p: any, idioma: string, esperado: string)
-        assert_eq(Legendas.url_busca(p, idioma), base .. esperado)
+    }, function(p: any, idioma: string, esperado: { string })
+        local urls = Legendas.urls_busca(p, idioma)
+        assert_eq(#urls, #esperado)
+        for n, fim in esperado do
+            assert_eq(urls[n], base .. fim)
+        end
     end)
-    assert_has(Legendas.url_hash("00ff", "en"), "&moviehash=00ff&")
+    -- Sem idioma, os do app.
+    assert_eq(#Legendas.urls_busca({ imdb = "tt1", titulo = "" }, ""), 3)
+    assert_eq(
+        Legendas.urls_hash("00ff", "en")[1],
+        `{base}moviehash-00ff/sublanguageid-eng`
+    )
 end
 
 function test_legendas__resposta_da_busca()
-    local faixas = Legendas.ler_busca(
-        '{"data":[{"attributes":{"language":"en","release":"R",'
-            .. '"moviehash_match":true,"files":[{"file_id":7}]}},'
-            .. '{"attributes":{"files":[{"file_id":8}]}},{"attributes":{}}]}'
-    )
+    local function item(id: string, campos: { [string]: string }?): any
+        local saida: { [string]: string } = {
+            IDSubtitleFile = id,
+            SubFormat = "srt",
+            SubSumCD = "1",
+            SubLanguageID = "pob",
+            ISO639 = "pb",
+            MovieReleaseName = " R ",
+            SubDownloadsCnt = id,
+            SubDownloadLink = `https://dl.opensubtitles.org/d/{id}.gz`,
+        }
+        for nome, valor in campos or {} do
+            saida[nome] = valor
+        end
+        return saida
+    end
+    local faixas = Legendas.ler_busca(json.encode({
+        item("7", { MatchedBy = "moviehash" }),
+        item("8", { MovieReleaseName = "", SubFileName = "b.srt" }),
+        item("9", { SubFormat = "sub" }),
+        item("10", { SubSumCD = "2" }),
+        item("11", { SubDownloadLink = "https://outro.org/11.gz" }),
+    }))
     assert_eq(#faixas, 2)
     assert_eq(faixas[1].value, "os:7")
+    assert_eq(faixas[1].label, "pt-BR · R")
+    assert_eq(faixas[1].link, "https://dl.opensubtitles.org/d/7")
     assert_true(faixas[1].exata)
+    assert_eq(faixas[2].label, "pt-BR · b.srt")
     assert_false(faixas[2].exata)
     assert_eq(#Legendas.ler_busca("erro"), 0)
+    assert_eq(Legendas.ordenar(faixas)[1].value, "os:8")
     local juntas = Legendas.juntar({ faixas[2] }, faixas)
     assert_eq(#juntas, 2)
-    assert_eq(juntas[1].value, "os:8")
+end
+
+--- O servidor recusa com 200 e um aviso no lugar da legenda.
+function test_legendas__recusa_nao_e_legenda()
+    assert_true(Legendas.valida("1\n00:00:01,0 --> 00:00:02,0\nOi"))
+    assert_false(Legendas.valida("Incorrect download parameters"))
+    assert_false(Legendas.valida(nil))
 end
 
 function test_guardadas__a_ultima_no_topo_e_o_limite()

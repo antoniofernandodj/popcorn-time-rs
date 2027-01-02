@@ -2,7 +2,6 @@ component {
   viewmodel {
     --!strict
     local AjustesUI = require("scripts/handlers/ajustes")
-    local FichaUI = require("scripts/handlers/ficha")
     local Nav = require("scripts/handlers/nav")
     local Stores = require("scripts/stores")
 
@@ -55,9 +54,6 @@ component {
         end,
         fechar_painel = function(_vm)
           Nav.fechar_painel()
-        end,
-        abrir_site = function(_vm, url: string)
-          FichaUI.abrir_site(url)
         end,
       },
     }
@@ -320,54 +316,6 @@ component {
                     ::value = @legenda_estilo,
                     on_change = guardar_estilo(),
                   )
-                }
-              }
-              row(class = cfg_linha) {
-                text(t("ui.chave_da_api"), class = cfg_rotulo)
-                row(class = cfg_grupo) {
-                  textinput(
-                    class = [cfg_campo, cfg_campo--medio],
-                    :aria_label = t("ui.chave_da_api"),
-                    ::value = @os_chave,
-                    secure = true,
-                    on_change = digitar("os_chave"),
-                  )
-                }
-              }
-              row(class = cfg_linha) {
-                text(t("ui.nome_de_usuario"), class = cfg_rotulo)
-                row(class = cfg_grupo) {
-                  textinput(
-                    class = [cfg_campo, cfg_campo--medio],
-                    :aria_label = t("ui.nome_de_usuario"),
-                    ::value = @os_usuario,
-                    on_change = digitar("os_usuario"),
-                  )
-                }
-              }
-              row(class = cfg_linha) {
-                text(t("ui.senha"), class = cfg_rotulo)
-                row(class = cfg_grupo) {
-                  textinput(
-                    class = [cfg_campo, cfg_campo--medio],
-                    :aria_label = t("ui.senha"),
-                    ::value = @os_senha,
-                    secure = true,
-                    on_change = digitar("os_senha"),
-                  )
-                }
-              }
-              row(class = [cfg_grupo, cfg_grupo--nota]) {
-                text(
-                  t("ui.conecte_ao_opensubtitles_com_para_procurar"),
-                  class = cfg_dica,
-                )
-                container(
-                  class = cfg_ligacao,
-                  on_press =
-                  abrir_site("https://www.opensubtitles.com/consumers"),
-                ) {
-                  text(t("ui.criar_uma_chave"), class = cfg_link)
                 }
               }
             }

@@ -614,28 +614,35 @@ function test_legenda__busca_no_menu_do_player()
     local tela = com_legendas()
     tela:eval([[
         fetch = function(url)
-            anotado = (anotado or "") .. url .. ";"
             local exata = string.find(url, "moviehash") ~= nil
             local id = if exata then 2 else 1
             return {
                 ok = true,
-                body = `\{"data":[\{"attributes":\{"language":"en",`
-                    .. `"release":"R{id}","files":[\{"file_id":{id}}]}}]}`,
+                body = json.encode({ {
+                    IDSubtitleFile = tostring(id),
+                    SubFormat = "srt",
+                    SubSumCD = "1",
+                    ISO639 = "en",
+                    MovieReleaseName = `R{id}`,
+                    SubDownloadLink =
+                        `https://dl.opensubtitles.org/d/{id}.gz`,
+                } }),
             }
         end
-        read_file = function(caminho)
-            return if string.find(caminho, "/legendas/") then "x" else nil
+        ctx.recusa = false
+        local disco = {}
+        download_file = function(url, caminho)
+            ctx.baixado = url
+            disco[caminho] = if ctx.recusa then "wrong vrf" else "0 --> 1"
+            return { ok = true }
         end
+        read_file = function(caminho)
+            return disco[caminho]
+        end
+        ctx.hash = { state = "lendo", hash = "" }
     ]])
     abrir(tela, "/filmes/a.mkv")
     comando(tela, "Player", "abriu")
-    comando(tela, "BuscaLegendas", "buscar")
-    assert_has(ler(tela, "legendas", "motivo") :: string, "chave")
-
-    tela:eval([[
-        require("models/ajustes").gravar("os_chave", "abc")
-        ctx.hash = { state = "lendo", hash = "" }
-    ]])
     comando(tela, "BuscaLegendas", "buscar")
     assert_true(ler(tela, "legendas", "lendo"))
     assert_false(ler(tela, "legendas", "procurando"))
@@ -648,7 +655,17 @@ function test_legenda__busca_no_menu_do_player()
     assert_true(ler(tela, "legendas", "achadas[1].exata"))
     assert_eq(ler(tela, "legendas", "achadas[2].value"), "os:1")
 
+    tela:set("recusa", true)
     comando(tela, "BuscaLegendas", "usar", "os:2")
-    assert_match(tela:get("pedidos"), "entra [^;]*/legendas/2%.srt;")
+    assert_has(ler(tela, "legendas", "motivo") :: string, "recus")
+    assert_false(
+        string.find(tela:get("pedidos") or "", "org-2", 1, true) ~= nil
+    )
+
+    -- A recusa não ficou no cache.
+    tela:set("recusa", false)
+    comando(tela, "BuscaLegendas", "usar", "os:2")
+    assert_eq(tela:get("baixado"), "https://dl.opensubtitles.org/d/2")
+    assert_match(tela:get("pedidos"), "entra [^;]*/legendas/org%-2%.srt;")
     assert_eq(ler(tela, "legendas", "baixando"), "")
 end

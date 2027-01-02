@@ -18,39 +18,26 @@ end
 
 -- ── OpenSubtitles ────────────────────────────────────────────────────────
 
+-- De onde se baixa cada uma que já apareceu numa busca.
+local links: { [string]: string } = {}
+
 -- O link expira; o arquivo fica no cache.
 function M.baixar(id: string): (string?, string)
-    local a = Ajustes.ler()
-    local caminho = `{a.cache}/legendas/{id}.srt`
-    if read_file(caminho) then
+    local caminho = `{Ajustes.ler().cache}/legendas/org-{id}.srt`
+    if Legendas.valida(read_file(caminho)) then
         return caminho, ""
     end
-    local token = ""
-    if a.os_usuario ~= "" and a.os_senha ~= "" then
-        local login = fetch(Legendas.url_login, {
-            method = "POST",
-            headers = Legendas.cabecalhos(a.os_chave),
-            body = json.encode({
-                username = a.os_usuario,
-                password = a.os_senha,
-            }),
-            timeout = 20000,
-        })
-        token = if login.ok then Legendas.campo(login.body, "token") else ""
+    local link = links[id]
+    if not link then
+        return nil, ""
     end
-    local res = fetch(Legendas.url_download, {
-        method = "POST",
-        headers = Legendas.cabecalhos(a.os_chave, token),
-        body = json.encode({ file_id = tonumber(id) }),
-        timeout = 20000,
-    })
-    local link = if res.ok then Legendas.campo(res.body, "link") else ""
-    if string.match(link, "^https://") then
-        if download_file(link, caminho, BAIXAR).ok then
-            return caminho, ""
-        end
+    local res = download_file(link, caminho, BAIXAR)
+    if not res.ok then
+        return nil, tostring(res.error or "")
+    elseif not Legendas.valida(read_file(caminho)) then
+        return nil, i18n.tr("O OpenSubtitles recusou o download.")
     end
-    return nil, Legendas.campo(res.body, "message")
+    return caminho, ""
 end
 
 --- A legenda da ficha (`os:…` ou `url:…`) para um player que a lê do disco.
@@ -74,27 +61,32 @@ function M.no_disco(tipo: string, resto: string): string?
     return nil
 end
 
-local function pedir(url: string): ({ Legendas.Achada }, string)
-    local res = fetch(url, {
-        headers = Legendas.cabecalhos(Ajustes.ler().os_chave),
-        timeout = 20000,
-        max_redirects = 3,
-    })
-    if res.ok then
-        return Legendas.ler_busca(res.body), ""
+-- Um pedido por idioma. O erro de um não esconde o que os outros acharam.
+local function pedir(urls: { string }): ({ Legendas.Achada }, string)
+    local achadas: { Legendas.Achada } = {}
+    local erro = ""
+    for _, url in urls do
+        local res = fetch(url, {
+            headers = Legendas.cabecalhos,
+            timeout = 20000,
+            max_redirects = 3,
+        })
+        if res.ok then
+            for _, achada in Legendas.ler_busca(res.body) do
+                links[string.sub(achada.value, 4)] = achada.link
+                table.insert(achadas, achada)
+            end
+        else
+            erro = `OpenSubtitles: {res.error or res.status}`
+        end
     end
-    local motivo = Legendas.campo(res.body, "message")
-    return {}, `OpenSubtitles: {res.error} {motivo}`
+    return Legendas.ordenar(achadas), erro
 end
 
 --- O que achou e, sem nada, o que dizer.
 function M.procurar(p: Legendas.Procura): ({ Legendas.Achada }, string)
-    local a = Ajustes.ler()
-    if a.os_chave == "" then
-        return {},
-            i18n.tr("Informe a chave do OpenSubtitles em Configurações.")
-    end
-    local achadas, erro = pedir(Legendas.url_busca(p, a.legenda_idioma))
+    local achadas, erro =
+        pedir(Legendas.urls_busca(p, Ajustes.ler().legenda_idioma))
     if #achadas == 0 and erro == "" then
         erro = i18n.tr("Nenhuma legenda encontrada.")
     end
@@ -296,7 +288,7 @@ local function exatas(): ({ Legendas.Achada }, boolean)
         return {}, h.state == "lendo"
     end
     local achadas =
-        pedir(Legendas.url_hash(h.hash, Ajustes.ler().legenda_idioma))
+        pedir(Legendas.urls_hash(h.hash, Ajustes.ler().legenda_idioma))
     for _, achada in achadas do
         achada.exata = true
     end
@@ -317,10 +309,6 @@ function M.buscar(): ()
     })
     local pelo_titulo, erro = M.procurar(procura)
     if Stores.player.nome ~= nome then
-        return
-    end
-    if Ajustes.ler().os_chave == "" then
-        Stores.legendas.set({ procurando = false, motivo = erro })
         return
     end
     local function publicar(): boolean

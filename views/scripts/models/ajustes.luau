@@ -39,9 +39,6 @@ local PADROES: { [string]: any } = {
     legenda_idioma = "",
     -- A aparência, no formato do `subtitle_style` do `videoplayer`.
     legenda_estilo = json.object({}),
-    os_chave = "",
-    os_usuario = "",
-    os_senha = "",
     -- Reprodução
     player = "vlc",
     audio_idioma = "",
@@ -81,7 +78,7 @@ local PADROES: { [string]: any } = {
 }
 
 -- O que não sai num arquivo de backup.
-local SEGREDOS = { "os_chave", "os_senha", "remoto_senha" }
+local SEGREDOS = { "remoto_senha" }
 
 local Ajustes = { padroes = PADROES }
 
@@ -149,9 +146,12 @@ end
 
 --- Só o que o usuário mudou, sem senhas nem chaves.
 function Ajustes.exportar(): { [string]: any }
-    local saida = table.clone(salvos())
-    for _, nome in SEGREDOS do
-        saida[nome] = nil
+    local saida: { [string]: any } = {}
+    -- Um campo que o app já não usa pode ser uma senha antiga.
+    for nome, valor in salvos() do
+        if PADROES[nome] ~= nil and not table.find(SEGREDOS, nome) then
+            saida[nome] = valor
+        end
     end
     return saida
 end

@@ -399,8 +399,6 @@
 .cfg_grupo      { spacing: 10; align_y: center; }
 .cfg_grupo--topo { spacing: 26; padding: 10 0 0 38; }
 .cfg_dica       { size: 12; color: var(--apagado); }
-.cfg_link       { size: 12; color: var(--realce); }
-.cfg_ligacao    { cursor: pointer; }
 .cfg_campo {
   height: 30;
   padding: 6 10 4 10;

@@ -1,20 +1,24 @@
 --!strict
--- OpenSubtitles.com (API REST v1). Módulo puro: a chamada é de
--- `handlers/legendas`.
+-- OpenSubtitles.org (a busca REST, a mesma base do Popcorn Time). Não pede
+-- chave nem conta. Módulo puro: a chamada é de `handlers/legendas`.
 
 local Item = require("item")
 
-local BASE = "https://api.opensubtitles.com/api/v1"
-local CODIGOS: { [string]: string } = {
-    [""] = "en,pt-br,pt-pt",
-    pt = "pt-br,pt-pt",
-    en = "en",
-    es = "es",
-    fr = "fr",
-    de = "de",
-    it = "it",
-    ja = "ja",
+local BASE = "https://rest.opensubtitles.org/search"
+-- O servidor aceita um idioma por pedido.
+local CODIGOS: { [string]: { string } } = {
+    [""] = { "eng", "pob", "por" },
+    pt = { "pob", "por" },
+    en = { "eng" },
+    es = { "spa" },
+    fr = { "fre" },
+    de = { "ger" },
+    it = { "ita" },
+    ja = { "jpn" },
 }
+-- O ISO 639 deles chama o português do Brasil de `pb`.
+local PORTUGUES: { [string]: string } = { pob = "pt-BR", por = "pt-PT" }
+local LIMITE = 15
 
 --- O que se sabe do vídeo. Num episódio, `imdb` é o da série.
 export type Procura = {
@@ -31,97 +35,98 @@ export type Achada = {
     idioma: string,
     -- Feita para esta versão do vídeo: o hash bate.
     exata: boolean,
+    -- De onde se baixa.
+    link: string,
+    baixada: number,
 }
 
-local Legendas =
-    { url_login = `{BASE}/login`, url_download = `{BASE}/download` }
+local Legendas = { cabecalhos = { ["User-Agent"] = "PopcornTimeRs v0.1.0" } }
 
-function Legendas.cabecalhos(
-    chave: string,
-    token: string?
-): { [string]: string }
-    local saida = {
-        ["Api-Key"] = chave,
-        ["User-Agent"] = "PopcornTimeRs v0.1.0",
-        ["Content-Type"] = "application/json",
-        ["Accept"] = "application/json",
-    }
-    if token and token ~= "" then
-        saida["Authorization"] = `Bearer {token}`
+-- Um endereço por idioma. O servidor redireciona se os campos não vierem em
+-- ordem alfabética.
+local function urls(campos: { [string]: string }, idioma: string): { string }
+    local saida: { string } = {}
+    for _, codigo in CODIGOS[idioma] or CODIGOS[""] do
+        local partes = { `sublanguageid-{codigo}` }
+        for nome, valor in campos do
+            table.insert(partes, `{nome}-{Item.codificar(valor)}`)
+        end
+        table.sort(partes)
+        table.insert(saida, `{BASE}/{table.concat(partes, "/")}`)
     end
     return saida
 end
 
--- O servidor redireciona se os parâmetros não vierem em ordem alfabética.
-local function url(campos: { [string]: string }, idioma: string): string
-    campos.languages = CODIGOS[idioma] or CODIGOS[""]
-    campos.order_by = "download_count"
-    local partes: { string } = {}
-    for nome, valor in campos do
-        table.insert(partes, `{nome}={Item.codificar(valor)}`)
-    end
-    table.sort(partes)
-    return `{BASE}/subtitles?{table.concat(partes, "&")}`
-end
-
 --- Pelo IMDb quando há; o título sozinho confunde refilmagens.
-function Legendas.url_busca(p: Procura, idioma: string): string
-    -- `tt0032599` → `32599`.
-    local imdb = string.match(p.imdb, "[1-9]%d*") or ""
+function Legendas.urls_busca(p: Procura, idioma: string): { string }
+    local campos: { [string]: string } = {}
+    local imdb = tonumber(string.match(p.imdb, "%d+")) or 0
+    if imdb > 0 then
+        campos.imdbid = string.format("%07d", imdb)
+    else
+        -- Uma barra, mesmo codificada, corta o título.
+        campos.query = string.lower((string.gsub(p.titulo, "/", " ")))
+    end
     local temporada, numero = p.temporada or "", p.numero or ""
-    local episodio = temporada ~= "" and numero ~= ""
-    if imdb ~= "" and episodio then
-        return url({
-            parent_imdb_id = imdb,
-            season_number = temporada,
-            episode_number = numero,
-        }, idioma)
-    elseif imdb ~= "" then
-        return url({ imdb_id = imdb }, idioma)
+    if temporada ~= "" and numero ~= "" then
+        campos.season = temporada
+        campos.episode = numero
     end
-    local campos: { [string]: string } = { query = string.lower(p.titulo) }
-    if episodio then
-        campos.season_number = temporada
-        campos.episode_number = numero
-    end
-    return url(campos, idioma)
+    return urls(campos, idioma)
 end
 
 --- Só as feitas para o arquivo com este hash.
-function Legendas.url_hash(hash: string, idioma: string): string
-    return url({ moviehash = hash }, idioma)
+function Legendas.urls_hash(hash: string, idioma: string): { string }
+    return urls({ moviehash = hash }, idioma)
 end
 
+--- Só `.srt` e num arquivo só: a de dois CDs cobre metade do vídeo.
 function Legendas.ler_busca(corpo: string): { Achada }
     local ok, dados = pcall(json.decode, corpo)
     local saida: { Achada } = {}
-    if not ok or type(dados) ~= "table" or type(dados.data) ~= "table" then
+    if not ok or type(dados) ~= "table" then
         return saida
     end
-    for _, d in dados.data do
-        local a = if type(d) == "table"
-                and type(d.attributes) == "table"
-            then d.attributes
-            else {}
-        local arquivo = if type(a.files) == "table" then a.files[1] else nil
-        if arquivo and tonumber(arquivo.file_id) and #saida < 15 then
-            local nome = string.sub(
-                tostring(a.release or arquivo.file_name or ""),
-                1,
-                48
-            )
+    for _, d in dados do
+        local a = if type(d) == "table" then d else {}
+        local id = string.match(tostring(a.IDSubtitleFile), "^%d+$")
+        local link = tostring(a.SubDownloadLink)
+        if
+            id
+            and a.SubFormat == "srt"
+            and tostring(a.SubSumCD) == "1"
+            and string.match(link, "^https://dl%.opensubtitles%.org/")
+        then
+            local idioma = PORTUGUES[tostring(a.SubLanguageID)]
+                or tostring(a.ISO639 or "")
+            local versao = tostring(a.MovieReleaseName or "")
+            if string.match(versao, "^%s*$") then
+                versao = tostring(a.SubFileName or "")
+            end
+            versao = string.match(versao, "^%s*(.-)%s*$") or ""
             table.insert(saida, {
-                label = `{a.language or "?"} · {nome}`,
-                value = string.format(
-                    "os:%d",
-                    tonumber(arquivo.file_id) :: number
-                ),
-                idioma = tostring(a.language or ""),
-                exata = a.moviehash_match == true,
+                label = `{idioma} · {string.sub(versao, 1, 48)}`,
+                value = `os:{id}`,
+                idioma = idioma,
+                exata = a.MatchedBy == "moviehash",
+                -- Com o `.gz`, viria comprimida.
+                link = (string.gsub(link, "%.gz$", "")),
+                baixada = tonumber(a.SubDownloadsCnt) or 0,
             })
         end
     end
     return saida
+end
+
+--- As dos vários idiomas numa lista só, as mais baixadas na frente.
+function Legendas.ordenar(achadas: { Achada }): { Achada }
+    table.sort(achadas, function(a: Achada, b: Achada): boolean
+        if a.baixada == b.baixada then
+            return a.value < b.value
+        end
+        return a.baixada > b.baixada
+    end)
+    return table.move(achadas, 1, math.min(#achadas, LIMITE), 1, {})
 end
 
 --- As exatas na frente, e nenhuma repetida.
@@ -139,11 +144,10 @@ function Legendas.juntar(exatas: { Achada }, outras: { Achada }): { Achada }
     return saida
 end
 
---- O campo de texto de uma resposta (`token`, `link`, `message`), ou vazio.
-function Legendas.campo(corpo: string, nome: string): string
-    local ok, dados = pcall(json.decode, corpo)
-    local valor = if ok and type(dados) == "table" then dados[nome] else nil
-    return if type(valor) == "string" then valor else ""
+--- O servidor responde 200 também quando recusa, com o motivo no lugar da
+--- legenda.
+function Legendas.valida(texto: string?): boolean
+    return texto ~= nil and string.find(texto, "-->", 1, true) ~= nil
 end
 
 return Legendas

@@ -21,7 +21,6 @@ component(scope = parent) {
     row(
       class = marca,
       on_press = buscar_legendas(),
-      if = @procura_legendas,
       :tooltip = t("ui.procurar_no_opensubtitles"),
     ) {
       svg(
